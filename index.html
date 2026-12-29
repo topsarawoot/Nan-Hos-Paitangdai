@@ -2,8 +2,8 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<title>นำทางในโรงพยาบาล</title>
-<meta name="claude:search" content="ต้นแบบเว็บแอปนำทางในโรงพยาบาลด้วยป้าย QR และลูกศร AR บนทางเดินจำลอง 3 มิติ ผู้ใช้เลือกปลายทาง เดินตามลูกศรและเสียงไทย เปิดกล้องจริงหรือถ่ายรูปแล้ววางลูกศรทับ สลับแผนที่ 2 มิติ ใช้โหมดรถเข็น และลองปิดลิฟต์เพื่อดูการหาทางอ้อม Indoor wayfinding, hospital navigation, QR AR prototype.">
+<title>รพ.น่าน ไปตางใด</title>
+<meta name="claude:search" content="รพ.น่าน ไปตางใด (Nan Hos Paitangdai) ต้นแบบเว็บแอปนำทางในโรงพยาบาลด้วยป้าย QR และลูกศร AR บนทางเดินจำลอง 3 มิติ ผู้ใช้เลือกปลายทาง เดินตามลูกศรและเสียงไทย เปิดกล้องจริงหรือถ่ายรูปแล้ววางลูกศรทับ สลับแผนที่ 2 มิติ ใช้โหมดรถเข็น และลองปิดลิฟต์เพื่อดูการหาทางอ้อม Indoor wayfinding, hospital navigation, QR AR prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f3d4c">
 <link rel="manifest" href="manifest.json">
@@ -44,6 +44,7 @@ svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #hero::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(9,38,48,.12),rgba(9,38,48,.9) 78%)}
 #hero>*{position:relative}#ver{font-size:13px;color:var(--soft);text-align:center}#hero p{font-size:17px}#hero h1{font-size:32px;line-height:1.15;font-weight:700}
 #share{position:absolute!important;right:14px;top:10px;color:#fff;background:rgba(9,38,48,.82);border-radius:6px}
+#brand{align-self:flex-start;margin-bottom:10px;font:700 16px/1.3 "Plex Thai",sans-serif!important;background:#d63f12;padding:4px 12px;border-radius:8px}
 #pick{padding:16px 20px 24px;display:grid;gap:14px}
 #pick h2{font-size:24px;line-height:1.2}
 #mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--card)}
@@ -59,14 +60,14 @@ svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <div id="shell">
 <main id="app">
   <section class="view" id="home">
-    <div id="hero"><claude-share id="share"></claude-share><p>คุณอยู่ที่</p><h1 id="here">จุดคัดกรอง OPD</h1><p id="where">อาคาร A ชั้น 1</p></div>
+    <div id="hero"><p id="brand">รพ.น่าน ไปตางใด</p><claude-share id="share"></claude-share><p>คุณอยู่ที่</p><h1 id="here">จุดคัดกรอง OPD</h1><p id="where">อาคาร A ชั้น 1</p></div>
     <div id="pick">
       <div id="resume" hidden><p id="resumeText"></p><button class="go" id="resumeGo">ไปต่อ</button></div>
       <h2>ต้องการไปที่ไหน</h2>
       <div id="mode" role="group" aria-label="วิธีเดินทาง"><button id="mWalk" aria-pressed="true"></button><button id="mWheel" aria-pressed="false"></button></div>
       <div id="dest"></div>
       <div class="tools" id="homeTools"><button class="alt" id="openScan">เปลี่ยนป้ายที่สแกน</button><button class="alt" id="openDemo">จำลองลิฟต์เสีย</button></div>
-      <p id="ver">รุ่น 4</p>
+      <p id="ver">Nan Hos Paitangdai รุ่น 5</p>
     </div>
   </section>
 
