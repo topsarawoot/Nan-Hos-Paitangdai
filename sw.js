@@ -1,0 +1,30 @@
+// ใช้งานต่อได้เมื่อเน็ตหลุด หลังเปิดครั้งแรกสำเร็จ
+// map.json ดึงของใหม่ก่อนเสมอ (ทางปิดหรือลิฟต์เสียต้องเห็นทันที) เน็ตไม่มีค่อยใช้ที่เก็บไว้
+// เปลี่ยน VERSION ทุกครั้งที่แก้โค้ดหรือรูป
+const VERSION = 'nav-1';
+const FILES = ['./', 'index.html', 'map.json', 'manifest.json', 'js/route.js', 'js/scene.js', 'js/app.js', 'vendor/three.min.js', 'vendor/qrcode.js', 'icons/icon-192.png',
+  ...['plex-thai-600', 'plex-thai-700', 'plex-latin-600', 'plex-latin-700', 'looped-thai-400', 'looped-thai-600', 'looped-latin-400', 'looped-latin-600'].map(f => `fonts/${f}.woff2`)];
+
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const c = await caches.open(VERSION); await c.addAll(FILES);
+  const map = await (await c.match('map.json')).json(); // เก็บรูปจุดสังเกตที่ระบุในแผนที่ด้วย
+  await Promise.allSettled(map.nodes.filter(n => n.checkpoint_img).map(n => c.add(n.checkpoint_img)));
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== VERSION) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
+async function freshFirst(req, key) {
+  const c = await caches.open(VERSION), stop = new AbortController(), t = setTimeout(() => stop.abort(), 3000);
+  try { const r = await fetch(req, { signal: stop.signal, cache: 'no-cache' }); if (r.ok) await c.put(key, r.clone()); return r; }
+  catch { return (await c.match(key)) || Response.error(); } finally { clearTimeout(t); }
+}
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (u.pathname.endsWith('/map.json')) return e.respondWith(freshFirst('map.json', 'map.json'));
+  // ทุกป้ายมี ?start= ต่างกัน แต่เป็นหน้าเดียวกัน จึงตอบด้วย index.html ที่เก็บไว้
+  if (e.request.mode === 'navigate' && !/signs\.html$/.test(u.pathname)) return e.respondWith(caches.match('index.html').then(r => r || fetch(e.request)));
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request)));
+});

@@ -1,0 +1,81 @@
+// คำนวณเส้นทาง: A* บนกราฟหลายชั้น + แปลงเส้นทางเป็นคำสั่งเดินภาษาไทย (ทำงานในเครื่องผู้ใช้ทั้งหมด)
+const Route = (() => {
+  const mod = a => ((a % 360) + 360) % 360;
+  const diff = (a, b) => { const d = mod(a - b); return d > 180 ? d - 360 : d; };
+
+  function index(map) {
+    const nodes = {}, adj = {};
+    for (const n of map.nodes) { nodes[n.id] = n; adj[n.id] = []; }
+    for (const e of map.edges) {
+      adj[e.from].push({ e, to: e.to, h: e.heading_deg });
+      adj[e.to].push({ e, to: e.from, h: e.heading_deg == null ? null : mod(e.heading_deg + 180) });
+    }
+    return { nodes, adj };
+  }
+
+  // closed = ชุด id ของเส้นที่ปิดเพิ่มเติม (ใช้ในเดโม) นอกเหนือจาก edge.closed ใน map.json
+  function find(g, start, dest, { wheel = false, closed = new Set() } = {}) {
+    const goal = g.nodes[dest], est = id => Math.hypot(g.nodes[id].x - goal.x, g.nodes[id].y - goal.y);
+    const cost = { [start]: 0 }, prev = {}, open = [start], done = new Set();
+    while (open.length) {
+      let k = 0;
+      for (let i = 1; i < open.length; i++) if (cost[open[i]] + est(open[i]) < cost[open[k]] + est(open[k])) k = i;
+      const at = open.splice(k, 1)[0];
+      if (at === dest) {
+        const path = [];
+        for (let id = dest; id !== start; id = prev[id].from) path.unshift(prev[id]);
+        return path;
+      }
+      done.add(at);
+      for (const { e, to, h } of g.adj[at]) {
+        if (done.has(to) || e.closed || closed.has(e.id) || (wheel && !e.wheelchair_ok)) continue;
+        const c = cost[at] + (e.cost_m ?? e.distance_m);
+        if (cost[to] == null || c < cost[to]) {
+          cost[to] = c; prev[to] = { from: at, to, e, h };
+          if (!open.includes(to)) open.push(to);
+        }
+      }
+    }
+    return null;
+  }
+
+  const turnOf = d => Math.abs(d) < 30 ? 'straight' : Math.abs(d) > 150 ? 'back' : d > 0 ? 'right' : 'left';
+  const turnText = { straight: 'เดินตรง\u2060ไป', right: 'เลี้ยวขวา', left: 'เลี้ยวซ้าย', back: 'กลับหลังหัน' };
+
+  // รวมเส้นที่ไปทิศเดียวกันเป็นคำสั่งเดียว และจำว่าผ่านอะไรระหว่างทาง
+  function steps(g, path) {
+    const out = [];
+    for (const p of path) {
+      const last = out[out.length - 1];
+      if (p.e.kind !== 'walk') { out.push({ kind: p.e.kind, from: p.from, to: p.to, dist: 0, sec: p.e.seconds }); continue; }
+      if (last && last.kind === 'walk' && Math.abs(diff(p.h, last.h)) < 15) {
+        if (g.nodes[last.to].type === 'poi') last.pass.push(g.nodes[last.to].name_th);
+        last.to = p.to; last.dist += p.e.distance_m;
+      } else out.push({ kind: 'walk', from: p.from, to: p.to, h: p.h, dist: p.e.distance_m, pass: [], custom: p.e.instruction_th });
+    }
+    let face = null;
+    for (const s of out) {
+      const a = g.nodes[s.from], b = g.nodes[s.to];
+      if (s.kind === 'walk') {
+        s.turn = face == null ? 'start' : turnOf(diff(s.h, face));
+        const m = Math.round(s.dist);
+        s.title = s.custom || (s.turn === 'start' ? `หันตามลูกศร เดินตรง\u2060ไป ${m}\u00a0เมตร`
+          : s.turn === 'straight' ? `เดินตรง\u2060ไป ${m}\u00a0เมตร` : `${turnText[s.turn]} เดินตรง\u2060ไป ${m}\u00a0เมตร`);
+        s.sub = (s.pass.length ? `ผ่าน${s.pass.join(' และ ')} ` : '') + `จนถึง${b.type === 'poi' || b.type === 'entry' ? b.name_th : b.short_th}`;
+        face = s.h;
+      } else {
+        const up = b.floor > a.floor ? 'ขึ้น' : 'ลง', by = s.kind === 'lift' ? a.short_th : 'บันได';
+        s.turn = b.floor > a.floor ? 'up' : 'down';
+        s.title = `${up}${by} ไปชั้น\u00a0${b.floor}`;
+        s.sub = `ถึงชั้น\u00a0${b.floor} แล้วสแกนป้าย QR หน้า${by}`;
+        face = b.door_heading == null ? null : mod(b.door_heading + 180);
+      }
+    }
+    return out;
+  }
+
+  const total = st => Math.round(st.reduce((s, x) => s + x.dist, 0));
+  const minutes = (st, mps) => Math.max(1, Math.ceil(st.reduce((s, x) => s + x.dist / mps + (x.sec || 0), 0) / 60));
+  return { index, find, steps, total, minutes, diff, mod };
+})();
+if (typeof module !== 'undefined') module.exports = Route;

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>พิมพ์ป้าย QR นำทาง</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:PT;font-weight:700;src:url(fonts/plex-thai-700.woff2);unicode-range:U+0E00-0E7F}
+@font-face{font-family:PT;font-weight:700;src:url(fonts/plex-latin-700.woff2);unicode-range:U+0000-00FF}
+*{box-sizing:border-box}body{margin:0;font:700 16px PT,sans-serif;color:#0d2a34;background:#dfe9e6}
+header{padding:16px 20px;background:#0f3d4c;color:#fff;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+input{font:16px PT,sans-serif;padding:10px;border:0;border-radius:8px;flex:1 1 300px}button{font:700 17px PT,sans-serif;padding:10px 20px;border:0;border-radius:8px;background:#d63f12;color:#fff}
+.a{width:148mm;height:210mm;background:#fff;margin:10mm auto;display:flex;flex-direction:column;align-items:center;overflow:hidden;break-after:page}
+.a h1{margin:0;width:100%;background:#d63f12;color:#fff;text-align:center;padding:9mm 0 8mm;font-size:17mm;line-height:1.1}.a h1 small{display:block;font-size:9mm;margin-top:2mm}
+.a svg{width:104mm;height:104mm;margin:6mm 0 3mm}.a h2{margin:0;font-size:10mm;line-height:1.2;text-align:center}.a p{margin:1.500mm 0 0;font-size:5.500mm}
+@media print{header{display:none}body{background:#fff}.a{margin:0}@page{size:A5;margin:0}}
+</style></head><body>
+<header><label for="u">ที่อยู่เว็บจริง</label><input id="u"><button id="p">พิมพ์ทุกป้าย</button></header><div id="o"></div>
+<script src="vendor/qrcode.js"></script>
+<script>
+const u=document.getElementById('u'),o=document.getElementById('o');u.value=location.href.replace(/signs\.html.*$/,'');
+fetch('map.json').then(r=>r.json()).then(m=>{const draw=()=>{o.replaceChildren(...m.nodes.filter(n=>n.qr).map(n=>{
+ // รหัสจุดอยู่หลัง # ซึ่งเบราว์เซอร์ไม่ส่งไปที่เซิร์ฟเวอร์ จึงไม่มีบันทึกว่าใครอยู่จุดไหน
+ // openExternalBrowser=1 ให้ LINE เปิดลิงก์ในเบราว์เซอร์หลัก กล้องและการเก็บออฟไลน์จึงทำงาน
+ const q=qrcode(0,'Q');q.addData(u.value.replace(/\/?$/,'/')+'?openExternalBrowser=1#'+n.id);q.make();const k=q.getModuleCount();let d='';for(let r=0;r<k;r++)for(let c=0;c<k;c++)if(q.isDark(r,c))d+=`M${c+4} ${r+4}h1v1h-1z`;
+ const e=document.createElement('section');e.className='a';e.innerHTML=`<h1>หลงทาง?<small>สแกนนำทาง ไม่ต้องโหลดแอป</small></h1><svg viewBox="0 0 ${k+8} ${k+8}" shape-rendering="crispEdges"><path d="${d}"/></svg><p>คุณอยู่ที่</p><h2></h2><p></p>`;e.querySelector('h2').textContent=n.name_th;e.lastChild.textContent=`อาคาร ${n.building} ชั้น ${n.floor} · ${n.id}`;return e}))};u.oninput=draw;draw()});
+document.getElementById('p').onclick=()=>print();
+</script></body></html>
