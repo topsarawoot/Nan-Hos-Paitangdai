@@ -86,6 +86,11 @@ function speak(t) { if (!synth || !S.voice) return; synth.cancel(); const u = ne
 let tipT = 0; function tip(t, ms = 5200) { $('tip').textContent = t; $('tip').hidden = false; clearTimeout(tipT); tipT = setTimeout(() => { $('tip').hidden = true; }, ms); }
 
 /* ---------- เดินทีละช่วง ---------- */
+// มือถือ: เลือกห้องแล้วเปิดกล้อง AR ทันที (จอกว้าง หรือคนที่เลือกทางเดินจำลองไว้ จะเห็นหน้าดูเส้นทางก่อน)
+function go(id) {
+  plan(id); if (!S.steps.length || S.sim || innerWidth >= 860) return;
+  begin(); if (S.view === 'nav') startCam(); else S.ar = 'cam';
+}
 function begin(face) {
   const n = node(S.start), first = S.steps[0]; store.set('trip', { dest: S.dest, wheel: S.wheel, exp: Date.now() + HOLD });
   show('nav'); if (Scene.ok) Scene.stand(n, face ?? (first.kind === 'walk' ? first.h : n.door_heading)); step();
@@ -183,19 +188,19 @@ function toggleClose(k) {
 /* ---------- ปุ่ม ---------- */
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.go) plan(b.dataset.go); else if (b.dataset.close) toggleClose(b.dataset.close); else if ('x' in b.dataset) b.closest('dialog').close();
+  if (b.dataset.go) go(b.dataset.go); else if (b.dataset.close) toggleClose(b.dataset.close); else if ('x' in b.dataset) { const d = b.closest('dialog'); d.close(); if (d.id === 'dAr') S.sim = true; }
   else if (b.dataset.sign) { S.start = b.dataset.sign; $('dScan').close(); clearTimeout(autoT); home(); }
 });
 $('mWalk').onclick = () => { S.wheel = false; home(); }; $('mWheel').onclick = () => { S.wheel = true; home(); };
 $('openScan').onclick = $('stScan').onclick = () => $('dScan').showModal(); $('openDemo').onclick = () => $('dDemo').showModal();
-$('planBack').innerHTML = ic('prev'); $('planBack').onclick = home; $('start').onclick = () => begin(); $('startAr').onclick = () => { begin(); if (S.view === 'nav') startCam(); }; $('next').onclick = advance; $('quit').onclick = () => { synth?.cancel(); store.set('trip', null); S.auto = false; S.start = S.steps[S.idx]?.from || S.start; home(); };
+$('planBack').innerHTML = ic('prev'); $('planBack').onclick = home; $('start').onclick = () => { S.sim = true; begin(); }; $('startAr').onclick = () => { S.sim = false; begin(); if (S.view === 'nav') startCam(); }; $('next').onclick = advance; $('quit').onclick = () => { synth?.cancel(); store.set('trip', null); S.auto = false; S.start = S.steps[S.idx]?.from || S.start; home(); };
 $('doneHome').onclick = home; $('liftGo').onclick = $('liftSkip').onclick = onFloor;
 $('bMap').onclick = () => { S.showMap = !S.showMap; navMap(); }; $('bVoice').onclick = () => { S.voice = !S.voice; if (!S.voice) synth?.cancel(); navMap(); if (S.voice) { const s = S.steps[S.idx]; speak(`${s.title} ${s.sub}`); if (synth && !thai && synth.getVoices().length) tip('เครื่องนี้ยังไม่มีเสียงภาษาไทย ติดตั้งได้ในการตั้งค่าเครื่อง'); } };
-$('bCam').onclick = () => { if (S.real) { stopCam(); step(); } else startCam(); };
+$('bCam').onclick = () => { S.sim = S.real; if (S.real) { stopCam(); step(); } else startCam(); };
 $('auto').onclick = () => { if (S.photo) return $('file').click(); if (S.real) return askTilt(); S.auto = !S.auto; navMap(); if (S.auto) advance(); else clearTimeout(autoT); };
 $('arPhoto').onclick = () => { $('dAr').close(); $('file').click(); }; $('file').onchange = e => { usePhoto(e.target.files[0]); e.target.value = ''; };
 $('arCopy').onclick = async () => { const link = map.qr_base ? map.qr_base.split('#')[0] : location.href; $('arLink').textContent = link; $('arLink').hidden = false; try { await navigator.clipboard.writeText(link); $('arCopy').textContent = 'คัดลอกแล้ว วางใน Chrome ได้เลย'; } catch { $('arCopy').textContent = 'กดค้างที่ลิงก์ด้านล่างเพื่อคัดลอก'; } };
-$('resumeGo').onclick = () => { const t = store.get('trip'); if (!t) return home(); S.wheel = !!t.wheel; plan(t.dest); if (S.steps.length) begin(); };
+$('resumeGo').onclick = () => { const t = store.get('trip'); if (!t) return home(); S.wheel = !!t.wheel; go(t.dest); if (S.view === 'plan' && S.steps.length) begin(); };
 { let p = null; const c = $('gl'); c.addEventListener('pointerdown', e => { p = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); }); c.addEventListener('pointermove', e => { if (!p || gotTilt || Scene.busy) return; Scene.look((p[0] - e.clientX) * .28, (e.clientY - p[1]) * .18); p = [e.clientX, e.clientY]; }); for (const k of ['pointerup', 'pointercancel']) c.addEventListener(k, () => { p = null; }); }
 
 /* ---------- เริ่มทำงาน ---------- */
