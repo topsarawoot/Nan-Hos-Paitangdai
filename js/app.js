@@ -53,7 +53,7 @@ function mapSvg(floor, { steps = [], at = null, head = null, dest = null, same =
 function maps(el, floors, opt) { el.innerHTML = `<div class="fl" style="--n:${floors.length}">${floors.map(f => `<div><b>ชั้น ${f}</b>${mapSvg(f, opt)}</div>`).join('')}</div>`; }
 
 /* ---------- หน้าจอ ---------- */
-function show(v) { S.view = v; for (const k of ['home', 'plan', 'nav', 'lift', 'done']) $(k).hidden = k !== v; if (v !== 'nav') { clearTimeout(autoT); stopCam(); } if (v === 'lift' || v === 'done' || v !== 'home' && S.sim) dropPre(); stage(); }
+function show(v) { S.view = v; for (const k of ['home', 'plan', 'nav', 'lift', 'done']) $(k).hidden = k !== v; if (v !== 'nav') { clearTimeout(autoT); stopCam(); } stage(); }
 function bg(id, n, h, back) { const src = n.checkpoint_img || (map.demo && Scene.ok ? Scene.snap(n, h, back, 640, 420) : ''); $(id).style.backgroundImage = src ? `url("${src}")` : ''; }
 const viewOf = n => n.type === 'junction' ? [90, 0] : [n.door_heading, n.id === 'F1-ENTRY' ? 0 : 1.1];
 
@@ -65,7 +65,7 @@ function home() {
   $('dest').innerHTML = map.hot.filter(id => id !== S.start).map(id => { const st = route(S.start, id), d = node(id); return `<button data-go="${id}">${ic(d.icon)}<b>${esc(d.name_th)}</b><small>${st ? `ชั้น\u00a0${d.floor} ราว\u00a0${Route.minutes(st, speed())}\u00a0นาที` : 'ยังไปไม่ได้ ทางปิด'}</small></button>`; }).join('');
   const t = store.get('trip'), ok = t && t.exp > Date.now() && t.dest !== S.start && node(t.dest);
   $('resume').hidden = !ok; if (ok) $('resumeText').textContent = `กำลังไป${node(t.dest).name_th} ต่อจากป้ายนี้ได้เลย`; else if (t) store.set('trip', null);
-  show('home'); $('home').scrollTop = 0; preCam();
+  show('home'); $('home').scrollTop = 0;
 }
 function plan(id) {
   S.dest = id; S.steps = route(S.start, id) || []; S.idx = 0;
@@ -148,16 +148,7 @@ function onTilt(e) {
 }
 // ทิศตั้งต้นมาจากป้าย (รู้ว่าป้ายติดผนังด้านไหน) แล้วใช้ไจโรหมุนตาม จึงไม่ต้องพึ่งเข็มทิศแม่เหล็กในอาคาร
 function calibrate(h) { if (!raw) return; fv.set(0, 0, -1).applyQuaternion(raw); off = Route.diff(h, Math.atan2(fv.x, -fv.z) * 180 / Math.PI); }
-// เปิดกล้องตั้งแต่หน้าแรกบนมือถือ แล้วส่งภาพเดิมต่อให้หน้านำทาง
 const phone = () => innerWidth < 860 || matchMedia('(pointer: coarse)').matches;
-let pre = null; const live = s => !!s && s.getVideoTracks().some(t => t.readyState === 'live');
-function dropPre() { pre?.getTracks().forEach(t => t.stop()); pre = null; $('heroCam').hidden = true; $('hero').classList.remove('live'); }
-async function preCam() {
-  if (noCam || S.sim || !phone() || document.hidden) return;
-  if (!live(pre)) { try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); if (S.view !== 'home' || live(pre)) return s.getTracks().forEach(t => t.stop()); pre = s; } catch { return; } }
-  $('heroCam').srcObject = pre; $('heroCam').hidden = false; $('hero').classList.add('live'); $('heroCam').play().catch(() => {});
-}
-document.addEventListener('visibilitychange', () => { if (S.view === 'home') document.hidden ? dropPre() : preCam(); });
 async function startCam(again) {
   const s = S.steps[S.idx]; if (!s) return; clearTimeout(autoT); S.auto = false;
   if (noCam) return $('dAr').showModal();
@@ -165,7 +156,7 @@ async function startCam(again) {
   try {
     const motion = askMotion();
     if (perm?.request) await Promise.race([perm.request(['camera', 'motion']), new Promise(r => setTimeout(r, 30000))]).catch(() => {});
-    stream = live(pre) ? pre : await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); pre = null; await motion; store.set('back', null);
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); await motion; store.set('back', null);
     $('cam').srcObject = stream; $('cam').hidden = false; await $('cam').play(); S.real = true; addEventListener('deviceorientation', onTilt); if (Scene.ok) Scene.real(true); step(); askTilt();
   } catch { stopCam(); setTimeout(() => { if (S.view === 'nav' && !S.real) $('dAr').showModal(); }, 900); }
 }
