@@ -206,7 +206,7 @@ const Campus = (() => {
   function tag(html, p, cls, click) { const e = document.createElement(click ? 'button' : 'div'); e.className = 'tag3 ' + cls; e.innerHTML = html; if (click) e.onclick = click; $('c3tags').append(e); tags.push({ e, p, end: cls.startsWith('end'), far: cls === 'far', rank: 0 }); return tags[tags.length - 1]; }
 
   /* ---------- หน้าจอ ---------- */
-  const steps = () => C.from && C.to ? A().route(C.from, C.to) : null, outside = s => new Set(s.flatMap(x => (x.edges || []).flatMap(e => [n(e.from).building, n(e.to).building]))).size > 1;
+  const steps = () => C.from && C.to ? A().route(C.from, C.to) : null, outside = s => { const l = [...new Set(s.flatMap(x => (x.edges || []).flatMap(e => [n(e.from).building, n(e.to).building])))]; return l.length > 1 || l.some(id => A().bld(id).walkway || A().bld(id).hidden); }; // ทางเดินนอกตึกไม่มีชั้นให้เปิดดู
   const NEAR = 170, mode = () => C.pick ? C.b ? 'floor' : 'all' : 'route', other = () => C.pick === 'from' ? 'to' : 'from', ui = () => C.nav ? 'nav' : C.find ? 'find' : !C.pick ? 'route' : C.to ? 'where' : 'home';
   const what = b => L(b.note_th, b.note_en) || A().nm(b).replace(/^(อาคาร|Building) \S+?,? /, '');
   const label = id => { const k = n(id); return `${esc(A().nm(k))}<small>${esc(A().full(k))}</small>`; };
@@ -248,7 +248,7 @@ const Campus = (() => {
   }
   // ชื่อห้องของชั้นที่เปิดดูอยู่ near = แสดงเมื่อซูมใกล้พอ
   const spots = (b, f) => { const seen = new Set(); return A().map.nodes.filter(k => k.building === b.id && k.floor === f && !k.gone && !k.hub && (!k.up || k.up === f) && ['poi', 'lift', 'stairs', 'entry'].includes(k.type) && !(C.pick === 'to' && k.type !== 'poi') && !seen.has(A().sh(k)) && seen.add(A().sh(k))); };
-  function names(b, f, near, tap) { const y = lvl(b, f) + 2.2; for (const k of spots(b, f)) { const [x, z] = Floors.inset(k), go = tap && !(C.pick === 'to' && k.type !== 'poi'); Object.assign(tag(`${A().ic(k.icon || k.type)}<b>${esc(A().sh(k))}</b>`, new THREE.Vector3(x, y, z), 'rm', go ? () => choose(k.id) : null), { rank: k.type === 'poi' ? 2.5 : 2.7, near }); } }
+  function names(b, f, near, tap) { const y = lvl(b, f) + 2.2; for (const h of b.halls?.[f] || []) Object.assign(tag(`<b>${esc(L(h[4], h[5]))}</b>`, new THREE.Vector3(h[0] + h[2] / 2, y - 1, h[1] + h[3] / 2), 'rm hall', null), { rank: 2.4, near }); for (const k of spots(b, f)) { const [x, z] = Floors.inset(k), go = tap && !(C.pick === 'to' && k.type !== 'poi'); Object.assign(tag(`${A().ic(k.icon || k.type)}<b>${esc(A().sh(k))}</b>`, new THREE.Vector3(x, y, z), 'rm', go ? () => choose(k.id) : null), { rank: k.type === 'poi' ? 2.5 : 2.7, near }); } }
   // ป้ายเลขชั้นบนเส้นทาง สีเดียวกับเส้น หนึ่งป้ายต่อหนึ่งช่วงชั้น วางกลางท่อนที่ยาวที่สุด
   function floorTags() {
     const { pts: P, lv, cut } = path.userData; if (new Set(lv).size < 2) return;
