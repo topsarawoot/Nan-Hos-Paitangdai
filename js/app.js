@@ -174,6 +174,7 @@ function onFloor() { clearTimeout(autoT); const n = node(S.start); S.steps = rou
 function arrive() {
   const d = node(S.dest); store.set('trip', null); visit(d.id); S.start = pl(d.id); bg('donePic', d, d.door_heading, 1.15); $('donePic').setAttribute('aria-label', L(`ภาพหน้า${d.name_th}`, `Picture of ${nm(d)}`));
   $('doneTitle').textContent = L(`ถึง${d.name_th}แล้ว`, `Arrived at ${nm(d)}`); $('doneSub').textContent = Lang.en ? `Thai sign: ${d.name_th}` : d.next ? 'ไปจุดบริการถัดไปได้เลย' : full(d);
+  if (d.room_th && !d.lobby) $('doneSub').textContent = L(d.room_th, d.room_en || `Thai sign: ${d.name_th}`);
   if (d.at && d.lobby) { $('doneTitle').textContent = L(`ถึงชั้น\u00a0${d.floor} แล้ว`, `You are on Floor\u00a0${d.floor}`); $('doneSub').textContent = L(`${d.name_th}อยู่ชั้นนี้ ${d.room_th || ''} ดูป้ายหรือถามเจ้าหน้าที่`, `${nm(d)} is on this floor. ${d.room_en || ''} Follow the signs or ask staff.`); }
   $('nextStops').innerHTML = (d.next || []).map(id => `<button data-go="${id}">${ic(node(id).icon)}<span>${L('ไป', 'Go to ')}${esc(nm(node(id)))}</span></button>`).join('');
   speak(L(`ถึง${d.name_th}แล้ว`, `You have arrived at ${nm(d)}`)); show('done');

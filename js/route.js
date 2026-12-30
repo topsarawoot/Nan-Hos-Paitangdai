@@ -51,7 +51,7 @@ const Route = (() => {
 
   const turnOf = d => Math.abs(d) < 30 ? 'straight' : Math.abs(d) > 150 ? 'back' : d > 0 ? 'right' : 'left';
   const en = () => typeof Lang !== 'undefined' && Lang.en; // หน้าที่ไม่ได้โหลด lang.js เป็นไทยเสมอ
-  const tie = t => t.replace(/ลิฟต์ /g, 'ลิฟต์\u00a0').replace(/โถงกลาง/g, 'โถง\u2060กลาง'); // กันคำถูกตัดคนละบรรทัด
+  const tie = t => t.replace(/ลิฟต์ /g, 'ลิฟต์\u00a0').replace(/โถงกลาง/g, 'โถง\u2060กลาง').replace(/จุดคัดกรอง/g, 'จุดคัด\u2060กรอง'); // กันคำถูกตัดคนละบรรทัด
   const turnText = { straight: 'เดินตรง\u2060ไป', right: 'เลี้ยวขวา', left: 'เลี้ยวซ้าย', back: 'กลับหลังหัน' }, turnEn = { right: 'Turn right', left: 'Turn left', back: 'Turn around' };
 
   // รวมเส้นที่ไปทิศเดียวกันเป็นคำสั่งเดียว และจำว่าผ่านอะไรระหว่างทาง
