@@ -33,9 +33,9 @@ export const clean = t => t.toLowerCase().normalize('NFC').replace(/\u0e4d([\u0e
 function near(text, w) { if (w.length < 6) return false; let p = new Array(text.length + 1).fill(0); for (let i = 1; i <= w.length; i++) { const q = [i]; for (let j = 1; j <= text.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (w[i - 1] !== text[j - 1])); p = q; } return Math.min(...p) <= (w.length > 9 ? 2 : 1); }
 
 // คืน { kind: 'go' | 'ask' | 'urgent' | 'none', ids, wheel }
-export function understand(said) {
+export function understand(said, staff) {
   const t = clean(said), has = l => l.some(w => t.includes(clean(w))), wheel = has(WHEEL); if (!t) return { kind: 'none', ids: [], wheel };
-  if (has(URGENT)) return { kind: 'urgent', ids: [], wheel };
+  if (!staff && has(URGENT)) return { kind: 'urgent', ids: [], wheel };
   for (const [w, ids] of ASK.slice(0, -1)) if (ids.length && (has(w) || w.includes('=' + t))) return { kind: 'ask', ids, wheel }; // คำที่ขึ้นต้นด้วย = ต้องตรงทั้งประโยค
   const hit = {}; let rest = t; const all = Object.entries(WORDS).flatMap(([id, l]) => l.map(w => [id, clean(w)])).sort((a, b) => b[1].length - a[1].length);
   for (const [id, w] of all) { const at = rest.indexOf(w); if (at < 0) continue; hit[id] ??= t.indexOf(w); rest = rest.replace(w, '|'); } // ตัดคำที่จับได้แล้ว คำสั้นข้างในจะไม่ถูกนับซ้ำ

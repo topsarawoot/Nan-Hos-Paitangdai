@@ -5,9 +5,9 @@ const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"
 const call = `<a class="alt" href="tel:${TEL.replace(/\D/g, '')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 3.500h3l1.500 4-2 1.500a11 11 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A16.500 16.500 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/></svg>${L('โทรถามประชาสัมพันธ์', 'Call information')} <b>${TEL}</b></a>`;
 
 // ห้องที่ตรงกับคำค้น: ห้องที่เข้าใจจากประโยคมาก่อน ตามด้วยชื่อหรือคำเรียกที่มีคำนั้นอยู่
-function match(text) {
+function match(text, staff) { // staff = เจ้าหน้าที่ค้นแทนคนไข้ คำว่า ฉุกเฉิน คือชื่อสถานที่
   learn(app.map); const gone = app.map.lost || {}, split = l => ({ ids: l.filter(id => !gone[id]), lost: l.filter(id => gone[id]).map(id => gone[id]) }); // lost = ย้ายแล้วแต่ยังไม่มีที่ใหม่
-  const q = clean(text), r = understand(text), ids = [...r.ids]; if (r.kind === 'urgent' || !q) return { ...r, ...split(ids) };
+  const q = clean(text), r = understand(text, staff), ids = [...r.ids]; if (r.kind === 'urgent' || !q) return { ...r, ...split(ids) };
   // เรียงตามความตรง: 0 ชื่อห้อง, 1 ขึ้นต้นหรือลงท้ายคำเรียก, 2 อยู่กลางคำเรียก (คำสั้นไม่นับ กัน "ยา" ไปเจอ "พยาบาล")
   const rank = n => Math.min(...[n.name_th, n.short_th, n.name_en || ''].map(w => { const c = clean(w); return q.length < 2 || /^[a-z0-9]{2}$/.test(q) ? (c.startsWith(q) ? 0 : 9) : c.includes(q) ? 0 : 9; }), ...(WORDS[n.id] || []).map(w => { const c = clean(w); return c.startsWith(q) || q.length > 1 && c.endsWith(q) ? 1 : q.length > 2 && c.includes(q) ? 2 : 9; }));
   ids.push(...[...app.map.nodes, ...Object.values(gone)].filter(n => ['poi', 'entry'].includes(n.type) && !n.hub && !ids.includes(n.id)).map(n => [rank(n), n.id]).filter(x => x[0] < 9).sort((x, y) => x[0] - y[0]).map(x => x[1]));

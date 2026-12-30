@@ -53,16 +53,16 @@ const Moves = (() => {
     catch { $('mvSay').textContent = L('ยังไม่ได้บันทึก ลองกดอีกครั้ง', 'Not saved. Try again.'); }
   }
   function start(src, use) {
-    raw = src; const bar = $('dayBar'); if (!raw.events?.length) { bar.hidden = true; return; }
+    raw = src; api.use = use; const bar = $('dayBar'); if (!raw.events?.length) { bar.hidden = true; return; }
     const pick = d => { sel = d; use(); chips(); };
     function chips() { bar.hidden = !raw.draft; const days = [...new Set(raw.events.map(e => e.on).filter(Boolean))].sort(); $('dayPick').innerHTML = [`<button data-day="" aria-pressed="${!sel}">${L('วันนี้', 'Today')}</button>`, ...days.map(d => `<button data-day="${d}" aria-pressed="${sel === d}">${show(d).replace(/ \S+$/, '')}</button>`)].join(''); }
     api.chips = chips; chips(); $('dayPick').onclick = e => { const b = e.target.closest('[data-day]'); if (b) pick(b.dataset.day || null); };
     $('openMoves').onclick = open; $('mvBack').onclick = () => { use(); chips(); }; $('mvSave').onclick = save;
     $('mvList').addEventListener('change', e => { const k = e.target.dataset.date; if (!k) return; const v = raw.events.find(x => x.id === k); v.on = e.target.value || null; if (!v.on) v.ok = false; draw(); });
     $('mvList').addEventListener('click', e => { const ok = e.target.closest('[data-ok]'), see = e.target.closest('[data-see]'); if (ok) { const v = raw.events.find(x => x.id === ok.dataset.ok); v.ok = !v.ok; draw(); } else if (see) pick(see.dataset.see); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !sel && window.app.map.day !== today() && window.app.S.view === 'home') use(); }); // เปิดค้างข้ามคืน
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !sel && window.app.map.day !== today() && /^(home|desk|pass)$/.test(window.app.S.view)) use(); }); // เปิดค้างข้ามคืน
   }
-  const api = { apply, start, view, show, open, today, chips() {}, get day() { return sel; } };
+  const api = { fresh() { if (raw && !sel && window.app.map.day && window.app.map.day !== today()) api.use?.(); }, apply, start, view, show, open, today, chips() {}, get day() { return sel; } };
   return api;
 })();
 if (typeof module !== 'undefined') module.exports = Moves;
