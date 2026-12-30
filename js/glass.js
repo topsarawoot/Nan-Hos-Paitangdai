@@ -35,7 +35,7 @@ document.querySelectorAll('.seg').forEach(drop);
 /* การ์ดขยาย: รูปจุดที่ต้องมองหา โตจากรูปเล็กในแถบคำสั่ง */
 function openShot(on) {
   const top = $('top'), shot = $('shot'), img = $('shotImg'); if (top.classList.contains('open') === on) return;
-  const h0 = top.offsetHeight, a = shot.getBoundingClientRect(); top.classList.toggle('open', on); shot.setAttribute('aria-expanded', on); shot.setAttribute('aria-label', on ? 'ย่อรูป' : 'ขยายรูปจุดที่ต้องมองหา');
+  const h0 = top.offsetHeight, a = shot.getBoundingClientRect(); top.classList.toggle('open', on); shot.setAttribute('aria-expanded', on); shot.setAttribute('aria-label', on ? L('ย่อรูป', 'Shrink the picture') : L('ขยายรูปจุดที่ต้องมองหา', 'Enlarge the landmark picture'));
   const h1 = top.offsetHeight, b = shot.getBoundingClientRect(); play(top, [{ height: `${h0}px` }, { height: `${h1}px` }]);
   play(img, [{ transformOrigin: '0 0', transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})` }, { transformOrigin: '0 0', transform: 'none' }]);
 }
@@ -47,7 +47,7 @@ $('more').addEventListener('click', () => { const on = $('more').getAttribute('a
 const fit = new ResizeObserver(() => { for (const k of ['top', 'foot']) if ($(k).offsetHeight) root.style.setProperty(`--${k}`, `${$(k).offsetHeight}px`); }); fit.observe($('top')); fit.observe($('foot'));
 new MutationObserver(() => { const all = $('prog').children.length, on = $('prog').querySelectorAll('.on').length; if (all) $('prog').dataset.n = `${on}/${all}`; openShot(false); }).observe($('prog'), { childList: true });
 new MutationObserver(() => { $('more').setAttribute('aria-expanded', 'false'); $('sheet').scrollTop = 0; }).observe($('planTo'), { childList: true });
-new MutationObserver(() => { const m = $('liftTitle').textContent.match(/ชั้น\s*(\d+)/); $('floorTo').innerHTML = m ? `<svg class="i" viewBox="0 0 24 24"><path d="${/^ลง/.test($('liftTitle').textContent) ? 'M12 3v17M5.500 13.500L12 20l6.500-6.500' : 'M12 21V4M5.500 10.500L12 4l6.500 6.500'}"/></svg><span>${m[1]}</span>` : ''; }).observe($('liftTitle'), { childList: true });
+new MutationObserver(() => { const m = $('liftTitle').textContent.match(/(?:ชั้น|Floor)\s*(\d+)/); $('floorTo').innerHTML = m ? `<svg class="i" viewBox="0 0 24 24"><path d="${/^ลง| down /.test($('liftTitle').textContent) ? 'M12 3v17M5.500 13.500L12 20l6.500-6.500' : 'M12 21V4M5.500 10.500L12 4l6.500 6.500'}"/></svg><span>${m[1]}</span>` : ''; }).observe($('liftTitle'), { childList: true });
 // หมุดเลขจุดไม่ลอยไปใต้แถบคำสั่ง
 const hook = setInterval(() => { if (!window.app) return; const f = Scene.onWay; if (!f) return; clearInterval(hook); Scene.onWay = p => f(p && { ...p, y: Math.max(p.y, $('top').offsetTop + $('top').offsetHeight + 66) }); }, 120);
 

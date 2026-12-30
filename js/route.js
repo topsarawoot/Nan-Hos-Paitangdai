@@ -49,8 +49,9 @@ const Route = (() => {
   }
 
   const turnOf = d => Math.abs(d) < 30 ? 'straight' : Math.abs(d) > 150 ? 'back' : d > 0 ? 'right' : 'left';
+  const en = () => typeof Lang !== 'undefined' && Lang.en; // หน้าที่ไม่ได้โหลด lang.js เป็นไทยเสมอ
   const tie = t => t.replace(/ลิฟต์ /g, 'ลิฟต์\u00a0').replace(/โถงกลาง/g, 'โถง\u2060กลาง'); // กันคำถูกตัดคนละบรรทัด
-  const turnText = { straight: 'เดินตรง\u2060ไป', right: 'เลี้ยวขวา', left: 'เลี้ยวซ้าย', back: 'กลับหลังหัน' };
+  const turnText = { straight: 'เดินตรง\u2060ไป', right: 'เลี้ยวขวา', left: 'เลี้ยวซ้าย', back: 'กลับหลังหัน' }, turnEn = { right: 'Turn right', left: 'Turn left', back: 'Turn around' };
 
   // รวมเส้นที่ไปทิศเดียวกันเป็นคำสั่งเดียว และจำว่าผ่านอะไรระหว่างทาง
   function steps(g, path) {
@@ -59,9 +60,9 @@ const Route = (() => {
       const last = out[out.length - 1];
       if (p.e.kind !== 'walk') { out.push({ kind: p.e.kind, from: p.from, to: p.to, dist: 0, sec: p.e.seconds }); continue; }
       if (last && last.kind === 'walk' && Math.abs(diff(p.h, last.h)) < 15) {
-        if (g.nodes[last.to].type === 'poi') last.pass.push(g.nodes[last.to].name_th);
+        if (g.nodes[last.to].type === 'poi') last.pass.push(g.nodes[last.to]);
         last.to = p.to; last.dist += p.e.distance_m; last.edges.push(p.e);
-      } else out.push({ kind: 'walk', from: p.from, to: p.to, h: p.h, dist: p.e.distance_m, pass: [], edges: [p.e], custom: p.e.instruction_th });
+      } else out.push({ kind: 'walk', from: p.from, to: p.to, h: p.h, dist: p.e.distance_m, pass: [], edges: [p.e], custom: (en() && p.e.instruction_en) || p.e.instruction_th });
     }
     paint(out);
     let face = null;
@@ -73,13 +74,19 @@ const Route = (() => {
         s.title = s.custom || (s.turn === 'start' ? `หันตามลูกศร เดินตรง\u2060ไป ${m}\u00a0เมตร`
           : s.turn === 'straight' ? `เดินตรง\u2060ไป ${m}\u00a0เมตร` : `${turnText[s.turn]} เดินตรง\u2060ไป ${m}\u00a0เมตร`);
         const ln = s.line && g.lines[s.line];
-        s.sub = (ln ? `ตามเส้น${ln.name_th}บนจอ ` : '') + (s.pass.length ? `ผ่าน${s.pass.join(' และ ')} ` : '') + `จนถึง${b.mark ? `จุด\u00a0${b.mark} ` : ''}${b.type === 'poi' || b.type === 'entry' ? b.name_th : b.short_th}`;
+        if (en()) {
+          if (!s.custom) s.title = s.turn === 'start' ? `Face the arrow, walk ${m}\u00a0m` : s.turn === 'straight' ? `Walk straight ${m}\u00a0m` : `${turnEn[s.turn]}, walk ${m}\u00a0m`;
+          s.sub = `Follow the ${ln ? `${ln.name_en} ` : ''}line on screen${s.pass.length ? ` past ${s.pass.map(n => n.name_en || n.name_th).join(' and ')}` : ''} to ${b.mark ? `point\u00a0${b.mark}, ` : ''}${(b.type === 'poi' || b.type === 'entry' ? b.name_en : b.short_en) || b.name_th}`;
+          face = s.h; continue;
+        }
+        s.sub = (ln ? `ตามเส้น${ln.name_th}บนจอ ` : '') + (s.pass.length ? `ผ่าน${s.pass.map(n => n.name_th).join(' และ ')} ` : '') + `จนถึง${b.mark ? `จุด\u00a0${b.mark} ` : ''}${b.type === 'poi' || b.type === 'entry' ? b.name_th : b.short_th}`;
         s.sub = tie(s.sub); face = s.h;
       } else {
         const up = b.floor > a.floor ? 'ขึ้น' : 'ลง', by = s.kind === 'lift' ? a.short_th : 'บันได';
         s.turn = b.floor > a.floor ? 'up' : 'down';
         s.title = `${up}${by} ไปชั้น\u00a0${b.floor}`;
         s.sub = `ถึงชั้น\u00a0${b.floor} แล้วสแกนป้าย QR หน้า${by}`;
+        if (en()) { const by = s.kind === 'lift' ? a.short_en || a.short_th : 'the stairs'; s.title = `Take ${by} ${b.floor > a.floor ? 'up' : 'down'} to Floor\u00a0${b.floor}`; s.sub = `On Floor\u00a0${b.floor}, scan the QR sign in front of ${by}`; }
         face = b.door_heading == null ? null : mod(b.door_heading + 180);
       }
     }
