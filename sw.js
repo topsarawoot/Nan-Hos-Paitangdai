@@ -1,8 +1,8 @@
 // ใช้งานต่อได้เมื่อเน็ตหลุด หลังเปิดครั้งแรกสำเร็จ
 // map.json ดึงของใหม่ก่อนเสมอ (ทางปิดหรือลิฟต์เสียต้องเห็นทันที) เน็ตไม่มีค่อยใช้ที่เก็บไว้
 // เปลี่ยน VERSION ทุกครั้งที่แก้โค้ดหรือรูป
-const VERSION = 'nav-9.2';
-const FILES = ['./', 'index.html', 'map.json', 'manifest.json', 'js/route.js', 'js/sense.js', 'js/scene.js', 'vendor/jsQR.js', 'js/app.js', 'js/glass.js', 'vendor/three.min.js', 'vendor/qrcode.js', 'icons/icon-192.png', 'icons/logo.png', 'icons/mark.png', 'icons/splash.webp',
+const VERSION = 'nav-9.3';
+const FILES = ['./', 'index.html', 'map.json', 'manifest.json', 'js/route.js', 'js/sense.js', 'js/scene.js', 'vendor/jsQR.js', 'js/app.js', 'js/glass.js', 'vendor/three.min.js', 'vendor/qrcode.js', 'icons/icon-192.png', 'icons/logo.png', 'icons/mark.png', 'icons/splash-mark.webp', 'icons/splash-road.webp', 'icons/splash-name.webp',
   ...['plex-thai-600', 'plex-thai-700', 'plex-latin-600', 'plex-latin-700', 'looped-thai-400', 'looped-thai-600', 'looped-latin-400', 'looped-latin-600'].map(f => `fonts/${f}.woff2`)];
 
 self.addEventListener('install', e => e.waitUntil((async () => {

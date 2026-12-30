@@ -123,27 +123,52 @@ body.walking #fx{display:none}
 </style>
 <style>
 /* ---------- หน้าเปิดแอป: แสดงครั้งเดียวต่อการเปิด ไม่ขวางคนที่กำลังเดินอยู่ ---------- */
-#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;background:#fff;cursor:pointer;transition:opacity .32s ease-out,visibility .32s;animation:gone .3s 6s forwards}
-#splash.off{opacity:0;visibility:hidden;pointer-events:none}:root[data-nosplash] #splash{display:none}@keyframes gone{to{opacity:0;visibility:hidden}}
+/* ลำดับ: ลายน้ำไหลเลื่อนขึ้น > ตราปรากฏ > ชื่อไทย > ชื่ออังกฤษ > เส้นเหลืองวิ่งไปตามถนน */
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;background:#fff;color:#573f61;cursor:pointer;transition:opacity .32s ease-out,visibility .32s}
+#splash.off{opacity:0;visibility:hidden;pointer-events:none}:root[data-nosplash] #splash{display:none}
 #splash::before{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:var(--w1) center bottom -40px;-webkit-mask:linear-gradient(transparent,#000);mask:linear-gradient(transparent,#000);animation:rise .9s cubic-bezier(.2,.8,.3,1) both}
-#logo{position:relative;width:min(70vw,38vh,340px);aspect-ratio:840/1091;margin-bottom:12vh}
-#logo img{position:absolute;inset:0;width:100%;height:100%}
-/* รูปเดียวกันซ้อนสามชั้น ตัดให้เห็นทีละส่วน: ตรา ชื่อไทย ชื่ออังกฤษ ตราไม่ถูกบิดหรือเปลี่ยนสี */
-#logo img:nth-child(1){animation:road .85s cubic-bezier(.3,.7,.3,1) both}
-#logo img:nth-child(2){clip-path:inset(76% 0 9.700% 0);animation:word .45s .5s cubic-bezier(.2,.8,.3,1) both}
-#logo img:nth-child(3){clip-path:inset(90.300% 0 0 0);animation:word .45s .64s cubic-bezier(.2,.8,.3,1) both}
-@keyframes road{from{clip-path:inset(76% 0 24% 0)}to{clip-path:inset(0 0 24% 0)}}@keyframes word{from{opacity:0;transform:translateY(14px)}}@keyframes rise{from{transform:translateY(60%)}}
-#logo img:nth-child(1){clip-path:inset(0 0 24% 0)}
-@media (prefers-color-scheme:dark){#splash{background:#1c1022}#splash::before{background-image:var(--w2)}#logo::before{content:"";position:absolute;inset:-9% -13%;border-radius:36px;background:#fff}}
+#logo{position:relative;width:min(70vw,38vh,340px);aspect-ratio:1380/1805;margin-bottom:12vh}
+/* ภาพแยกชั้นจากไฟล์ตราจริง ตราไม่ถูกวาดใหม่ บิด หรือเปลี่ยนสี */
+#logo img{position:absolute;left:0;top:0;width:100%;height:auto;opacity:0}#logo .th,#logo .en{top:76.45%}#logo .th{clip-path:inset(0 0 38.4% 0)}#logo .en{clip-path:inset(61.6% 0 0 0)}
+#logo i{position:absolute;opacity:0;background:url(icons/splash-road.webp) no-repeat}
+.play .mark{animation:pop1 .5s cubic-bezier(.2,.8,.3,1) both}
+.play i.r{animation:on .16s linear calc(.92s + var(--n) * 38ms) both,off 10ms linear 1.7s forwards}.play .road{animation:on 10ms linear 1.68s both}
+.play .th{animation:word .45s .3s cubic-bezier(.2,.8,.3,1) both}.play .en{animation:word .45s .44s cubic-bezier(.2,.8,.3,1) both}
+#logo p{position:absolute;left:-20%;right:-20%;top:111%;text-align:center;font-size:18px;opacity:0;animation:on .4s linear 3s forwards}
+@keyframes pop1{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}@keyframes on{to{opacity:1}}@keyframes off{to{opacity:0}}@keyframes word{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes rise{from{transform:translateY(60%)}}
+@media (prefers-reduced-motion:reduce){#splash.play img{opacity:1}}
+@media (prefers-color-scheme:dark){#splash{background:#1c1022;color:#dccbe1}#splash::before{background-image:var(--w2)}#logo::before{content:"";position:absolute;inset:-9% -13%;border-radius:36px;background:#fff}}
 </style>
-<div id="splash"><div id="logo"><img src="icons/splash.webp" alt="รพ.น่าน ไปตางใด Nan-Hos WhichWay"><img src="icons/splash.webp" alt=""><img src="icons/splash.webp" alt=""></div></div>
+<div id="splash"><div id="logo"><img class="mark" src="icons/splash-mark.webp" alt="รพ.น่าน ไปตางใด Nan-Hos WhichWay" width="900" height="900"><img class="road" src="icons/splash-road.webp" alt="" width="900" height="1177"><img class="th" src="icons/splash-name.webp" alt="" width="900" height="277"><img class="en" src="icons/splash-name.webp" alt="" width="900" height="277">
+<i class="r" style="--n:0;left:57.75%;top:51.14%;width:11.45%;height:5.65%;background-size:873.42% 1769.61%;background-position:65.22% 54.2%;clip-path:polygon(100% 38.52%,100% 99.91%,82.23% 99.91%,19.37% 66.04%,0.24% 53.34%,0.24% 38.52%,11.17% 0.42%,26.2% 0.42%,97.27% 34.29%)"></i>
+<i class="r" style="--n:1;left:50.8%;top:49.14%;width:12.03%;height:6.15%;background-size:831.33% 1626.13%;background-position:57.74% 52.36%;clip-path:polygon(97.41% 99.12%,88.37% 99.12%,13.4% 56.6%,0.48% 45%,0.48% 27.6%,8.23% 0.54%,17.28% 0.54%,94.83% 39.2%,100% 43.07%)"></i>
+<i class="r" style="--n:2;left:43.84%;top:46.93%;width:11.74%;height:5.87%;background-size:851.85% 1702.83%;background-position:49.67% 49.85%;clip-path:polygon(92.03% 99.66%,77.41% 99.66%,34.88% 71.22%,2.98% 46.85%,0.33% 28.57%,8.3% 0.13%,17.6% 0.13%,97.34% 48.88%,100% 67.16%)"></i>
+<i class="r" style="--n:3;left:37.46%;top:44.21%;width:11.16%;height:6.43%;background-size:896.1% 1556.03%;background-position:42.17% 47.25%;clip-path:polygon(91.55% 99.4%,81.7% 99.4%,47.91% 76.97%,0.04% 35.84%,0.04% 22.76%,8.48% 0.33%,18.34% 0.33%,100% 56.41%,100% 73.23%)"></i>
+<i class="r" style="--n:4;left:34.71%;top:39.5%;width:7.1%;height:8.31%;background-size:1408.16% 1203.33%;background-position:37.36% 43.08%;clip-path:polygon(91.12% 100%,71.26% 100%,13.9% 68.29%,0.66% 50.99%,0.66% 17.84%,18.31% 3.42%,51.41% 0.54%,69.06% 6.31%,99.94% 72.61%)"></i>
+<i class="r" style="--n:5;left:34.64%;top:37.45%;width:11.96%;height:5.15%;background-size:836.36% 1940.86%;background-position:39.34% 39.49%;clip-path:polygon(94.82% 0.35%,100% 34.83%,24.85% 94.59%,0.24% 99.19%,0.24% 73.9%,10.6% 50.92%,28.74% 32.53%,49.47% 18.73%,83.16% 0.35%)"></i>
+<i class="r" style="--n:6;left:42.1%;top:35.62%;width:10.58%;height:4.27%;background-size:945.21% 2344.16%;background-position:47.08% 37.21%;clip-path:polygon(99.91% 6.63%,99.91% 43.39%,49.21% 82.97%,22.37% 99.94%,2.98% 99.94%,0% 82.97%,0% 57.53%,83.5% 0.98%,96.92% 0.98%)"></i>
+<i class="r" style="--n:7;left:48.48%;top:33.41%;width:10.29%;height:4.71%;background-size:971.83% 2123.53%;background-position:54.04% 35.06%;clip-path:polygon(0.63% 84.43%,3.69% 61.44%,80.13% 0.15%,96.94% 0.15%,100% 28.24%,78.6% 53.78%,29.68% 94.65%,20.5% 99.75%,6.74% 99.75%)"></i>
+<i class="r" style="--n:8;left:54.57%;top:30.03%;width:9.35%;height:5.98%;background-size:1069.77% 1671.3%;background-position:60.19% 31.94%;clip-path:polygon(0% 73.2%,84.23% 0.77%,96.02% 0.77%,99.39% 8.81%,99.39% 26.92%,75.81% 55.09%,48.85% 79.24%,18.53% 99.36%,3.37% 99.36%)"></i>
+<i class="r" style="--n:9;left:60.22%;top:25.76%;width:5%;height:7.42%;background-size:2000% 1347.01%;background-position:63.39% 27.83%;clip-path:polygon(1.33% 81.62%,20.35% 3.26%,61.56% 0%,86.93% 13.06%,99.61% 29.38%,93.27% 63.67%,74.25% 79.99%,36.2% 99.58%,7.67% 99.58%)"></i>
+<i class="r" style="--n:10;left:55.43%;top:23.93%;width:9.71%;height:4.49%;background-size:1029.85% 2228.4%;background-position:61.4% 25.06%;clip-path:polygon(0% 29.62%,0% 0%,11.39% 0%,43.95% 16.16%,73.25% 37.7%,83.02% 48.47%,96.04% 70.01%,99.29% 99.64%,78.13% 99.64%)"></i>
+<i class="r" style="--n:11;left:49.64%;top:23.32%;width:9.71%;height:2.6%;background-size:1029.85% 3840.43%;background-position:54.98% 23.95%;clip-path:polygon(0% 42.7%,0% 0.93%,27.67% 0.93%,47.2% 10.21%,76.5% 28.78%,99.29% 47.34%,99.29% 98.39%,81.39% 98.39%)"></i>
+<i class="r" style="--n:12;left:46.52%;top:21.44%;width:7.32%;height:3.38%;background-size:1366.34% 2959.02%;background-position:50.2% 22.19%;clip-path:polygon(47.04% 0.85%,100% 66.62%,100% 99.5%,71.31% 99.5%,31.59% 84.88%,5.11% 70.27%,0.7% 62.96%,0.7% 22.77%,22.76% 0.85%)"></i>
+<i class="r" style="--n:13;left:46.45%;top:19.22%;width:6.96%;height:4.6%;background-size:1437.5% 2174.7%;background-position:49.92% 20.15%;clip-path:polygon(0% 70.08%,64.95% 0.32%,85.83% 0.32%,95.11% 5.69%,99.75% 16.42%,99.75% 45.94%,85.83% 62.03%,20.88% 99.6%,0% 99.6%)"></i>
+<i class="r" style="--n:14;left:46.45%;top:18.12%;width:6.96%;height:3.88%;background-size:1437.5% 2578.57%;background-position:49.92% 18.85%;clip-path:polygon(99.66% 51.93%,99.66% 86.89%,90.39% 99.61%,74.17% 99.61%,0% 23.32%,0% 1.07%,25.49% 1.07%,71.85% 20.14%,95.03% 39.21%)"></i>
+<i class="r" style="--n:15;left:44.42%;top:17.73%;width:5.94%;height:1.99%;background-size:1682.93% 5013.89%;background-position:47.23% 18.09%;clip-path:polygon(0.49% 46.4%,0.49% 1.07%,31.77% 1.07%,94.31% 39.93%,100% 52.88%,100% 98.21%,68.73% 98.21%,28.92% 72.31%,11.87% 59.36%)"></i>
+<p>กำลังเปิดแผนที่</p></div></div>
 <script>
 { // ข้ามหน้าเปิดเมื่อเปิดซ้ำในแท็บเดิม สแกนป้ายระหว่างเดิน กลับมาหลังอนุญาตกล้อง หรือเปิดลิงก์ที่มีปลายทาง
   const el = document.getElementById('splash'), t0 = performance.now(), read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-  let seen = false; try { seen = !!sessionStorage.getItem('splash'); sessionStorage.setItem('splash', 1); } catch {}
-  const off = () => { el.classList.add('off'); setTimeout(() => el.remove(), 400); };
+  let seen = false, played = 0; try { seen = !!sessionStorage.getItem('splash'); sessionStorage.setItem('splash', 1); } catch {}
+  const off = () => { el.classList.add('off'); setTimeout(() => el.remove(), 400); }, play = () => { if (!played) { played = performance.now(); el.classList.add('play'); } };
   if (seen || read('trip')?.exp > Date.now() || Date.now() - (read('back')?.at || 0) < 90000 || location.hash.includes('/') || /[?&]dest=/.test(location.search)) { document.documentElement.dataset.nosplash = ''; el.remove(); }
-  else { el.addEventListener('click', off); const wait = setInterval(() => { const t = performance.now() - t0; if (t > 5000 || t > 1500 && document.querySelector('#dest button')) { clearInterval(wait); off(); } }, 60); }
+  else {
+    el.addEventListener('click', off);
+    Promise.all([...el.querySelectorAll('img')].map(i => i.decode().catch(() => {}))).then(play); setTimeout(play, 900); // รอภาพครบก่อนเริ่ม แต่ไม่เกิน 0.9 วินาที
+    const wait = setInterval(() => { const now = performance.now(); if (now - t0 > 6000 || played && now - played > 1950 && document.querySelector('#dest button, #pick > #note')) { clearInterval(wait); off(); } }, 60);
+  }
+  document.addEventListener('click', e => { if (!e.target.closest('#showSplash')) return; delete document.documentElement.dataset.nosplash; el.className = ''; document.body.prepend(el); void el.offsetWidth; el.classList.add('play'); setTimeout(off, 2500); }); // ปุ่มดูซ้ำในส่วนผู้สาธิต
 }
 </script>
 <div id="fx" aria-hidden="true"><b></b><i></i><i></i><i></i></div>
@@ -156,9 +181,9 @@ body.walking #fx{display:none}
       <h2>ต้องการไปที่ไหน</h2>
       <div id="dest"></div>
       <details id="homeTools"><summary>สำหรับผู้สาธิต</summary><div>
-        <button class="alt" id="openScan">เปลี่ยนป้ายที่สแกน</button><button class="alt" id="openDemo">จำลองลิฟต์เสีย</button>
+        <button class="alt" id="openScan">เปลี่ยนป้ายที่สแกน</button><button class="alt" id="openDemo">จำลองลิฟต์เสีย</button><button class="alt" id="showSplash">ดูหน้าเปิดแอป</button>
         <div class="seg" id="look" role="group" aria-label="เนื้อแก้วของหน้าจอ"><i class="drop"></i><button data-look="read" aria-pressed="true">แก้วอ่านชัด</button><button data-look="clear" aria-pressed="false">แก้วใส</button></div>
-        <p id="ver">Nan-Hos WhichWay รุ่น 9.2 <a id="lab" href="lab/">ห้องทดลอง</a></p></div></details>
+        <p id="ver">Nan-Hos WhichWay รุ่น 9.3 <a id="lab" href="lab/">ห้องทดลอง</a></p></div></details>
     </div>
     <div class="glass" id="dock"><div class="seg" id="mode" role="group" aria-label="วิธีเดินทาง"><i class="drop"></i><button id="mWalk" aria-pressed="true"></button><button id="mWheel" aria-pressed="false"></button></div></div>
   </section>
