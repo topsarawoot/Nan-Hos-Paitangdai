@@ -30,7 +30,7 @@ const Moves = (() => {
 
   /* ---------- หน้าตารางย้ายสำหรับผู้ดูแล: แก้วัน ยืนยัน ดูล่วงหน้า บันทึกไฟล์ ---------- */
   const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  const where = n => { const p = n.at ? raw.nodes.find(x => x.id === n.at) : n, b = raw.buildings.find(x => x.id === p.building); return `${L(b.short_th, b.short_en)} ${L('ชั้น', 'Floor')}\u00a0${p.floor}${n.room_th ? ` ${L(n.room_th, n.room_en || n.room_th)}` : ''}`; };
+  const where = n => { const p = n.at ? raw.nodes.find(x => x.id === n.at) : n, b = raw.buildings.find(x => x.id === p.building); return `${L(b.short_th, b.short_en)} ${L('ชั้น', 'Floor')}\u00a0${n.up || p.floor}${n.room_th ? ` ${L(n.room_th, n.room_en || n.room_th)}` : ''}`; };
   function rows(e) { // ห้องที่ย้ายออกในรอบนี้ และที่ใหม่
     return raw.nodes.filter(n => n.when?.some(w => w[1] === e.id) && n.svc && !n.shut_only).map(n => ({ n, to: raw.nodes.find(m => m.svc === n.svc && m.id !== n.id && m.when?.some(w => w[0] === e.id)) }));
   }

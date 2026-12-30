@@ -164,18 +164,18 @@ const Campus = (() => {
       const b = A().bld(C.b), z = { b: C.b, f: C.f }; A().maps($('c2'), [z], { at: C.from && C.pick !== 'from' ? C.from : null, dest: C.to, tap: true });
       $('cFloors').innerHTML = A().floorsOf(b).reverse().map(f => `<button data-f="${f}" aria-pressed="${f === C.f}" aria-label="${A().fl(f)}"><small>${L('ชั้น', 'Fl.')}</small>${f}</button>`).join(''); $('cFloors').hidden = A().floorsOf(b).length < 2;
       const keep = t => `<span style="white-space:nowrap">${esc(t)}</span>`; $('cTitle').innerHTML = who ? L(`คุณอยู่ใกล้ห้องไหน ${keep('ใน' + b.short_th)}`, `Which room are you near in ${keep(b.short_en)}?`) : L(`จะไปห้องไหน ${keep('ใน' + b.short_th)}`, `Which room in ${keep(b.short_en)}?`);
-      $('cList').innerHTML = A().map.nodes.filter(k => k.building === C.b && k.floor === C.f && !k.gone && (k.type === 'poi' && !k.hub || who && ['entry', 'lift', 'stairs'].includes(k.type))).map(k => `<button data-pick="${k.id}">${A().ic(k.icon || k.type)}<b>${esc(A().nm(k))}</b></button>`).join('');
+      $('cList').innerHTML = A().map.nodes.filter(k => k.building === C.b && (k.up || k.floor) === C.f && !k.gone && (k.type === 'poi' && !k.hub || who && ['entry', 'lift', 'stairs'].includes(k.type))).map(k => `<button data-pick="${k.id}">${A().ic(k.icon || k.type)}<b>${esc(A().nm(k))}</b></button>`).join('');
     } else {
       $('cList').innerHTML = ''; if (!st) { $('cTitle').textContent = L('ยังไม่มีทางไป ทางปิดอยู่ โทรถาม 054-719000', 'No route right now. Call 054-719000.'); if (!dead) drawPath(null); }
       else {
-        $('cTitle').innerHTML = `<b>${Route.minutes(st, A().speed())}</b> ${L('นาที', 'min')} <span>${Route.total(st)} ${L('เมตร', 'm')}${st.some(s => s.kind === 'stairs') ? L(' มีบันได', ', with stairs') : L(' ไม่ผ่านบันได', ', no stairs')}</span>`; $('cWheel').setAttribute('aria-checked', S.wheel);
+        $('cTitle').innerHTML = `<b>${Route.minutes(st, A().speed())}</b> ${L('นาที', 'min')} <span>${Route.total(st)} ${L('เมตร', 'm')}${st.some(s => s.kind === 'stairs') ? L(' มีบันได', ', with stairs') : A().rough(st) ? '' : L(' ไม่ผ่านบันได', ', no stairs')}</span>`; $('cWheel').setAttribute('aria-checked', S.wheel);
         if (out && !dead) { const P = drawPath(st); path.userData.pts = P; tag(`<b>${esc(A().sh(n(C.from)))}</b><small>${esc(A().fl(n(C.from).floor))}</small>`, P[0].clone().setY(P[0].y + 4), 'end', null); tag(`<b>${esc(A().sh(n(C.to)))}</b><small>${esc(A().full(n(C.to)))}</small>`, P[P.length - 1].clone().setY(P[P.length - 1].y + 4), 'end to', null); }
         else A().maps($('c2'), A().routeZones(st), { steps: st, at: C.from, dest: C.to });
       }
     }
     requestAnimationFrame(() => { document.documentElement.style.setProperty('--ctop', `${$('cTop').offsetHeight}px`); document.documentElement.style.setProperty('--csheet', `${$('cSheet').offsetHeight}px`); if (!$('c3').hidden) { view(now); wake(); } });
   }
-  function enter(b) { C.b = b; const o = C[C.pick]; C.f = o && n(o).building === b ? n(o).floor : A().floorsOf(A().bld(b))[0]; if (b && A().bld(b).walkway) return choose(o); render(); }
+  function enter(b) { C.b = b; const o = C[C.pick]; C.f = o && n(o).building === b ? n(o).up || n(o).floor : A().floorsOf(A().bld(b))[0]; if (b && A().bld(b).walkway) return choose(o); render(); }
   function choose(id) {
     const other = C.pick === 'from' ? 'to' : 'from'; if (A().pl(id) === A().pl(C[other])) return A().tip(L('ต้นทางกับปลายทางเป็นที่เดียวกัน เลือกใหม่อีกครั้ง', 'Start and end are the same place. Choose again.'), 3500);
     C[C.pick] = id; C.b = null; C.pick = C[other] ? null : other; $('cq').value = ''; search(''); render();

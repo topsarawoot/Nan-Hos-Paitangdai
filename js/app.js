@@ -23,8 +23,8 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } cat
 
 let map, g, S = { start: null, dest: null, wheel: false, steps: [], idx: 0, view: 'home', off: new Set(), voice: true, showMap: false, known: false, manual: false, auto: false, real: false }, perm = null, autoT = 0;
 const node = id => g.nodes[id], bld = id => map.buildings.find(b => b.id === id), zone = n => ({ b: n.building, f: n.floor }), inZ = (n, z) => n.building === z.b && n.floor === z.f, fl = f => L(`ชั้น ${f}`, `Floor ${f}`),
-  full = n => { const b = bld(n.building); return b.walkway || b.hidden ? sh(b) : L(`${b.short_th} ชั้น ${n.floor}`, `${b.short_en}, Floor ${n.floor}`) + (n.note_th ? L(` (${n.note_th})`, ` (${n.note_en || n.note_th})`) : ''); }, nm = Lang.name, sh = Lang.short;
-const floorsOf = b => Array.from({ length: b.floors }, (_, i) => i + 1).filter(f => b.walkway || map.nodes.some(n => n.building === b.id && n.floor === f)); // แสดงเฉพาะชั้นที่มีข้อมูลแล้ว
+  full = n => { const b = bld(n.building); return b.walkway || b.hidden ? sh(b) : L(`${b.short_th} ชั้น ${up(n)}`, `${b.short_en}, Floor ${up(n)}`) + (n.note_th ? L(` (${n.note_th})`, ` (${n.note_en || n.note_th})`) : ''); }, nm = Lang.name, sh = Lang.short, rough = st => st.some(s => s.edges?.some(e => e.check)), up = n => n.up || n.floor; // up = ชั้นจริงของหน่วยที่ยังนำทางได้แค่ถึงประตูตึก
+const floorsOf = b => Array.from({ length: b.floors }, (_, i) => i + 1).filter(f => b.walkway || map.nodes.some(n => n.building === b.id && up(n) === f)); // แสดงเฉพาะชั้นที่มีข้อมูลแล้ว
 const closed = () => new Set([...S.off].flatMap(k => CLOSE[k])), speed = () => S.wheel ? map.wheel_mps : map.walk_mps;
 const pl = id => id && (g.nodes[id]?.at || id); // ห้อง -> จุดในตึกที่ห้องนั้นอยู่ตอนนี้
 const route = (a, b) => { const p = Route.find(g, pl(a), pl(b), { wheel: S.wheel, closed: closed() }); return p && Route.steps(g, p); };
@@ -79,14 +79,14 @@ function bg(id, n, h, back) { const src = n.checkpoint_img || (map.demo && Scene
 const inside = n => n.view ?? (n.id === 'F1-ENTRY' ? 0 : null), viewOf = n => n.type === 'junction' ? [n.view ?? 90, 0] : [n.door_heading, inside(n) != null ? 0 : 1.1];
 
 // ปุ่มห้อง ใช้ทั้งหน้าแรกและผลค้นหา
-function room(id) { const st = route(S.start, id), d = node(id); return `<button data-go="${id}">${ic(d.icon)}<b>${esc(nm(d))}</b><small>${!S.known ? esc(full(d)) : st ? (d.building === node(S.start).building ? fl(d.floor).replace(' ', '\u00a0') : esc(full(d))) + L(` ราว\u00a0${Route.minutes(st, speed())}\u00a0นาที`, `, ${Route.minutes(st, speed())}\u00a0min`) : L('ยังไปไม่ได้ ทางปิด', 'Closed right now')}${d.fresh ? `<em>${L('ย้ายมาใหม่', 'New place')}</em>` : ''}</small></button>`; }
+function room(id) { const st = route(S.start, id), d = node(id); return `<button data-go="${id}">${ic(d.icon)}<b>${esc(nm(d))}</b><small>${!S.known ? esc(full(d)) : st ? (d.building === node(S.start).building ? fl(up(d)).replace(' ', '\u00a0') : esc(full(d))) + L(` ราว\u00a0${Route.minutes(st, speed())}\u00a0นาที`, `, ${Route.minutes(st, speed())}\u00a0min`) : L('ยังไปไม่ได้ ทางปิด', 'Closed right now')}${d.fresh ? `<em>${L('ย้ายมาใหม่', 'New place')}</em>` : ''}</small></button>`; }
 // ห้องที่ไปล่าสุด: เก็บในเครื่องนี้เท่านั้น 5 ห้อง ครบ 7 วันลบเอง
 const recent = () => (store.get('recent') || []).map(x => x && { ...x, id: map.resolve(x.id) }).filter(x => x && node(x.id) && Date.now() - x.at < KEEP);
 function visit(id) { store.set('recent', [{ id, at: Date.now() }, ...recent().filter(x => x.id !== id)].slice(0, 5)); }
 
 // ป้ายหน้าลิฟต์และบันได: บอกตึกและชั้น แล้วไล่ดูได้ว่าแต่ละชั้นมีห้องอะไร
 function floors(b, f) {
-  const B = bld(b), here = node(S.start), list = map.nodes.filter(n => n.building === b && n.floor === f && n.type === 'poi' && !n.hub);
+  const B = bld(b), here = node(S.start), list = map.nodes.filter(n => n.building === b && up(n) === f && n.type === 'poi' && !n.hub);
   $('floorTabs').innerHTML = floorsOf(B).reverse().map(k => `<button data-floor="${k}" aria-pressed="${k === f}">${fl(k)}${k === here.floor && b === here.building ? `<small>${L('อยู่ที่นี่', 'Here')}</small>` : ''}</button>`).join('');
   $('floorHead').textContent = L(`${B.short_th} ชั้น ${f} มี ${list.length} ห้อง`, `${B.short_en}, Floor ${f}: ${list.length} rooms`); $('floorRooms').innerHTML = list.map(n => room(n.id)).join('');
 }
@@ -116,13 +116,14 @@ function plan(id) {
   S.dest = id; S.steps = route(S.start, id) || []; S.idx = 0;
   const d = node(id), ok = S.steps.length; $('planTo').textContent = L(`ไป${d.name_th}`, `To ${nm(d)}`); $('planCall').hidden = !!ok; $('start').hidden = $('startAr').hidden = !ok; $('startAr').innerHTML = ic('camera') + L('เปิดกล้อง AR', 'Open AR camera'); $('start').innerHTML = ic('cube') + L('ลองในทางเดินจำลอง', 'Try in a 3D corridor'); $('start').hidden ||= !map.demo;
   if (ok) {
-    $('sum').innerHTML = `<b>${Route.minutes(S.steps, speed())} ${L('นาที', 'min')}</b><span>${Route.total(S.steps)} ${L('เมตร', 'm,')} ${S.wheel ? L('ไม่ผ่านบันได', 'no stairs') : L('เดินปกติ', 'on foot')}</span>`;
+    $('sum').innerHTML = `<b>${Route.minutes(S.steps, speed())} ${L('นาที', 'min')}</b><span>${Route.total(S.steps)} ${L('เมตร', 'm,')} ${S.wheel ? rough(S.steps) ? L('ใช้รถเข็น', 'by wheelchair') : L('ไม่ผ่านบันได', 'no stairs') : L('เดินปกติ', 'on foot')}</span>`;
     $('list').innerHTML = S.steps.map(s => `<li>${ic(s.turn)}<span>${esc(s.title)}</span></li>`).join('');
     const free = Route.find(g, pl(S.start), pl(id), { wheel: S.wheel }), used = S.steps.map(s => s.from + s.to).join(), was = Route.steps(g, free).map(s => s.from + s.to).join();
     $('note').hidden = used === was; $('note').textContent = L('มีทางบางช่วงปิดอยู่ ระบบเลือกทางอ้อมให้แล้ว', 'Part of the way is closed. This route goes around it.');
     if (d.soon) { const t = d.soon.to; $('note').hidden = false; $('note').textContent = L(`ตั้งแต่ ${Moves.show(d.soon.on)} ${d.name_th} ย้าย${t ? `ไป${full(t)}` : ' ยังไม่ประกาศที่ใหม่ โทรถามก่อนมา'}`, `From ${Moves.show(d.soon.on)}, ${nm(d)} ${t ? `moves to ${full(t)}` : 'moves. The new place is not announced yet'}`); }
     const off = shutNow(d); if (off) { $('note').textContent = $('note').hidden ? off : `${off} ${$('note').textContent}`; $('note').hidden = false; }
-    S.warn = !!(d.soon || off); // มีเรื่องต้องอ่านก่อน ไม่ข้ามไปเปิดกล้องทันที
+    const raw = rough(S.steps); if (raw) { const t = L('ทางเดินกลางยังไม่ได้ตรวจหน้า\u2060งาน อาจมีพื้นต่างระดับ', 'The central walkway is not checked on site yet. There may be a change of level.'); $('note').textContent = $('note').hidden ? t : `${$('note').textContent} ${t}`; $('note').hidden = false; }
+    S.warn = !!(d.soon || off || raw); // มีเรื่องต้องอ่านก่อน ไม่ข้ามไปเปิดกล้องทันที
   } else { $('sum').innerHTML = `<b>${L('ยังไม่มีทางไป', 'No route right now')}</b>`; $('list').innerHTML = ''; $('note').hidden = false; $('note').textContent = L('ทางที่ใช้ได้ปิดอยู่ทั้งหมด กรุณาสอบถามเจ้าหน้าที่ใกล้ตัว', 'Every route is closed. Please ask the nearest staff member.'); }
   maps($('planMap'), ok ? routeZones(S.steps) : [zone(node(S.start)), ...(inZ(d, zone(node(S.start))) ? [] : [zone(d)])], { steps: S.steps, at: S.start, dest: id }); show('plan');
 }
@@ -177,7 +178,8 @@ function arrive() {
   if (d.room_th && !d.lobby) $('doneSub').textContent = L(d.room_th, d.room_en || `Thai sign: ${d.name_th}`);
   if (d.at && d.lobby) { $('doneTitle').textContent = L(`ถึงชั้น\u00a0${d.floor} แล้ว`, `You are on Floor\u00a0${d.floor}`); $('doneSub').textContent = L(`${d.name_th}อยู่ชั้นนี้ ${d.room_th || ''} ดูป้ายหรือถามเจ้าหน้าที่`, `${nm(d)} is on this floor. ${d.room_en || ''} Follow the signs or ask staff.`); }
   $('nextStops').innerHTML = (d.next || []).map(id => `<button data-go="${id}">${ic(node(id).icon)}<span>${L('ไป', 'Go to ')}${esc(nm(node(id)))}</span></button>`).join('');
-  speak(L(`ถึง${d.name_th}แล้ว`, `You have arrived at ${nm(d)}`)); show('done');
+  const rise = d.up && d.up !== d.floor; if (rise) { const b = bld(d.building); $('doneTitle').textContent = L(`ถึง${b.name_th}แล้ว`, `Arrived at ${b.name_en}`).replace(/([\d\w])แล้ว/, '$1 แล้ว'); $('doneSub').textContent = L(`ขึ้นลิฟต์ไปชั้น\u00a0${d.up} ${d.name_th}อยู่ชั้นนั้น ${d.room_th || ''}`, `Take the lift to Floor\u00a0${d.up} for ${nm(d)}. ${d.room_en || ''}`).trim(); }
+  speak(rise ? `${$('doneTitle').textContent} ${$('doneSub').textContent}` : L(`ถึง${d.name_th}แล้ว`, `You have arrived at ${nm(d)}`)); show('done');
 }
 function navMap() {
   const s = S.steps[S.idx], z = s.edges?.some(e => bld(node(e.from).building).walkway || bld(node(e.to).building).walkway) ? { b: map.buildings.find(b => b.walkway).id, f: 1 } : zone(node(s.from)); $('navMap').hidden = !S.showMap; $('shot').style.visibility = S.showMap ? 'hidden' : ''; if (S.showMap) maps($('navMap'), [z], { steps: S.steps.slice(S.idx), at: s.from, head: s.h, dest: S.dest, pos: S.real ? spotOf(s) : null });
@@ -334,7 +336,7 @@ async function boot() {
   addEventListener('hashchange', () => { const [h, dst] = decodeURIComponent(location.hash.slice(1)).split('/'), to = map.resolve(dst); if (h === 'staff') return Moves.open(); if (node(h)) { S.start = h; S.known = true; S.manual = false; home(); if (node(to) && to !== h) plan(to); } });
 }
 if (window.claude?.use) claude.use('permissions').then(async p => { perm = p; try { if (await p?.state?.('camera') === 'unavailable') noCam = true; } catch {} }).catch(() => {});
-window.app = { pl, floorsOf, mapSvg, maps, routeZones, S, node, go, room, ic, nm, sh, fl, full, bld, show, route, speed, tone, zoneName, tip, scanSign, found, get map() { return map; }, speak, plan, begin, advance, home, toggleClose, Scene, Route };
+window.app = { rough, pl, floorsOf, mapSvg, maps, routeZones, S, node, go, room, ic, nm, sh, fl, full, bld, show, route, speed, tone, zoneName, tip, scanSign, found, get map() { return map; }, speak, plan, begin, advance, home, toggleClose, Scene, Route };
 boot().catch(() => { $('pick').insertAdjacentHTML('afterbegin', `<p id="note">${L('โหลดแผนที่ไม่สำเร็จ กรุณาลองใหม่ หรือโทรสอบถาม 054-719000', 'The map did not load. Try again, or call 054-719000.')}</p>`); });
 if ('serviceWorker' in navigator && !window.claude) {
   const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}); // เช็กรุ่นใหม่ทุกครั้งที่เปิด ไม่รอเบราว์เซอร์
