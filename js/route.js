@@ -75,15 +75,16 @@ const Route = (() => {
         s.title = s.custom || (s.turn === 'start' ? `หันตามลูกศร เดินตรง\u2060ไป ${m}\u00a0เมตร`
           : s.turn === 'straight' ? `เดินตรง\u2060ไป ${m}\u00a0เมตร` : `${turnText[s.turn]} เดินตรง\u2060ไป ${m}\u00a0เมตร`);
         const up = s.edges.reduce((k, e) => k + (e.step || 0), 0); s.step = up; // ขั้นบันไดระหว่างทาง ต้องบอกก่อนเดิน
+        const ramp = a.floor !== b.floor && s.edges.some(e => e.ramp), rise = b.floor > a.floor; // ทางลาดข้ามชั้น เดินต่อได้เลยไม่ต้องสแกนใหม่
         const ln = s.line && g.lines[s.line], B = g.blds?.[b.building], over = B && !B.walkway && !B.hidden && b.building !== a.building && !g.blds[a.building]?.walkway, air = s.edges.some(e => e.outdoor); // ข้ามทางเชื่อมตรงเข้าอีกตึก บอกเลขชั้นใหม่ เพราะสองตึกอาจนับชั้นไม่ตรงกัน
         if (en()) {
           if (!s.custom) s.title = s.turn === 'start' ? `Face the arrow, walk ${m}\u00a0m` : s.turn === 'straight' ? `Walk straight ${m}\u00a0m` : `${turnEn[s.turn]}, walk ${m}\u00a0m`;
-          if (up) s.title += `, ${up} steps on the way`;
+          if (up) s.title += `, ${up} steps on the way`; if (ramp) s.title += `, ${rise ? 'up' : 'down'} the ramp to Floor\u00a0${b.floor}`;
           s.sub = `Follow the ${ln ? `${ln.name_en} ` : ''}line on screen${s.pass.length ? ` past ${s.pass.map(n => n.name_en || n.name_th).join(' and ')}` : ''} to ${b.mark ? `point\u00a0${b.mark}, ` : ''}${(b.type === 'poi' || b.type === 'entry' ? b.name_en : b.short_en) || b.name_th}`;
           if (over) s.sub = `${air ? 'Walk outside to' : 'Cross the link bridge into'} ${B.short_en}, now Floor\u00a0${b.floor}. ${s.sub}`;
           face = s.h; continue;
         }
-        if (up) s.title += ` มีบันได\u00a0${up}\u00a0ขั้น`;
+        if (up) s.title += ` มีบันได\u00a0${up}\u00a0ขั้น`; if (ramp) s.title += ` ${rise ? 'ขึ้น' : 'ลง'}ทางลาดไปชั้น\u00a0${b.floor}`;
         s.sub = (ln ? `ตามเส้น${ln.name_th}บนจอ ` : '') + (s.pass.length ? `ผ่าน${s.pass.map(n => n.name_th).join(' และ ')} ` : '') + `จนถึง${b.mark ? `จุด\u00a0${b.mark} ` : ''}${b.type === 'poi' || b.type === 'entry' ? b.name_th : b.short_th}`;
         s.sub = tie((over ? `${air ? 'ออกนอกตึกไป' : 'ข้ามทางเชื่อมเข้า'}${B.short_th} ชั้น\u00a0${b.floor} ` : '') + s.sub); face = s.h;
       } else {
