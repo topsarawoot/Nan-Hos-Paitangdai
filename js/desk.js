@@ -41,7 +41,7 @@ const Desk = (() => {
   }
   function draw() {
     const n = node(dest);
-    $('psName').textContent = A().tie(A().nm(n)); $('psPlace').textContent = A().full(n) + (n.room_th ? ` ${L(n.room_th, n.room_en || n.room_th)}` : '');
+    $('psName').textContent = A().tie(A().nm(n)); $('psPlace').textContent = A().full(n) + (n.room_th ? ` ${L(n.room_th, n.room_en || n.room_th)}` : '').replace(/ น\./g, '\u00a0น.');
     $('psCode').innerHTML = code(link());
     const why = [A().shutNow(n), n.soon ? L(`ตั้งแต่ ${Moves.show(n.soon.on)} ย้ายที่ เช็กวันนัดก่อน`, `Moves on ${Moves.show(n.soon.on)}. Check the appointment date.`) : '', map().draft ? L('ฉบับร่าง สแกนได้จริงเมื่อแผนที่นี้ขึ้นเว็บแล้ว', 'Draft. The QR works once this map is on the website.') : ''].filter(Boolean);
     $('psNote').hidden = !why.length; $('psNote').innerHTML = why.map(t => `<span>${esc(t)}</span>`).join('');

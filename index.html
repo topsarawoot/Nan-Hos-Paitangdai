@@ -144,6 +144,17 @@ a.alt b{white-space:nowrap}a.alt{color:inherit;text-decoration:none;font:600 17p
 .seg .drop{position:absolute;left:0;top:0;bottom:0;width:50%;border-radius:var(--ri);background:linear-gradient(rgba(255,255,255,.24),rgba(255,255,255,0) 46%),var(--red);box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -2px 4px rgba(255,255,255,.2),0 6px 16px -6px rgba(90,36,122,.8);will-change:transform,width}.seg:has(button:last-of-type[aria-pressed=true]) .drop{transform:translateX(100%)}
 #look{padding:4px;--ri:16px;border-radius:20px;background:var(--cell)}#look button{min-height:48px;font-size:16px}
 #openDesk{background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,0) 46%),var(--gold);color:#2d1736;box-shadow:inset 0 1px 1px rgba(255,255,255,.85),0 10px 24px -8px rgba(20,6,26,.5)}
+/* โหมดเจ้าหน้าที่: ทั้งจอเป็นสีทอง ให้รู้ทันทีว่าไม่ใช่โหมดคนไข้ ตัวหนังสือบนทองใช้สีเข้มเสมอ */
+body.staff{--ink:light-dark(#2e2003,#fff6dc);--soft:light-dark(#5a4408,#ead9a6);--hot:light-dark(#6e4c00,#f7d94a);--red:#f2cf1c;--solid:light-dark(#fff8df,#33260a);--film:light-dark(rgba(255,250,229,.74),rgba(46,34,7,.7));--rim:light-dark(rgba(176,132,0,.34),rgba(255,226,122,.3));--cell:light-dark(rgba(255,255,255,.72),rgba(255,226,122,.1));--lift:0 12px 32px -8px light-dark(rgba(110,78,0,.32),rgba(0,0,0,.55));background:light-dark(#f8dd6b,#1a1303)}
+body.staff #fx{background:linear-gradient(165deg,light-dark(#fff3bf,#3a2a06),light-dark(#f3c93a,#150f02))}
+body.staff #fx b{filter:sepia(1) saturate(2.6) hue-rotate(-8deg);opacity:.5}
+body.staff #fx i:nth-of-type(1){background:radial-gradient(closest-side,light-dark(rgba(255,255,255,.6),rgba(190,140,10,.4)),transparent)}
+body.staff #fx i:nth-of-type(2){background:radial-gradient(closest-side,light-dark(rgba(240,180,20,.55),rgba(214,164,20,.42)),transparent)}
+body.staff .go{color:#2e2003;background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,0) 46%),var(--gold);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -1px 2px rgba(120,84,0,.25),0 8px 20px -8px rgba(110,78,0,.7)}
+body.staff :is(#dkTabs button,.seg button)[aria-pressed=true]{color:#2e2003}body.staff .seg .drop{background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,0) 46%),var(--gold);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 6px 16px -6px rgba(110,78,0,.7)}
+body.staff #dkTabs button[aria-pressed=true]{border-color:light-dark(#8a6400,#f2cf1c)}
+body.staff #dkList svg{background:var(--gold);color:#2e2003}body.staff #dkFind{border-color:light-dark(rgba(110,76,0,.6),rgba(247,217,74,.6))}
+body.staff #desk .bar #dkExit{background:#7d3f9f;color:#fff}body.staff #psNote{background:#4a2852;color:#fff}
 html:not([lang=en]) #brand span{white-space:nowrap}@media(max-width:389px){#topRow{gap:5px}#brand{font-size:16px;padding:5px 10px 5px 6px;gap:6px}#brand img{width:30px;height:30px}}@media(max-width:374px){#place{padding-inline:15px}#place h1{font-size:26px}#call{width:68px}.seg button{font-size:16px;gap:4px}.seg svg.i{width:24px;height:24px}#dest b{font-size:19px}}
 </style>
 <style>
