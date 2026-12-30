@@ -10,7 +10,7 @@ const Route = (() => {
       adj[e.from].push({ e, to: e.to, h: e.heading_deg });
       adj[e.to].push({ e, to: e.from, h: e.heading_deg == null ? null : mod(e.heading_deg + 180) });
     }
-    return { nodes, adj };
+    return { nodes, adj, lines: Object.fromEntries((map.lines || []).map(l => [l.id, l])) };
   }
 
   // closed = ชุด id ของเส้นที่ปิดเพิ่มเติม (ใช้ในเดโม) นอกเหนือจาก edge.closed ใน map.json
@@ -39,7 +39,17 @@ const Route = (() => {
     return null;
   }
 
+  // เลือกเส้นสีบนพื้นให้แต่ละช่วง: ใช้เส้นที่พาไปได้ไกลที่สุดโดยไม่ต้องเปลี่ยนสี
+  function paint(st) {
+    const walk = st.filter(s => s.kind === 'walk'), has = s => (s.edges[0].lines || []).filter(l => s.edges.every(e => e.lines?.includes(l)));
+    walk.forEach((s, i) => {
+      const c = has(s), before = walk[i - 1]?.line, run = l => { let n = 0; while (walk[i + n] && has(walk[i + n]).includes(l)) n++; return n; };
+      s.line = c.includes(before) ? before : c.sort((a, b) => run(b) - run(a))[0] || null;
+    });
+  }
+
   const turnOf = d => Math.abs(d) < 30 ? 'straight' : Math.abs(d) > 150 ? 'back' : d > 0 ? 'right' : 'left';
+  const tie = t => t.replace(/ลิฟต์ /g, 'ลิฟต์\u00a0').replace(/โถงกลาง/g, 'โถง\u2060กลาง'); // กันคำถูกตัดคนละบรรทัด
   const turnText = { straight: 'เดินตรง\u2060ไป', right: 'เลี้ยวขวา', left: 'เลี้ยวซ้าย', back: 'กลับหลังหัน' };
 
   // รวมเส้นที่ไปทิศเดียวกันเป็นคำสั่งเดียว และจำว่าผ่านอะไรระหว่างทาง
@@ -50,9 +60,10 @@ const Route = (() => {
       if (p.e.kind !== 'walk') { out.push({ kind: p.e.kind, from: p.from, to: p.to, dist: 0, sec: p.e.seconds }); continue; }
       if (last && last.kind === 'walk' && Math.abs(diff(p.h, last.h)) < 15) {
         if (g.nodes[last.to].type === 'poi') last.pass.push(g.nodes[last.to].name_th);
-        last.to = p.to; last.dist += p.e.distance_m;
-      } else out.push({ kind: 'walk', from: p.from, to: p.to, h: p.h, dist: p.e.distance_m, pass: [], custom: p.e.instruction_th });
+        last.to = p.to; last.dist += p.e.distance_m; last.edges.push(p.e);
+      } else out.push({ kind: 'walk', from: p.from, to: p.to, h: p.h, dist: p.e.distance_m, pass: [], edges: [p.e], custom: p.e.instruction_th });
     }
+    paint(out);
     let face = null;
     for (const s of out) {
       const a = g.nodes[s.from], b = g.nodes[s.to];
@@ -61,8 +72,9 @@ const Route = (() => {
         const m = Math.round(s.dist);
         s.title = s.custom || (s.turn === 'start' ? `หันตามลูกศร เดินตรง\u2060ไป ${m}\u00a0เมตร`
           : s.turn === 'straight' ? `เดินตรง\u2060ไป ${m}\u00a0เมตร` : `${turnText[s.turn]} เดินตรง\u2060ไป ${m}\u00a0เมตร`);
-        s.sub = (s.pass.length ? `ผ่าน${s.pass.join(' และ ')} ` : '') + `จนถึง${b.type === 'poi' || b.type === 'entry' ? b.name_th : b.short_th}`;
-        face = s.h;
+        const ln = s.line && g.lines[s.line];
+        s.sub = (ln ? `ตามเส้น${ln.name_th}บนจอ ` : '') + (s.pass.length ? `ผ่าน${s.pass.join(' และ ')} ` : '') + `จนถึง${b.mark ? `จุด\u00a0${b.mark} ` : ''}${b.type === 'poi' || b.type === 'entry' ? b.name_th : b.short_th}`;
+        s.sub = tie(s.sub); face = s.h;
       } else {
         const up = b.floor > a.floor ? 'ขึ้น' : 'ลง', by = s.kind === 'lift' ? a.short_th : 'บันได';
         s.turn = b.floor > a.floor ? 'up' : 'down';
@@ -76,6 +88,6 @@ const Route = (() => {
 
   const total = st => Math.round(st.reduce((s, x) => s + x.dist, 0));
   const minutes = (st, mps) => Math.max(1, Math.ceil(st.reduce((s, x) => s + x.dist / mps + (x.sec || 0), 0) / 60));
-  return { index, find, steps, total, minutes, diff, mod };
+  return { tie, index, find, steps, total, minutes, diff, mod };
 })();
 if (typeof module !== 'undefined') module.exports = Route;

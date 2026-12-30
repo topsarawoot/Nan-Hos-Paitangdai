@@ -1,9 +1,9 @@
 // ฉาก 3 มิติ: ลูกศรนำทาง + ทางเดินจำลองที่สร้างจาก map.json (โหมดกล้องจริงจะซ่อนทางเดิน เหลือแต่ลูกศร)
 const Scene = (() => {
   const RAD = Math.PI / 180, EYE = 1.55, HALF = 1.5, TALL = 2.8;
-  const C = { deep: '#0f3d4c', mint: '#cfe8e0', wall: '#f4f8f6', red: '#e2470f', floor: '#dfe6e2' };
+  const C = { deep: '#4a2852', mint: '#ead9ef', wall: '#faf7fb', red: '#7d3f9f', floor: '#e7e2ea' };
   let ren, scene, cam, world, arrow, chev = [], pin, ring, map, g, floorNow = 1, real = false;
-  let pose = { x: 0, z: 0, h: 0, p: 0 }, look = { h: 0, p: 0 }, target = null, legLeft = 99, tween = null, quat = null, floors = {}, yaw = null;
+  let pose = { x: 0, z: 0, h: 0, p: 0 }, look = { h: 0, p: 0 }, target = null, legLeft = 99, tween = null, trail, legs = [], gem, disc, size = 1, quat = null, floors = {}, yaw = null;
   const Y = new THREE.Vector3(0, 1, 0), spin = new THREE.Quaternion();
   const dir = h => [Math.sin(h * RAD), -Math.cos(h * RAD)];
 
@@ -18,19 +18,19 @@ const Scene = (() => {
   const T = {};
   function textures() {
     T.wall = paint(128, 360, (x, w, h) => {
-      let gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e3ebe8'); gr.addColorStop(.12, C.wall); gr.addColorStop(1, '#ffffff');
+      let gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ece5ef'); gr.addColorStop(.12, C.wall); gr.addColorStop(1, '#ffffff');
       x.fillStyle = gr; x.fillRect(0, 0, w, h);
-      gr = x.createLinearGradient(0, 232, 0, h); gr.addColorStop(0, C.mint); gr.addColorStop(1, '#b3d6cc'); x.fillStyle = gr; x.fillRect(0, 232, w, 128);
-      x.fillStyle = C.deep; x.fillRect(0, 344, w, 16); x.fillStyle = '#8fbcb1'; x.fillRect(0, 230, w, 4);
+      gr = x.createLinearGradient(0, 232, 0, h); gr.addColorStop(0, C.mint); gr.addColorStop(1, '#dcc3e3'); x.fillStyle = gr; x.fillRect(0, 232, w, 128);
+      x.fillStyle = C.deep; x.fillRect(0, 344, w, 16); x.fillStyle = '#b98fc6'; x.fillRect(0, 230, w, 4);
     });
     T.floor = paint(256, 256, (x, w, h) => {
       x.fillStyle = C.floor; x.fillRect(0, 0, w, h);
-      for (let i = 0; i < 900; i++) { x.fillStyle = i % 3 ? 'rgba(120,150,145,.16)' : 'rgba(255,255,255,.5)'; x.fillRect((i * 73) % w, (i * 151) % h, 2, 2); }
-      x.strokeStyle = 'rgba(70,105,105,.28)'; x.lineWidth = 2; x.strokeRect(0, 0, w, h);
+      for (let i = 0; i < 900; i++) { x.fillStyle = i % 3 ? 'rgba(150,130,158,.16)' : 'rgba(255,255,255,.5)'; x.fillRect((i * 73) % w, (i * 151) % h, 2, 2); }
+      x.strokeStyle = 'rgba(110,85,120,.28)'; x.lineWidth = 2; x.strokeRect(0, 0, w, h);
     });
-    T.ceil = paint(128, 128, (x, w, h) => { x.fillStyle = '#e9f0ee'; x.fillRect(0, 0, w, h); x.strokeStyle = '#ccd8d5'; x.lineWidth = 2; x.strokeRect(0, 0, w, h); });
+    T.ceil = paint(128, 128, (x, w, h) => { x.fillStyle = '#f2eef4'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d9d0dd'; x.lineWidth = 2; x.strokeRect(0, 0, w, h); });
     T.glow = paint(64, 128, (x, w, h) => { const r = x.createRadialGradient(32, 64, 2, 32, 64, 62); r.addColorStop(0, 'rgba(255,255,255,.75)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, w, h); });
-    T.shade = paint(64, 64, (x, w, h) => { const r = x.createRadialGradient(32, 32, 4, 32, 32, 31); r.addColorStop(0, 'rgba(10,40,48,.42)'); r.addColorStop(1, 'rgba(10,40,48,0)'); x.fillStyle = r; x.fillRect(0, 0, w, h); });
+    T.shade = paint(64, 64, (x, w, h) => { const r = x.createRadialGradient(32, 32, 4, 32, 32, 31); r.addColorStop(0, 'rgba(50,24,60,.42)'); r.addColorStop(1, 'rgba(50,24,60,0)'); x.fillStyle = r; x.fillRect(0, 0, w, h); });
   }
 
   const doorTex = kind => paint(440, 460, (x, w, h) => {
@@ -40,29 +40,28 @@ const Scene = (() => {
       x.fillStyle = '#5b6d72'; x.fillRect(218, 22, 4, h); return;
     }
     if (kind === 'stairs') {
-      x.fillStyle = '#c4d6d1'; x.fillRect(0, 0, w, h);
-      for (let i = 0; i < 11; i++) { const y = h - (i + 1) * 36, k = i * 9; x.fillStyle = i % 2 ? '#eef4f2' : '#dbe7e3'; x.fillRect(k, y, w - 2 * k, 36); x.fillStyle = C.red; x.fillRect(k, y, w - 2 * k, 5); }
+      x.fillStyle = '#dccfe1'; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 11; i++) { const y = h - (i + 1) * 36, k = i * 9; x.fillStyle = i % 2 ? '#f5f0f7' : '#e8deed'; x.fillRect(k, y, w - 2 * k, 36); x.fillStyle = C.red; x.fillRect(k, y, w - 2 * k, 5); }
       x.strokeStyle = C.deep; x.lineWidth = 12; x.beginPath(); x.moveTo(14, h - 150); x.lineTo(118, 40); x.moveTo(w - 14, h - 150); x.lineTo(w - 118, 40); x.stroke(); return;
     }
     x.fillStyle = C.deep; x.fillRect(0, 0, w, h);
     for (const a of [16, 224]) {
-      x.fillStyle = kind === 'entry' ? '#bfe3ea' : '#f7faf9'; x.fillRect(a, 16, 200, h);
-      x.fillStyle = kind === 'entry' ? '#e8f7f9' : '#a9cfd2'; x.fillRect(a + 48, 60, 104, 190);
+      x.fillStyle = kind === 'entry' ? '#e8d9f0' : '#f7faf9'; x.fillRect(a, 16, 200, h);
+      x.fillStyle = kind === 'entry' ? '#f8f2fb' : '#d9c0e2'; x.fillRect(a + 48, 60, 104, 190);
       x.fillStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.moveTo(a + 60, 250); x.lineTo(a + 112, 60); x.lineTo(a + 134, 60); x.lineTo(a + 82, 250); x.fill();
-      x.fillStyle = '#7d9297'; x.fillRect(a === 16 ? 190 : 236, 270, 14, 90);
+      x.fillStyle = '#86758c'; x.fillRect(a === 16 ? 190 : 236, 270, 14, 90);
     }
   });
   const signTex = (text, w = 640, h = 112, bg = C.deep) => paint(w, h, (x) => {
     x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; fit(x, text, w - 40, h * .6); x.fillText(text, w / 2, h * .55);
   });
-  const qrTex = name => paint(300, 420, (x, w, h) => {
-    x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = C.red; x.fillRect(0, 0, w, 104);
-    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = font(42); x.fillText('หลงทาง?', w / 2, 34); x.font = font(28, 600); x.fillText('สแกนนำทาง', w / 2, 78);
-    let s = 7; for (const c of name) s = (s * 31 + c.charCodeAt(0)) >>> 0;
-    x.fillStyle = C.deep; const n = 21, q = 9, ox = (w - n * q) / 2, oy = 122;
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { s = (s * 1103515245 + 12345) >>> 0; if ((s >>> 16) % 2) x.fillRect(ox + i * q, oy + j * q, q, q); }
-    for (const [a, b] of [[0, 0], [14, 0], [0, 14]]) { x.fillStyle = '#fff'; x.fillRect(ox + a * q - 2, oy + b * q - 2, 7 * q + 6, 7 * q + 6); x.fillStyle = C.deep; x.fillRect(ox + a * q, oy + b * q, 63, 63); x.fillStyle = '#fff'; x.fillRect(ox + a * q + 9, oy + b * q + 9, 45, 45); x.fillStyle = C.deep; x.fillRect(ox + a * q + 18, oy + b * q + 18, 27, 27); }
-    fit(x, name, w - 30, 30); x.fillStyle = C.deep; x.fillText(name, w / 2, 366);
+  const qrTex = n => paint(420, 590, (x, w, h) => {
+    x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = C.red; x.fillRect(0, 0, w, 128);
+    x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = font(46); x.fillText('หลงทาง?', 26, 44); x.font = font(34, 600); x.fillText('สแกนนำทาง', 26, 94);
+    x.beginPath(); x.arc(w - 70, 64, 52, 0, 7); x.fill(); x.fillStyle = C.deep; x.textAlign = 'center'; x.font = font(62); x.fillText(n.mark || '', w - 70, 68);
+    const q = qrcode(0, 'M'); q.addData('https://topsarawoot.github.io/Nan-Hos-Paitangdai/#' + n.id); q.make(); const k = q.getModuleCount(), m = 340 / k;
+    for (let r = 0; r < k; r++) for (let c = 0; c < k; c++) if (q.isDark(r, c)) x.fillRect(40 + c * m, 154 + r * m, m + .5, m + .5);
+    fit(x, n.name_th, w - 40, 40); x.fillText(n.name_th, w / 2, 546);
   });
 
   const mat = (map, o = {}) => new THREE.MeshBasicMaterial({ map, ...o });
@@ -70,6 +69,12 @@ const Scene = (() => {
     const [dx, dz] = dir(h), me = new THREE.Mesh(geo, m);
     me.position.set(n.x + dx * (HALF - off) - dz * side, y, n.y + dz * (HALF - off) + dx * side); me.rotation.y = -h * RAD; return me;
   };
+
+  const markTex = (n, color) => paint(200, 200, x => { x.fillStyle = color; x.beginPath(); x.arc(100, 100, 100, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(100, 100, 80, 0, 7); x.fill(); x.fillStyle = '#2d1736'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = font(104); x.fillText(n, 100, 106); });
+  function strip(x1, z1, x2, z2, off, w, color, y, op) {
+    const flat = Math.abs(x2 - x1) > Math.abs(z2 - z1), len = Math.hypot(x2 - x1, z2 - z1) + w, me = new THREE.Mesh(new THREE.PlaneGeometry(flat ? len : w, flat ? w : len), new THREE.MeshBasicMaterial({ color, transparent: op < 1, opacity: op, depthWrite: op === 1, fog: op === 1, polygonOffset: true, polygonOffsetFactor: -1 }));
+    me.rotation.x = -Math.PI / 2; me.position.set((x1 + x2) / 2 + off, y, (z1 + z2) / 2 + off); return me;
+  }
 
   function buildFloor(f) {
     const G = new THREE.Group(), cells = new Set(), key = (x, z) => x + ',' + z, lamps = new Set();
@@ -90,9 +95,9 @@ const Scene = (() => {
     for (const n of map.nodes) if (n.floor === f && n.door_heading != null) { const [dx, dz] = dir(n.door_heading).map(Math.round); for (const k of [-1, 0, 1]) open.add(key(n.x + dx - dz * k, n.y + dz + dx * k) + ',' + n.door_heading); }
     for (const [x, z] of list) for (const h of [0, 90, 180, 270]) {
       const [dx, dz] = dir(h).map(Math.round); if (cells.has(key(x + dx, z + dz))) continue;
-      const tint = h % 180 ? '#e6eeeb' : '#ffffff';
+      const tint = h % 180 ? '#efe9f2' : '#ffffff';
       wall.push([x + dx * .5, TALL / 2, z + dz * .5, 0, -h * RAD, tint]);
-      if (!open.has(key(x, z) + ',' + h)) rail.push([x + dx * .44, .94, z + dz * .44, 0, -h * RAD, h % 180 ? '#c98e55' : '#dca468']);
+      if (!open.has(key(x, z) + ',' + h)) rail.push([x + dx * .44, .94, z + dz * .44, 0, -h * RAD, h % 180 ? '#b57fb6' : '#c48cbd']);
     }
     inst(new THREE.PlaneGeometry(1, TALL), mat(T.wall), wall); inst(new THREE.BoxGeometry(1, .1, .05), new THREE.MeshBasicMaterial(), rail);
     const L = [...lamps].map(k => k.split(',').map(Number));
@@ -111,11 +116,11 @@ const Scene = (() => {
           if (along) { s.position.set(n.x + dx * .9 - dz * 1.35, 2.36, n.y + dz * .9 + dx * 1.35); s.rotation.y = -(n.door_heading + 90) * RAD; G.add(s); }
           // เก้าอี้รอเรียก
           for (let i = 0; i < 4; i++) for (const [w, h, d, y, b] of [[.46, .06, .42, .44, .3], [.46, .44, .05, .72, .08]]) {
-            const c = onWall(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: b === .3 ? '#2f8596' : '#25717f' }), n, n.door_heading, y, b, 2.1 + i * .54); G.add(c);
+            const c = onWall(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: b === .3 ? '#935aa2' : '#7d519f' }), n, n.door_heading, y, b, 2.1 + i * .54); G.add(c);
           }
         }
       }
-      if (n.qr) { const same = n.sign_heading === n.door_heading; G.add(onWall(new THREE.BoxGeometry(.62, .87, .03), mat(qrTex(n.name_th)), n, n.sign_heading, 1.42, .03, same ? -1.7 : 0)); }
+      if (n.qr) { const same = n.sign_heading === n.door_heading; G.add(onWall(new THREE.BoxGeometry(.62, .87, .03), mat(qrTex(n)), n, n.sign_heading, 1.42, .03, same ? -1.7 : 0)); }
     }
     G.visible = false; world.add(G); return G;
   }
@@ -129,16 +134,16 @@ const Scene = (() => {
     map = m; g = graph;
     ren = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: false });
     ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-    scene = new THREE.Scene(); scene.fog = new THREE.Fog('#dceae6', 9, 38);
+    scene = new THREE.Scene(); scene.fog = new THREE.Fog('#ece4ef', 9, 38);
     cam = new THREE.PerspectiveCamera(64, 1, .05, 90); cam.rotation.order = 'YXZ';
     world = new THREE.Group(); scene.add(world);
     textures();
     for (const f of new Set(map.nodes.map(n => n.floor))) floors[f] = buildFloor(f);
     scene.add(new THREE.AmbientLight('#ffffff', .62)); const sun = new THREE.DirectionalLight('#ffffff', .6); sun.position.set(-2, 5, 3); scene.add(sun);
-    arrow = new THREE.Group();
+    arrow = new THREE.Group(); trail = new THREE.Group(); scene.add(trail);
     const geo = new THREE.ExtrudeGeometry(arrowShape(), { depth: .1, bevelEnabled: true, bevelSize: .02, bevelThickness: .02, bevelSegments: 2 });
     const rim = new THREE.ExtrudeGeometry(arrowShape(.055), { depth: .05, bevelEnabled: false });
-    const body = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: '#ff5a1f', fog: false })), edge = new THREE.Mesh(rim, new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }));
+    const body = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: '#f2cf1c', fog: false })), edge = new THREE.Mesh(rim, new THREE.MeshBasicMaterial({ color: '#4a2852', fog: false }));
     for (const o of [body, edge]) o.rotation.x = -Math.PI / 2; edge.position.y = -.03;
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), mat(T.shade, { transparent: true, depthWrite: false, fog: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = -.2;
     arrow.add(sh, edge, body); scene.add(arrow);
@@ -146,12 +151,14 @@ const Scene = (() => {
     [sh, edge, body].forEach((o, i) => { o.material.transparent = true; o.renderOrder = 10 + i; }); sh.material.depthTest = false; sh.onBeforeRender = r => { r.state.buffers.depth.setMask(true); r.clearDepth(); };
     const cs = new THREE.Shape(); [[-.42, -.2], [0, .16], [.42, -.2], [.42, .04], [0, .42], [-.42, .04]].forEach(([x, y], i) => i ? cs.lineTo(x, y) : cs.moveTo(x, y));
     const cg = new THREE.ShapeGeometry(cs); cg.rotateX(-Math.PI / 2);
-    for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: '#ff5a1f', transparent: true, fog: false, depthWrite: false })); scene.add(c); chev.push(c); }
+    for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, fog: false, depthWrite: false })); c.scale.setScalar(.52); c.renderOrder = 3; scene.add(c); chev.push(c); }
+    gem = new THREE.Mesh(new THREE.OctahedronGeometry(.3), new THREE.MeshLambertMaterial({ color: '#7d3fb0', emissive: '#7d3fb0', emissiveIntensity: .35, fog: false })); gem.scale.y = 1.5; scene.add(gem);
+    disc = new THREE.Mesh(new THREE.CircleGeometry(.44, 40), new THREE.MeshBasicMaterial({ fog: false, polygonOffset: true, polygonOffsetFactor: -3 })); disc.rotation.x = -Math.PI / 2; scene.add(disc); 
     pin = new THREE.Group();
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 24), new THREE.MeshLambertMaterial({ color: '#ff5a1f' })); cone.rotation.x = Math.PI; cone.position.y = -.38;
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(.26, 24, 16), new THREE.MeshLambertMaterial({ color: '#ff5a1f' })), dot = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), new THREE.MeshBasicMaterial({ color: '#fff' })); dot.position.z = .17; const dot2 = dot.clone(); dot2.position.z = -.17;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 24), new THREE.MeshLambertMaterial({ color: '#f2cf1c' })); cone.rotation.x = Math.PI; cone.position.y = -.38;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(.26, 24, 16), new THREE.MeshLambertMaterial({ color: '#f2cf1c' })), dot = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), new THREE.MeshBasicMaterial({ color: '#fff' })); dot.position.z = .17; const dot2 = dot.clone(); dot2.position.z = -.17;
     pin.add(cone, ball, dot, dot2); scene.add(pin);
-    ring = new THREE.Mesh(new THREE.RingGeometry(.42, .56, 40), new THREE.MeshBasicMaterial({ color: '#ff5a1f', transparent: true, depthWrite: false })); ring.rotation.x = -Math.PI / 2; scene.add(ring);
+    ring = new THREE.Mesh(new THREE.RingGeometry(.42, .56, 40), new THREE.MeshBasicMaterial({ color: '#f2cf1c', transparent: true, depthWrite: false })); ring.rotation.x = -Math.PI / 2; scene.add(ring);
     let last = 0;
     const loop = t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (canvas.offsetParent !== null) frame(t / 1000, dt); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
@@ -170,27 +177,45 @@ const Scene = (() => {
     else cam.rotation.set((pose.p + look.p) * RAD, -(pose.h + look.h) * RAD, 0);
     cam.updateMatrixWorld(); cam.getWorldDirection(fwd);
     const show = target != null, bob = still.matches ? 0 : Math.sin(t * 2.6) * .03;
-    arrow.visible = show; ring.visible = show && !real && !!pin.at; pin.visible = ring.visible && pin.goal;
+    arrow.visible = show; ring.visible = disc.visible = show && !!pin.at; pin.visible = ring.visible && pin.goal; gem.visible = ring.visible && !pin.goal; trail.visible = show;
     if (show) {
-      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion), small = cam.aspect > 1 ? .7 : .5;
-      arrow.position.copy(cam.position).addScaledVector(fwd, 2.1).addScaledVector(up, (cam.aspect > 1 ? -.34 : -.2) + bob);
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion), facing = Math.abs(Route.diff(target, Math.atan2(fwd.x, -fwd.z) / RAD)) < 24;
+      size += ((facing ? .62 : 1) - size) * Math.min(1, dt * 6); const small = (cam.aspect > 1 ? .7 : .5) * size; // หันถูกทางแล้วลูกศรเล็กลง เปิดทางให้เห็นหมุด
+      arrow.position.copy(cam.position).addScaledVector(fwd, 2.1).addScaledVector(up, (cam.aspect > 1 ? -.34 : -.2) - (1 - size) * .75 + bob);
       const b = -target * RAD, l = Math.hypot(fwd.x, fwd.z) || 1;
       yaw = yaw == null ? b : yaw + Math.atan2(Math.sin(b - yaw), Math.cos(b - yaw)) * Math.min(1, dt * 9);
       // เอียงลูกศรเข้าหาคนมอง ให้เห็นหน้าลูกศรชัดไม่ว่าจะชี้ทางไหน
       arrow.quaternion.setFromAxisAngle(up.set(-fwd.z / l, 0, fwd.x / l), 34 * RAD).multiply(spin.setFromAxisAngle(Y, yaw));
       arrow.scale.setScalar(small);
     }
-    const [dx, dz] = target == null ? [0, 0] : dir(target), ph = still.matches ? .3 : (t * .7) % 1;
-    chev.forEach((o, i) => { const s = 1.9 + (i + ph) * 1.15; o.visible = show && s < legLeft - .3; o.position.set(cam.position.x + dx * s, .03, cam.position.z + dz * s); o.rotation.y = -target * RAD; o.material.opacity = Math.max(0, Math.min(1, (s - 1.7) * 1.4) * (1 - i / 8)); });
-    if (pin.at) { pin.position.set(pin.at.x, 1.95 + bob * 2, pin.at.y); pin.rotation.y = -(pose.h + look.h) * RAD; ring.position.set(pin.at.x, .025, pin.at.y); const k = still.matches ? 1 : 1 + (t % 1.4) / 1.4; ring.scale.setScalar(k); ring.material.opacity = still.matches ? .8 : 2 - k; }
+    const ph = still.matches ? .3 : (t * .7) % 1, L0 = legs[0], s0 = L0 ? Math.max(0, Math.min(L0.len, (pose.x - L0.x1) * L0.ux + (pose.z - L0.z1) * L0.uz)) : 0;
+    chev.forEach((o, i) => { // ลายวิ่งไปตามเส้น เลี้ยวตามทางจริง
+      let s = s0 + 1.1 + (i + ph) * .95, l = 0; while (legs[l] && s > legs[l].len) s -= legs[l++].len; const q = legs[l]; o.visible = show && !!q; if (!q) return;
+      o.position.set(q.x1 + q.ux * s + q.off, .03, q.z1 + q.uz * s + q.off); o.rotation.y = -q.h * RAD; o.material.opacity = Math.min(1, (i + ph) * 1.4) * (1 - Math.max(0, i + ph - 5) / 2);
+    });
+    if (pin.at) { const far = Math.hypot(pin.at.x - pose.x, pin.at.y - pose.z), sc = Math.max(.55, Math.min(2.6, far * .11)); gem.position.set(pin.at.x, 1.5 + bob * 2, pin.at.y); gem.scale.set(sc, sc * 1.5, sc); gem.rotation.y = still.matches ? .6 : t * 1.4; disc.position.set(pin.at.x, .02, pin.at.y); disc.rotation.z = -(target ?? 0) * RAD; pin.scale.setScalar(Math.max(1, sc)); pin.position.set(pin.at.x, 1.95 + bob * 2, pin.at.y); pin.rotation.y = -(pose.h + look.h) * RAD; ring.position.set(pin.at.x, .025, pin.at.y); const k = still.matches ? 1 : 1 + (t % 1.4) / 1.4; ring.scale.setScalar(k); ring.material.opacity = still.matches ? .8 : 2 - k; }
     for (const f in floors) floors[f].visible = !real && +f === floorNow;
     ren.render(scene, cam);
+    if (api.onWay) { // บอกหน้าจอว่าหมุดอยู่ตรงไหน ถ้าหลุดจอให้บอกว่าต้องหันทางไหน
+      if (!show || !pin.at) return api.onWay(null);
+      const far = Math.hypot(pin.at.x - pose.x, pin.at.y - pose.z), v = spot.set(pin.at.x, 1.5 + Math.min(1.2, far * .05), pin.at.y).project(cam), off = far < .5 ? 0 : Route.diff(Math.atan2(pin.at.x - pose.x, -(pin.at.y - pose.z)) / RAD, Math.atan2(fwd.x, -fwd.z) / RAD);
+      api.onWay({ x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, out: Math.abs(off) > 75 || Math.abs(v.x) > .92, side: off > 0 ? 1 : -1, far, w, h });
+    }
   }
+  const spot = new THREE.Vector3();
 
   const api = {
     init, get pose() { return { ...pose, h: Route.mod(pose.h + look.h), floor: floorNow }; },
     stand(n, h) { floorNow = n.floor; pose = { x: n.x, z: n.y, h, p: 0 }; look = { h: 0, p: 0 }; tween = null; },
     aim(h, at, left, goal) { target = h; pin.at = at || null; pin.goal = !!goal; legLeft = left ?? 99; },
+    // เส้นนำทาง AR บนพื้นจากช่วงปัจจุบันไปจนสุดชั้น: [{a, b, h, line}]
+    path(list) {
+      for (const o of [...trail.children]) { o.geometry.dispose(); o.material.dispose(); trail.remove(o); }
+      legs = list.map(({ a, b, h, color }) => { const len = Math.hypot(b.x - a.x, b.y - a.y), off = 0; trail.add(strip(a.x, a.y, b.x, b.y, off, .34, color, .017, .85)); return { x1: a.x, z1: a.y, ux: (b.x - a.x) / len, uz: (b.y - a.y) / len, len, h, off }; });
+    },
+    mark(n, color) { chev.forEach(c => c.material.color.set(color === '#e6c71e' ? '#4a2852' : '#f2cf1c')); disc.material.map?.dispose(); disc.material.map = markTex(n.mark || '', color); disc.material.needsUpdate = true; gem.material.color.set(color); gem.material.emissive.set(color); ring.material.color.set(color); },
+    put(x, z, f) { pose.x = x; pose.z = z; floorNow = f; },
+    get view() { return { q: cam.quaternion, fov: cam.fov, aspect: cam.aspect, h: Math.atan2(fwd.x, -fwd.z) / RAD }; },
     look(dh, dp) { look.h += dh; look.p = Math.max(-35, Math.min(30, look.p + dp)); },
     get busy() { return !!tween; },
     walk(to, h, done, speed = 1) {
@@ -203,10 +228,10 @@ const Scene = (() => {
     real(on) { real = on; if (!on) quat = null; }, orient(q) { quat = q; },
     // ภาพจุดสังเกต: เรนเดอร์จากฉากเดียวกัน (ของจริงใช้ checkpoint_img ใน map.json)
     snap(n, h, back = 0, w = 480, ht = 340, side = 0) {
-      const [dx, dz] = dir(h), c2 = new THREE.PerspectiveCamera(58, w / ht, .05, 90), rt = new THREE.WebGLRenderTarget(w, ht, { samples: 4 }), hide = [arrow, pin, ring, ...chev], was = hide.map(o => o.visible);
+      const [dx, dz] = dir(h), c2 = new THREE.PerspectiveCamera(58, w / ht, .05, 90), rt = new THREE.WebGLRenderTarget(w, ht, { samples: 4 }), hide = [arrow, pin, ring, gem, disc, trail, ...chev], was = hide.map(o => o.visible);
       c2.position.set(n.x - dx * back - dz * side, EYE, n.y - dz * back + dx * side); c2.rotation.order = 'YXZ'; c2.rotation.y = -h * RAD; c2.updateMatrixWorld();
       hide.forEach(o => { o.visible = false; }); for (const f in floors) floors[f].visible = +f === n.floor;
-      ren.setRenderTarget(rt); const old = new THREE.Color(); ren.getClearColor(old); ren.setClearColor('#dceae6', 1); ren.clear(); ren.render(scene, c2);
+      ren.setRenderTarget(rt); const old = new THREE.Color(); ren.getClearColor(old); ren.setClearColor('#ece4ef', 1); ren.clear(); ren.render(scene, c2);
       const px = new Uint8Array(w * ht * 4); ren.readRenderTargetPixels(rt, 0, 0, w, ht, px); ren.setRenderTarget(null); ren.setClearColor(old, 0); rt.dispose(); hide.forEach((o, i) => { o.visible = was[i]; });
       const cv = document.createElement('canvas'); cv.width = w; cv.height = ht; const x = cv.getContext('2d'), im = x.createImageData(w, ht);
       for (let y = 0; y < ht; y++) im.data.set(px.subarray((ht - 1 - y) * w * 4, (ht - y) * w * 4), y * w * 4);

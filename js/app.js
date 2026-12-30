@@ -23,31 +23,33 @@ const node = id => g.nodes[id], full = n => `อาคาร ${n.building} ช�
 const closed = () => new Set([...S.off].flatMap(k => CLOSE[k])), speed = () => S.wheel ? map.wheel_mps : map.walk_mps;
 const route = (a, b) => { const p = Route.find(g, a, b, { wheel: S.wheel, closed: closed() }); return p && Route.steps(g, p); };
 
+const tone = s => g.lines[s.line]?.color || '#7d3f9f';
+
 /* ---------- แผนที่ 2 มิติ ---------- */
-function mapSvg(floor, { steps = [], at = null, head = null, dest = null, same = false } = {}) {
+function mapSvg(floor, { steps = [], at = null, head = null, dest = null, same = false, pos = null } = {}) {
   const ns = map.nodes.filter(n => n.floor === floor), ys = ns.map(n => n.y), xs = ns.map(n => n.x), x0 = Math.min(...xs) - 11, x1 = Math.max(...xs) + 11, y0 = Math.min(...ys) - 9.5, y1 = same ? 44 : Math.max(...ys) + (floor === 1 ? 4 : 10);
   const shut = closed(), here = map.edges.filter(e => e.kind === 'walk' && node(e.from).floor === floor);
   const seg = e => `M${node(e.from).x} ${node(e.from).y}L${node(e.to).x} ${node(e.to).y}`;
-  let o = `<rect x="${x0 + 2}" y="${y0 + .6}" width="${x1 - x0 - 4}" height="30.500" rx="2.400" fill="light-dark(#a8d0c4,#1d4a56)"/>${floor === 1 ? '<rect x="24" y="26" width="24" height="18" rx="2.400" fill="light-dark(#a8d0c4,#1d4a56)"/>' : ''}`;
-  o += `<path d="${here.map(seg).join('')}" stroke="light-dark(#fff,#0a1f27)" stroke-width="3" stroke-linecap="square" fill="none"/>`;
+  let o = `<rect x="${x0 + 2}" y="${y0 + .6}" width="${x1 - x0 - 4}" height="30.500" rx="2.400" fill="light-dark(#d3b7dc,#51305f)"/>${floor === 1 ? '<rect x="24" y="26" width="24" height="18" rx="2.400" fill="light-dark(#d3b7dc,#51305f)"/>' : ''}`;
+  o += `<path d="${here.map(seg).join('')}" stroke="light-dark(#fff,#1c1022)" stroke-width="3" stroke-linecap="square" fill="none"/>`;
   const line = steps.filter(s => s.kind === 'walk' && node(s.from).floor === floor).map(s => `M${node(s.from).x} ${node(s.from).y}L${node(s.to).x} ${node(s.to).y}`).join('');
-  if (line) o += `<path d="${line}" stroke="#d63f12" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path class="flow" d="${line}" stroke="#fff" stroke-width=".6" stroke-linecap="round" stroke-dasharray=".01 2" fill="none"/>`;
+  if (line) o += steps.filter(s => s.kind === 'walk' && node(s.from).floor === floor).map(s => `<path d="M${node(s.from).x} ${node(s.from).y}L${node(s.to).x} ${node(s.to).y}" stroke="${tone(s)}" stroke-width="1.700" stroke-linecap="round" fill="none"/>`).join('') + `<path class="flow" d="${line}" stroke="#fff" stroke-width=".6" stroke-linecap="round" stroke-dasharray=".01 2" fill="none"/>`;
   for (const e of map.edges.filter(e => (e.closed || shut.has(e.id)))) {
     const a = node(e.from), b = node(e.to); if (a.floor !== floor && b.floor !== floor) continue;
     const p = e.kind === 'walk' ? [(a.x + b.x) / 2, a.y] : a.floor === floor ? [a.x, a.y] : [b.x, b.y];
-    o += `<g data-shut><circle cx="${p[0]}" cy="${p[1]}" r="2.300" fill="#0d2a34"/><path d="M${p[0] - 1} ${p[1] - 1}l2 2m0-2l-2 2" stroke="#fff" stroke-width=".7" stroke-linecap="round"/></g>`;
+    o += `<g data-shut><circle cx="${p[0]}" cy="${p[1]}" r="2.300" fill="#2d1736"/><path d="M${p[0] - 1} ${p[1] - 1}l2 2m0-2l-2 2" stroke="#fff" stroke-width=".7" stroke-linecap="round"/></g>`;
   }
   for (const n of ns) {
-    if (n.type === 'junction') continue;
+    if (n.type === 'junction') { const s = n.mark && n.id !== at && steps.find(s => s.to === n.id); if (s) o += `<circle cx="${n.x}" cy="${n.y}" r="1.900" fill="#fff" stroke="${tone(s)}" stroke-width=".7"/><text x="${n.x}" y="${n.y + .85}" text-anchor="middle" font-size="2.300" font-weight="700" fill="#2d1736">${n.mark}</text>`; continue; }
     const d = n.door_heading, inn = n.type !== 'poi' || n.id === at, [ox, oy] = inn ? [0, 0] : [Math.sin(d * Math.PI / 180) * 3.7, -Math.cos(d * Math.PI / 180) * 3.7];
     const cx = n.x + ox, cy = n.y + oy, isShut = o.includes(`cx="${n.x}" cy="${n.y}" r="2.300"`), on = n.id === dest;
     let tx = cx, ty = cy + 5, an = 'middle';
     if (d === 0) ty = cy - 3; if (n.type === 'stairs') { tx = cx + 2.700; ty = cy + .9; an = 'start'; } if (n.type === 'entry') { tx = cx + 3; ty = cy + .9; an = 'start'; } if (n.type === 'poi' && d === 90) { tx = n.x + 6.500; ty = cy + .9; an = 'start'; }
     if (n.type === 'lift' && d === 270) ty = cy - 3.200;
-    if (!isShut && n.id !== at) o += `<circle cx="${cx}" cy="${cy}" r="${on ? 2.700 : 2}" fill="${on ? '#d63f12' : 'light-dark(#0f3d4c,#2f7d8e)'}"/><svg x="${cx - 1.350}" y="${cy - 1.350}" width="2.700" height="2.700" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${I[n.icon || n.type]}</svg>`;
-    o += `<text x="${tx}" y="${ty}" text-anchor="${an}" font-size="2.600" font-weight="${on ? 700 : 600}" fill="light-dark(#0d2a34,#eaf5f3)">${esc(n.short_th)}</text>`;
+    if (!isShut && n.id !== at) o += `<circle cx="${cx}" cy="${cy}" r="${on ? 2.700 : 2}" fill="${on ? '#7d3f9f' : 'light-dark(#4a2852,#9564a8)'}"/><svg x="${cx - 1.350}" y="${cy - 1.350}" width="2.700" height="2.700" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${I[n.icon || n.type]}</svg>`;
+    o += `<text x="${tx}" y="${ty}" text-anchor="${an}" font-size="2.600" font-weight="${on ? 700 : 600}" fill="light-dark(#2d1736,#f7eff9)">${esc(n.short_th)}</text>`;
   }
-  if (at && node(at).floor === floor) { const n = node(at); o += `<g transform="translate(${n.x} ${n.y})">${head == null ? '' : `<path d="M0 0L-3.200-6A6.800 6.800 0 0 1 3.200-6Z" transform="rotate(${head})" fill="#0f3d4c" opacity=".3"/>`}<circle r="2.200" fill="#fff"/><circle r="1.500" fill="#1f7fd6"/></g>`; }
+  if (at && node(at).floor === floor) { const n = pos || node(at); o += `<g transform="translate(${n.x} ${n.y})">${head == null ? '' : `<path d="M0 0L-3.200-6A6.800 6.800 0 0 1 3.200-6Z" transform="rotate(${head})" fill="#4a2852" opacity=".3"/>`}<circle r="2.200" fill="#fff"/><circle r="1.500" fill="#1f7fd6"/></g>`; }
   return `<svg viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="แผนที่ชั้น ${floor}" style="font-family:'Plex Thai',sans-serif">${o}</svg>`;
 }
 function maps(el, floors, opt) { el.innerHTML = `<div class="fl" style="--n:${floors.length}">${floors.map(f => `<div><b>ชั้น ${f}</b>${mapSvg(f, opt)}</div>`).join('')}</div>`; }
@@ -96,20 +98,20 @@ function begin(face) {
   show('nav'); if (Scene.ok) Scene.stand(n, face ?? (first.kind === 'walk' ? first.h : n.door_heading)); step();
 }
 function step() {
-  const s = S.steps[S.idx]; if (!s) return arrive(); if (s.kind !== 'walk') return handover(s);
+  const s = S.steps[S.idx]; Object.assign(leg, { pg: 0, n: 0, clean: true, turned: 0 }); $('next').classList.remove('near'); if (!s) return arrive(); if (s.kind !== 'walk') return handover(s);
   const to = node(s.to), lastWalk = !S.steps.slice(S.idx + 1).length;
-  $('turn').innerHTML = ic(s.turn); $('say').textContent = s.title; $('sub').textContent = s.sub;
+  $('turn').innerHTML = ic(s.turn); $('turn').style.background = tone(s); $('wp').style.setProperty('--c', tone(s)); const onLine = tone(s) === '#e6c71e' ? '#2d1736' : '#fff'; $('wp').style.setProperty('--ct', onLine); $('turn').style.color = onLine; $('wpNo').textContent = to.mark || ''; $('wpName').textContent = to.short_th; $('wp').classList.toggle('goal', lastWalk); $('say').textContent = s.title; $('sub').textContent = s.sub;
   $('prog').innerHTML = S.steps.map((_, i) => `<i class="${i <= S.idx ? 'on' : ''}"></i>`).join('');
   $('next').textContent = S.real || !map.demo ? 'ถึงจุดนี้แล้ว ไปต่อ' : 'เดินไปจุดถัดไป';
   const door = to.door_heading != null, src = to.checkpoint_img || (map.demo && Scene.ok ? door ? Scene.snap(to, to.door_heading, 1.15) : Scene.snap(to, s.h, 4) : '');
-  $('shot').hidden = !src; if (src) $('shotImg').src = src; $('shotImg').alt = `จุดสังเกต ${to.name_th}`; $('shotCap').textContent = `มองหา${to.type === 'junction' ? to.short_th : to.name_th}`;
-  if (Scene.ok) Scene.aim(s.h, to, s.dist, lastWalk);
+  $('shot').hidden = !src; if (src) $('shotImg').src = src; $('shotImg').alt = `จุดสังเกต ${to.name_th}`; $('shotCap').textContent = Route.tie(`มองหา${to.mark ? `จุด\u00a0${to.mark} ` : ''}${to.type === 'junction' ? to.short_th : to.name_th}`);
+  if (Scene.ok) { if (S.real && !S.photo) Scene.put(node(s.from).x, node(s.from).y, node(s.from).floor); const list = []; for (const w of S.steps.slice(S.idx)) { if (w.kind !== 'walk') break; list.push({ a: node(w.from), b: node(w.to), h: w.h, line: w.line, color: tone(w) }); } Scene.path(list); Scene.mark(to, tone(s)); Scene.aim(s.h, to, s.dist, lastWalk); }
   navMap(); speak(`${s.title} ${s.sub}`); stage();
   if (S.auto && !S.real) { clearTimeout(autoT); autoT = setTimeout(advance, 1900); }
 }
 function advance() {
   clearTimeout(autoT); const s = S.steps[S.idx]; if (!s || S.view !== 'nav' || Scene.busy) return;
-  if (S.real || !Scene.ok) { S.idx++; if (Scene.ok && !gotTilt) Scene.stand(node(s.to), s.h); return step(); }
+  if (S.real || !Scene.ok) { learn(s); S.idx++; if (Scene.ok && !gotTilt) Scene.stand(node(s.to), s.h); return step(); }
   $('next').disabled = true; Scene.walk(node(s.to), s.h, () => {
     $('next').disabled = false; S.idx++;
     const to = node(s.to), nx = S.steps[S.idx]; if ((!nx || nx.kind !== 'walk') && to.door_heading != null) { Scene.aim(to.door_heading, null, 0); Scene.turn(to.door_heading, () => setTimeout(step, 450)); } else step();
@@ -129,13 +131,55 @@ function arrive() {
   speak(`ถึง${d.name_th}แล้ว`); show('done');
 }
 function navMap() {
-  const s = S.steps[S.idx], f = node(s.from).floor; $('navMap').hidden = !S.showMap; $('shot').style.visibility = S.showMap ? 'hidden' : ''; if (S.showMap) maps($('navMap'), [f], { steps: S.steps.slice(S.idx), at: s.from, head: s.h, dest: S.dest });
+  const s = S.steps[S.idx], f = node(s.from).floor; $('navMap').hidden = !S.showMap; $('shot').style.visibility = S.showMap ? 'hidden' : ''; if (S.showMap) maps($('navMap'), [f], { steps: S.steps.slice(S.idx), at: s.from, head: s.h, dest: S.dest, pos: S.real ? spotOf(s) : null });
   $('bMap').innerHTML = ic(S.showMap ? 'cube' : 'map') + (S.showMap ? 'ลูกศร' : 'แผนที่'); $('bVoice').innerHTML = ic(S.voice ? 'voice' : 'mute') + (S.voice ? 'เสียงเปิด' : 'เสียงปิด'); $('bCam').innerHTML = ic(S.real ? 'cube' : 'camera') + (S.real ? 'จำลอง' : 'กล้อง AR');
   $('bCam').hidden = !map.demo && S.real; $('auto').textContent = S.photo ? 'ถ่ายรูปใหม่' : S.real ? 'ตั้งทิศใหม่' : 'เดินอัตโนมัติ'; $('auto').setAttribute('aria-pressed', S.auto && !S.real);
 }
 function qr(id) {
   const base = map.qr_base ? map.qr_base.replace('{id}', id) : location.href.split(/[?#]/)[0] + `?openExternalBrowser=1#${id}`, q = qrcode(0, 'Q'); q.addData(base); q.make();
-  const n = q.getModuleCount(); let d = ''; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`; return `<svg viewBox="0 0 ${n} ${n}" role="img" aria-label="QR ของป้าย" shape-rendering="crispEdges"><path d="${d}" fill="#0d2a34"/></svg>`;
+  const n = q.getModuleCount(); let d = ''; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`; return `<svg viewBox="0 0 ${n} ${n}" role="img" aria-label="QR ของป้าย" shape-rendering="crispEdges"><path d="${d}" fill="#2d1736"/></svg>`;
+}
+
+/* ---------- รู้ว่าเดินถึงไหน: นับก้าว + ป้ายเลขจุด + หันเลี้ยว ---------- */
+const leg = { pg: 0, n: 0, clean: true, turned: 0 }, seen = { id: null, at: 0 }; // pg = เมตรที่เดินมาแล้วในช่วงนี้
+let stepLen = 0; const pace = () => stepLen ||= store.get('stepLen') || map.step_m || .6;
+const spotOf = s => { const a = node(s.from), b = node(s.to), k = s.dist ? leg.pg / s.dist : 0; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; };
+const facing = (h, tol) => Math.abs(Route.diff(h, Scene.view.h)) < tol, onWalk = () => S.view === 'nav' && S.real && !S.photo && Scene.ok && S.steps[S.idx]?.kind === 'walk' ? S.steps[S.idx] : null;
+function moveTo(m) { const s = onWalk(); if (!s) return; leg.pg = Math.max(0, Math.min(s.dist - .6, m)); const p = spotOf(s); Scene.put(p.x, p.y, node(s.from).floor); if (leg.pg > s.dist - 2) $('next').classList.add('near'); if (S.showMap) navMap(); }
+const onStep = Sense.stepper(k => { const s = onWalk(); if (!s || S.wheel || $('dCal').open || !gotTilt || !facing(s.h, 60)) return; leg.n += k; moveTo(leg.pg + k * pace()); });
+const onMotion = e => { const a = e.accelerationIncludingGravity; if (a?.x != null) onStep(a.x, a.y, a.z, e.timeStamp); };
+// เดินจบช่วงแล้วรู้ระยะจริง จึงปรับความยาวก้าวให้ตรงกับคนนั้น
+function learn(s) { if (S.real && leg.clean && leg.n >= 8 && s.kind === 'walk') { stepLen = Math.max(.35, Math.min(.85, (pace() + s.dist / leg.n) / 2)); store.set('stepLen', stepLen); } }
+let ac = null; function chime() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); [660, 990].forEach((f, i) => { const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + i * .12; o.frequency.value = f; v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.2, t + .02); v.gain.exponentialRampToValueAtTime(.0001, t + .22); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + .25); }); } catch {} navigator.vibrate?.(70); }
+function reached(auto) { const s = onWalk(); if (!s) return; if (auto) leg.clean = false; const to = node(s.to); chime(); advance(); tip(`ถึงจุด ${to.mark || ''} ${to.short_th} แล้ว`, 2600); }
+// กล้องเห็นป้ายจุดไหน ก็ย้ายตำแหน่งไปจุดนั้น
+function onSign(text, at) {
+  const id = [text.split('#')[1], (text.match(/[?&]start=([\w-]+)/) || [])[1]].find(k => k && node(k)), n = id && node(id); if (!n) return;
+  if ($('dCal').open) { if (raw && n.id === S.steps[S.idx]?.from && n.sign_heading != null) { const h = Scene.view && Sense.wall(crop(at), Scene.view.fov, Scene.view.aspect, raw); if (h != null) { off = Route.diff(n.sign_heading, h); $('dCal').close(); chime(); tip('เห็นป้ายแล้ว ตั้งทิศให้เรียบร้อย', 3000); } } return; }
+  const s = onWalk(), now = Date.now(); if (!s || seen.id === id && now - seen.at < 8000) { if (seen.id === id) seen.at = now; return; } seen.id = id; seen.at = now;
+  if (id === s.to) return reached(); if (id === s.from) { leg.clean = false; return moveTo(0); }
+  const a = node(s.from), b = node(s.to), on = n.floor === a.floor && Math.abs(Math.hypot(n.x - a.x, n.y - a.y) + Math.hypot(n.x - b.x, n.y - b.y) - s.dist) < .5;
+  if (on) { leg.clean = false; moveTo(Math.hypot(n.x - a.x, n.y - a.y)); chime(); return tip(`ผ่านจุด ${n.mark || ''} ${n.short_th} มาถูกทางแล้ว`, 2600); }
+  if (id === S.dest) { chime(); return arrive(); }
+  const st = route(id, S.dest); if (!st) return; S.start = id; S.steps = st; S.idx = 0; chime(); step(); tip(`คุณอยู่ที่จุด ${n.mark || ''} ${n.short_th} เปลี่ยนเส้นทางให้แล้ว`, 5000);
+}
+// ภาพกล้องถูกครอปให้เต็มจอ แปลงพิกัดในวิดีโอเป็นพิกัดบนจอ
+const view = () => { const v = $('cam'), W = v.clientWidth, H = v.clientHeight, k = Math.max(W / v.videoWidth, H / v.videoHeight); return { sw: W / k, sh: H / k, sx: (v.videoWidth - W / k) / 2, sy: (v.videoHeight - H / k) / 2, W, H }; };
+const crop = at => { const v = $('cam'), c = view(); return at.map(([x, y]) => [(x * v.videoWidth - c.sx) / c.sw, (y * v.videoHeight - c.sy) / c.sh]); };
+const cvQ = document.createElement('canvas'); let watching = 0;
+async function watch() { // วนดูกล้องทุก 0.35 วินาที
+  const me = ++watching; while (me === watching && stream) {
+    try { const v = $('cam'); if (v.videoWidth && S.view === 'nav') { const r = await Sense.readQr(v, cvQ); if (me !== watching) return; if (r) onSign(r.text, r.at); turnCheck(); } } catch {}
+    await new Promise(r => setTimeout(r, 350));
+  }
+}
+// เดินใกล้ถึงทางเลี้ยวแล้วหันไปทางช่วงถัดไป = เลี้ยวแล้ว เลื่อนให้เอง
+function turnCheck() { const s = onWalk(), nx = S.steps[S.idx + 1]; if (!s || !gotTilt || nx?.kind !== 'walk' || leg.n < 2 || leg.pg < s.dist * .6 || leg.pg < s.dist - 7 || !facing(nx.h, 28)) { leg.turned = 0; return; } leg.turned ||= Date.now(); if (Date.now() - leg.turned > 700) reached(true); }
+// ป้ายชื่อหมุดลอยบนจอ
+function onWay(p) {
+  const e = $('wp'); if (!p || S.view !== 'nav' || S.showMap) { e.hidden = true; return; } e.hidden = false; e.classList.toggle('out', p.out);
+  const m = p.out ? (p.side > 0 ? 'หันขวา' : 'หันซ้าย') : p.far < 1 ? 'ถึงแล้ว' : `${Math.round(p.far)} ม.`; if ($('wpFar').textContent !== m) $('wpFar').textContent = m; e.classList.toggle('right', p.out && p.side > 0);
+  const hw = e.offsetWidth / 2 + 8, x = p.out ? (p.side > 0 ? p.w - hw : hw) : Math.max(hw, Math.min(p.w - hw, p.x)), y = p.out ? p.h * .4 : Math.max(168, Math.min(p.h * .5, p.y)); e.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
 }
 
 /* ---------- กล้องและทิศของเครื่องจริง ---------- */
@@ -157,17 +201,17 @@ async function startCam(again) {
     const motion = askMotion();
     if (perm?.request) await Promise.race([perm.request(['camera', 'motion']), new Promise(r => setTimeout(r, 30000))]).catch(() => {});
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); await motion; store.set('back', null);
-    $('cam').srcObject = stream; $('cam').hidden = false; await $('cam').play(); S.real = true; addEventListener('deviceorientation', onTilt); if (Scene.ok) Scene.real(true); step(); askTilt();
+    $('cam').srcObject = stream; $('cam').hidden = false; await $('cam').play(); S.real = true; addEventListener('deviceorientation', onTilt); addEventListener('devicemotion', onMotion); watch(); if (Scene.ok) Scene.real(true); step(); askTilt();
   } catch { stopCam(); setTimeout(() => { if (S.view === 'nav' && !S.real) $('dAr').showModal(); }, 900); }
 }
-const askMotion = () => { const D = window.DeviceOrientationEvent; return D?.requestPermission ? D.requestPermission().catch(() => {}) : Promise.resolve(); };
+const askMotion = () => Promise.all([window.DeviceOrientationEvent, window.DeviceMotionEvent].map(D => D?.requestPermission ? D.requestPermission().catch(() => {}) : null));
 // กล้องสดใช้ไม่ได้ (เช่น เปิดในแอป): ถ่ายรูปทางเดินจริงแล้ววางลูกศรทับ
 function usePhoto(file) {
   if (!file) return; stopCam(); const u = $('photo').src; $('photo').src = URL.createObjectURL(file); if (u) URL.revokeObjectURL(u); $('photo').hidden = false;
   S.real = S.photo = true; if (Scene.ok) Scene.real(true); const s = S.steps[S.idx], prev = S.steps[S.idx - 1]; if (Scene.ok) Scene.stand(node(s.from), prev?.kind === 'walk' ? prev.h : s.h); step(); tip('ลากบนรูปเพื่อหมุนลูกศรให้ตรงกับทางเดิน', 6000);
 }
-function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; removeEventListener('deviceorientation', onTilt); gotTilt = false; raw = null; $('cam').hidden = $('photo').hidden = true; S.photo = false; if (S.real) { S.real = false; if (Scene.ok) { Scene.real(false); const s = S.steps[S.idx]; if (s?.kind === 'walk') Scene.stand(node(s.from), s.h); } } }
-function askTilt() { const n = node(S.steps[S.idx].from), atSign = n.qr && S.idx === 0; $('calText').textContent = atSign ? 'ยืนหันหน้าเข้าหาป้าย QR ถือมือถือตั้งตรง แล้วแตะปุ่ม ถ้าลองที่บ้านให้สมมติว่าผนังตรงหน้าคือป้าย' : 'หันหน้าไปตามทางเดินที่กำลังจะไป ถือมือถือตั้งตรง แล้วแตะปุ่ม'; $('calGo').onclick = async () => { const h = atSign ? n.sign_heading : S.steps[S.idx].h; if (!raw) { await askMotion(); await new Promise(r => setTimeout(r, 700)); } $('dCal').close(); if (raw) calibrate(h); else { if (Scene.ok) Scene.stand(n, S.steps[S.idx].h); tip('เครื่องนี้ไม่ส่งค่าทิศมา ลากบนจอเพื่อหมุนลูกศรให้ตรงกับทางเดิน', 9000); } }; $('dCal').showModal(); }
+function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; watching++; if ($('dCal').open) $('dCal').close(); removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onMotion); gotTilt = false; raw = null; $('cam').hidden = $('photo').hidden = true; S.photo = false; if (S.real) { S.real = false; if (Scene.ok) { Scene.real(false); const s = S.steps[S.idx]; if (s?.kind === 'walk') Scene.stand(node(s.from), s.h); } } }
+function askTilt() { const n = node(S.steps[S.idx].from), atSign = n.qr && S.idx === 0; $('calText').textContent = atSign ? 'ส่องกล้องไปที่ป้าย QR บนผนัง ระบบจะตั้งทิศให้เอง ถ้าไม่มีป้าย ให้หันหน้าเข้าผนัง ถือมือถือตั้งตรง แล้วแตะปุ่ม' : 'หันหน้าไปตามทางเดินที่กำลังจะไป ถือมือถือตั้งตรง แล้วแตะปุ่ม'; $('calGo').onclick = async () => { const h = atSign ? n.sign_heading : S.steps[S.idx].h; if (!raw) { await askMotion(); await new Promise(r => setTimeout(r, 700)); } $('dCal').close(); if (raw) calibrate(h); else { if (Scene.ok) Scene.stand(n, S.steps[S.idx].h); tip('เครื่องนี้ไม่ส่งค่าทิศมา ลากบนจอเพื่อหมุนลูกศรให้ตรงกับทางเดิน', 9000); } }; $('dCal').showModal(); }
 
 /* ---------- แผงจอกว้าง ---------- */
 function stage() {
@@ -208,7 +252,7 @@ $('resumeGo').onclick = () => { const t = store.get('trip'); if (!t) return home
 async function boot() {
   map = await (await fetch('map.json')).json(); g = Route.index(map);
   try { await Promise.race([Promise.all(['700 20px "Plex Thai"', '600 20px "Plex Thai"'].map(f => document.fonts.load(f, 'กA'))), new Promise(r => setTimeout(r, 2500))]); } catch {}
-  try { Scene.init($('gl'), map, g); Scene.ok = true; } catch { Scene.ok = false; S.showMap = true; }
+  try { Scene.init($('gl'), map, g); Scene.ok = true; Scene.onWay = onWay; } catch { Scene.ok = false; S.showMap = true; }
   const q = new URLSearchParams(location.search), id = q.get('start') || decodeURIComponent(location.hash.slice(1)); const bk = store.get('back'), back = bk && Date.now() - bk.at < 90000 ? bk : null; store.set('back', null);
   S.start = node(id) ? id : map.default_start; $('homeTools').hidden = !map.demo;
   $('signs').innerHTML = map.nodes.filter(n => n.qr).map(n => `<button data-sign="${n.id}">${esc(n.name_th)}<small>ชั้น ${n.floor}</small></button>`).join('');

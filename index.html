@@ -5,7 +5,7 @@
 <title>รพ.น่าน ไปตางใด</title>
 <meta name="claude:search" content="รพ.น่าน ไปตางใด (Nan Hos Paitangdai) ต้นแบบเว็บแอปนำทางในโรงพยาบาลด้วยป้าย QR และลูกศร AR บนทางเดินจำลอง 3 มิติ ผู้ใช้เลือกปลายทาง เดินตามลูกศรและเสียงไทย เปิดกล้องจริงหรือถ่ายรูปแล้ววางลูกศรทับ สลับแผนที่ 2 มิติ ใช้โหมดรถเข็น และลองปิดลิฟต์เพื่อดูการหาทางอ้อม Indoor wayfinding, hospital navigation, QR AR prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0f3d4c">
+<meta name="theme-color" content="#4a2852">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -18,7 +18,7 @@
 @font-face{font-family:Looped;font-weight:600;font-display:swap;src:url(fonts/looped-thai-600.woff2);unicode-range:U+0E00-0E7F,U+200C-200D,U+25CC}
 @font-face{font-family:Looped;font-weight:400;font-display:swap;src:url(fonts/looped-latin-400.woff2);unicode-range:U+0000-00FF,U+2000-206F}
 @font-face{font-family:Looped;font-weight:600;font-display:swap;src:url(fonts/looped-latin-600.woff2);unicode-range:U+0000-00FF,U+2000-206F}
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1f27);--ink:light-dark(#0d2a34,#eaf5f3);--soft:light-dark(#46616a,#a9c4c6);--card:light-dark(#e6f3ef,#143642);--line:light-dark(#c3dcd6,#2b505c);--deep:#0f3d4c;--red:#d63f12;--hot:light-dark(#d63f12,#ff7a47);--sel:light-dark(#0f3d4c,#d3ebe4);--on:light-dark(#fff,#0d2a34)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c1022);--ink:light-dark(#2d1736,#f7eff9);--soft:light-dark(#6a5173,#cfb8d5);--card:light-dark(#f4ebf7,#38213f);--line:light-dark(#dcc7e2,#5c3e67);--deep:#4a2852;--red:#7d3f9f;--hot:light-dark(#7d3f9f,#d9a3e4);--sel:light-dark(#4a2852,#ead9ef);--on:light-dark(#fff,#2d1736)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Looped,"IBM Plex Sans Thai Looped","Noto Sans Thai",sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
@@ -40,11 +40,11 @@ svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .alt{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 16px;border-radius:12px;border:2px solid var(--line)}
 /* หน้าแรก */
 #home{overflow-y:auto}
-#hero{position:relative;flex:none;height:min(38%,300px);min-height:212px;background:#0f3d4c center/cover;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 20px 18px}
-#hero::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(9,38,48,.12),rgba(9,38,48,.9) 78%)}
+#hero{position:relative;flex:none;height:min(38%,300px);min-height:212px;background:#4a2852 center/cover;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 20px 18px}
+#hero::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(45,22,54,.12),rgba(45,22,54,.9) 78%)}
 #hero>*{position:relative}#ver{font-size:13px;color:var(--soft);text-align:center}#hero p{font-size:17px}#hero h1{font-size:32px;line-height:1.15;font-weight:700}
-#share{position:absolute!important;right:14px;top:10px;color:#fff;background:rgba(9,38,48,.82);border-radius:6px}
-#brand{align-self:flex-start;margin-bottom:10px;font:700 16px/1.3 "Plex Thai",sans-serif!important;background:#d63f12;padding:4px 12px;border-radius:8px}
+#share{position:absolute!important;right:14px;top:10px;color:#fff;background:rgba(45,22,54,.82);border-radius:6px}
+#brand{align-self:flex-start;margin-bottom:10px;font:700 16px/1.3 "Plex Thai",sans-serif!important;background:#fff;color:#5b375a;padding:4px 13px 4px 6px;border-radius:19px;display:flex;align-items:center;gap:7px}
 #pick{padding:16px 20px 24px;display:grid;gap:14px}
 #pick h2{font-size:24px;line-height:1.2}
 #mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--card)}
@@ -60,14 +60,14 @@ svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <div id="shell">
 <main id="app">
   <section class="view" id="home">
-    <div id="hero"><p id="brand">รพ.น่าน ไปตางใด</p><claude-share id="share"></claude-share><p>คุณอยู่ที่</p><h1 id="here">จุดคัดกรอง OPD</h1><p id="where">อาคาร A ชั้น 1</p></div>
+    <div id="hero"><p id="brand"><img src="icons/logo.png" alt="ตราโรงพยาบาลน่าน" width="30" height="30">รพ.น่าน ไปตางใด</p><claude-share id="share"></claude-share><p>คุณอยู่ที่</p><h1 id="here">จุดคัดกรอง OPD</h1><p id="where">อาคาร A ชั้น 1</p></div>
     <div id="pick">
       <div id="resume" hidden><p id="resumeText"></p><button class="go" id="resumeGo">ไปต่อ</button></div>
       <h2>ต้องการไปที่ไหน</h2>
       <div id="mode" role="group" aria-label="วิธีเดินทาง"><button id="mWalk" aria-pressed="true"></button><button id="mWheel" aria-pressed="false"></button></div>
       <div id="dest"></div>
       <div class="tools" id="homeTools"><button class="alt" id="openScan">เปลี่ยนป้ายที่สแกน</button><button class="alt" id="openDemo">จำลองลิฟต์เสีย</button></div>
-      <p id="ver">Nan Hos Paitangdai รุ่น 6</p>
+      <p id="ver">Nan Hos Paitangdai รุ่น 7</p>
     </div>
   </section>
 
@@ -76,7 +76,7 @@ svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #plan{background:var(--bg)}
 .bar{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--deep);color:#fff;flex:none}
 .bar button{width:44px;height:44px;display:grid;place-items:center;border-radius:10px}.bar h2{font-size:21px;line-height:1.2;flex:1}
-.map{flex:1 1 0;background:light-dark(#cfe6df,#0f2c36);overflow:hidden;position:relative;min-height:150px}.fl{height:100%;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;padding:6px}.fl>div{position:relative;min-height:0}.fl b{position:absolute;right:8px;top:4px;font-size:15px;background:var(--deep);color:#fff;padding:1px 10px;border-radius:6px;z-index:1}.fl svg{width:100%;height:100%;display:block}
+.map{flex:1 1 0;background:light-dark(#ecdff0,#2b1a33);overflow:hidden;position:relative;min-height:150px}.fl{height:100%;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;padding:6px}.fl>div{position:relative;min-height:0}.fl b{position:absolute;right:8px;top:4px;font-size:15px;background:var(--deep);color:#fff;padding:1px 10px;border-radius:6px;z-index:1}.fl svg{width:100%;height:100%;display:block}
 .flow{animation:flow 1s linear infinite}@keyframes flow{to{stroke-dashoffset:-2.01}}
 #planMap .fl{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--n),minmax(0,1fr))}
 #sheet{flex:none;max-height:58%;overflow-y:auto;padding:14px 20px 18px;display:grid;gap:12px;background:var(--bg)}
@@ -84,21 +84,25 @@ svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #list{list-style:none;margin:0;padding:0;display:grid;gap:8px}#list li{display:flex;gap:10px;align-items:flex-start;line-height:1.35}#list svg{width:24px;height:24px;color:var(--hot)}
 #note{padding:10px 14px;border-radius:10px;background:var(--card);font-size:16px}
 /* กำลังนำทาง */
-#nav{background:#0f3d4c;color:#fff}
+#nav{background:#4a2852;color:#fff}
 #cam,#gl,#photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#gl{touch-action:none}
 #navMap{position:absolute;inset:0;padding-block:120px 190px}
-#top{position:absolute;left:10px;right:10px;top:10px;background:#0f3d4c;border-radius:18px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;box-shadow:0 6px 24px rgba(5,25,32,.35)}
-#turn{width:62px;height:62px;border-radius:14px;background:#fff;color:#d63f12;display:grid;place-items:center;grid-row:span 2}#turn svg{width:42px;height:42px;stroke-width:2.6}
-#say{font-size:23px;line-height:1.25;font-weight:700;align-self:end}#sub{font-size:16px;line-height:1.35;color:#cfe8e4;align-self:start}
-#prog{grid-column:1/-1;display:flex;gap:4px;margin-top:6px}#prog i{height:5px;border-radius:3px;background:#3d6975;flex:1}#prog i.on{background:#ff7a47}
+#top{position:absolute;left:10px;right:10px;top:10px;background:#4a2852;border-radius:18px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;box-shadow:0 6px 24px rgba(35,15,43,.35)}
+#turn{width:62px;height:62px;border-radius:14px;background:#7d3f9f;color:#fff;display:grid;place-items:center;grid-row:span 2}#turn svg{width:42px;height:42px;stroke-width:2.6}
+#say{font-size:23px;line-height:1.25;font-weight:700;align-self:end}#sub{font-size:16px;line-height:1.35;color:#ead8ee;align-self:start}
+#wp{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;background:#fff;color:#2d1736;border-radius:14px;padding:5px 12px 5px 5px;box-shadow:0 6px 20px rgba(35,15,43,.4);white-space:nowrap;pointer-events:none;line-height:1.15;will-change:transform}
+#wp::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}#wp.out::after{left:-12px;bottom:calc(50% - 8px);margin:0;border:8px solid transparent;border-left:0;border-right:12px solid #fff}#wp.out.right::after{left:auto;right:-12px;border:8px solid transparent;border-right:0;border-left:12px solid #fff}
+#wp #wpNo{display:grid;place-items:center;min-width:42px;height:42px;border-radius:21px;background:var(--c,#7d3f9f);color:var(--ct,#fff);font-size:22px}#wp b{font-size:16px;display:block}#wpFar{font-size:20px}#wp.goal{outline:3px solid var(--c)}
+#next.near{color:#2d1736;background:#f2cf1c;animation:near 1s ease-in-out infinite alternate}@keyframes near{to{box-shadow:0 0 0 6px rgba(242,207,28,.4)}}
+#prog{grid-column:1/-1;display:flex;gap:4px;margin-top:6px}#prog i{height:5px;border-radius:3px;background:#7a5a86;flex:1}#prog i.on{background:#f2cf1c}
 #side{position:absolute;right:10px;display:grid;gap:8px;bottom:172px}
-#side button{width:56px;height:56px;border-radius:14px;background:rgba(9,38,48,.86);display:grid;place-items:center;font-size:12.5px;line-height:1.1;padding:5px 2px;color:#fff}#side svg{width:24px;height:24px}
-#shot{position:absolute;left:10px;bottom:172px;width:min(38%,150px);border-radius:12px;overflow:hidden;background:#fff;color:#0d2a34;margin:0;border:3px solid #fff;box-shadow:0 6px 20px rgba(5,25,32,.35)}
+#side button{width:56px;height:56px;border-radius:14px;background:rgba(45,22,54,.86);display:grid;place-items:center;font-size:12.5px;line-height:1.1;padding:5px 2px;color:#fff}#side svg{width:24px;height:24px}
+#shot{position:absolute;left:10px;bottom:172px;width:min(38%,150px);border-radius:12px;overflow:hidden;background:#fff;color:#2d1736;margin:0;border:3px solid #fff;box-shadow:0 6px 20px rgba(35,15,43,.35)}
 #shot img{width:100%;display:block;border-radius:8px 8px 0 0}#shot figcaption{font-size:14px;line-height:1.25;padding:5px 7px 6px;font-weight:600}
-#foot{position:absolute;left:0;right:0;bottom:0;padding:12px 14px 16px;background:linear-gradient(transparent,rgba(9,38,48,.92) 34%);display:grid;gap:10px}
-#foot .row{display:flex;gap:8px}#foot .alt{flex:1;border-color:rgba(255,255,255,.55);color:#fff;background:rgba(9,38,48,.6);font-size:16px}
-#foot .alt[aria-pressed=true]{background:#fff;color:#0d2a34}
-#tip{position:absolute;left:14px;right:14px;top:150px;margin:auto;max-width:360px;background:#fff;color:#0d2a34;padding:12px 14px;border-radius:12px;font-size:16px;line-height:1.4;box-shadow:0 8px 28px rgba(5,25,32,.4)}
+#foot{position:absolute;left:0;right:0;bottom:0;padding:12px 14px 16px;background:linear-gradient(transparent,rgba(45,22,54,.92) 34%);display:grid;gap:10px}
+#foot .row{display:flex;gap:8px}#foot .alt{flex:1;border-color:rgba(255,255,255,.55);color:#fff;background:rgba(45,22,54,.6);font-size:16px}
+#foot .alt[aria-pressed=true]{background:#fff;color:#2d1736}
+#tip{position:absolute;left:14px;right:14px;top:150px;margin:auto;max-width:360px;background:#fff;color:#2d1736;padding:12px 14px;border-radius:12px;font-size:16px;line-height:1.4;box-shadow:0 8px 28px rgba(35,15,43,.4)}
 @media(max-height:600px){#say{font-size:20px}#turn{width:50px;height:50px}#shot{width:104px}#side button{width:48px;height:48px}#hero{min-height:170px}}
 </style>
   <section class="view" id="plan" hidden>
@@ -111,6 +115,7 @@ svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <video id="cam" playsinline muted hidden></video><img id="photo" alt="รูปทางเดินที่ถ่ายไว้" hidden><canvas id="gl" aria-label="ภาพทางเดินพร้อมลูกศรนำทาง"></canvas>
     <div class="map" id="navMap" hidden></div>
     <div id="top" aria-live="polite"><div id="turn"></div><p id="say"></p><p id="sub"></p><div id="prog"></div></div>
+    <div id="wp" hidden><b id="wpNo"></b><div><b id="wpName"></b><b id="wpFar"></b></div></div>
     <figure id="shot"><img id="shotImg" alt=""><figcaption id="shotCap"></figcaption></figure>
     <div id="side"><button id="bMap"></button><button id="bVoice"></button><button id="bCam"></button></div>
     <p id="tip" hidden></p>
@@ -120,16 +125,17 @@ svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <style>
 /* ข้ามชั้น, ถึงแล้ว, แผ่นเลือก */
 .stop{background:var(--bg);overflow-y:auto}
-.stop .pic{flex:none;height:44%;min-height:190px;background:#0f3d4c center/cover;position:relative;display:grid;place-items:center}
+.stop .pic{flex:none;height:44%;min-height:190px;background:#4a2852 center/cover;position:relative;display:grid;place-items:center}
 .stop .in{padding:20px;display:grid;gap:12px;align-content:start}.stop h2{font-size:31px;line-height:1.2}.stop p{font-size:18px}
-#sign{width:170px;background:#fff;border-radius:10px;overflow:hidden;text-align:center;color:#0d2a34;box-shadow:0 14px 40px rgba(0,0,0,.4)}
-#sign b{display:block;background:#d63f12;color:#fff;font-size:21px;line-height:1.25;padding:8px 6px}#sign b+div{padding:10px 26px 2px}#sign svg{width:100%;display:block}#sign span{display:block;padding:2px 6px 9px;font-weight:600;font-size:15px}
+#sign{width:170px;background:#fff;border-radius:10px;overflow:hidden;text-align:center;color:#2d1736;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+#sign b{display:block;background:#7d3f9f;color:#fff;font-size:21px;line-height:1.25;padding:8px 6px}#sign b+div{padding:10px 26px 2px}#sign svg{width:100%;display:block}#sign span{display:block;padding:2px 6px 9px;font-weight:600;font-size:15px}
+#dCal{margin-bottom:20px;opacity:.97}#dCal::backdrop{background:rgba(35,15,43,.12)}
 #nextStops{display:grid;gap:10px}#nextStops button{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 16px;border-radius:14px;background:var(--card);font-size:20px;text-align:left}#nextStops svg{color:var(--hot);width:32px;height:32px}
-dialog{border:0;border-radius:20px;padding:0;width:min(420px,calc(100vw - 24px));max-height:86%;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(5,25,32,.5)}dialog::backdrop{background:rgba(5,25,32,.6)}
+dialog{border:0;border-radius:20px;padding:0;width:min(420px,calc(100vw - 24px));max-height:86%;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(35,15,43,.5)}dialog::backdrop{background:rgba(35,15,43,.6)}
 .dlg{padding:20px;display:grid;gap:14px}.dlg h2{font-size:24px;line-height:1.25}.dlg p{color:var(--soft);font-size:16px}
 .signs{display:grid;gap:6px}.signs button{display:flex;justify-content:space-between;gap:12px;min-height:48px;align-items:center;padding:6px 14px;border-radius:10px;background:var(--card);text-align:left}.signs small{font:400 14.5px Looped,sans-serif;color:var(--soft);white-space:nowrap}
 .sw{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 14px;border-radius:12px;background:var(--card);width:100%;text-align:left}
-.sw::after{content:"";margin-left:auto;flex:none;width:52px;height:30px;border-radius:15px;background:radial-gradient(circle at 15px 15px,#fff 11px,transparent 12px) #7f979d}
+.sw::after{content:"";margin-left:auto;flex:none;width:52px;height:30px;border-radius:15px;background:radial-gradient(circle at 15px 15px,#fff 11px,transparent 12px) #93829a}
 .sw[aria-checked=true]::after{background:radial-gradient(circle at 37px 15px,#fff 11px,transparent 12px) var(--red)}
 </style>
   <section class="view stop" id="lift" hidden><div class="pic" id="liftPic"><div id="sign"><b>หลงทาง?<br>สแกนนำทาง</b><div id="signQr"></div><span id="signName"></span></div></div><div class="in"><h2 id="liftTitle"></h2><p id="liftSub"></p><button class="go" id="liftGo"></button><button class="alt" id="liftSkip">ไม่สแกน แต่ถึงชั้นแล้ว</button></div></section>
@@ -140,15 +146,15 @@ dialog{border:0;border-radius:20px;padding:0;width:min(420px,calc(100vw - 24px))
 /* จอกว้าง: มือถือซ้าย แผงสาธิตขวา */
 #stage{display:none}
 @media(min-width:860px){
-body{background:#0f3d4c;color-scheme:light}
+body{background:#4a2852;color-scheme:light}
 #shell{grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,3vw,48px);padding:clamp(12px,2.2vh,28px) clamp(16px,3vw,48px);max-width:1500px;margin:auto}
-#app{width:min(400px,calc((100vh - 2 * clamp(12px,2.2vh,28px)) * .52));min-width:330px;border-radius:34px;border:9px solid #061c24;box-shadow:0 24px 60px rgba(2,16,22,.5);color:var(--ink)}
+#app{width:min(400px,calc((100vh - 2 * clamp(12px,2.2vh,28px)) * .52));min-width:330px;border-radius:34px;border:9px solid #22102a;box-shadow:0 24px 60px rgba(24,8,30,.5);color:var(--ink)}
 #stage{display:flex;flex-direction:column;gap:14px;color:#fff;height:100%}
 #stSteps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;overflow:auto;max-height:38%;flex:none}
-#stSteps li{display:flex;gap:10px;padding:8px 12px;border-radius:12px;background:#17505f;line-height:1.3;font-size:16px}#stSteps small{display:block;font-size:14px;color:#bfdcd8}#stSteps svg{width:26px;height:26px;color:#ff9a70}#stSteps li.on{background:#fff;color:#0d2a34}#stSteps li.on small{color:#46616a}#stSteps li.on svg{color:#d63f12}#stSteps li.past{opacity:.5}
-#stage h2{font-size:clamp(24px,2.5vw,36px);line-height:1.15}#stage>div:first-child p{color:#bfdcd8}
-#bigMap{border-radius:20px;background:#cfe6df;min-height:0;flex:1 1 0}
-#panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#sheet #start{order:-1;background:var(--red);border-color:var(--red);color:#fff;min-height:60px;font-size:21px}#sheet #startAr{order:0;min-height:48px;background:none;color:var(--ink);border:2px solid var(--line);font-size:17px}#sum{order:-3}#note{order:-2}#panel .sw,#panel .alt{background:#17505f;border:0;color:#fff;min-height:56px;font-size:16px}#homeTools{display:none}
+#stSteps li{display:flex;gap:10px;padding:8px 12px;border-radius:12px;background:#65407a;line-height:1.3;font-size:16px}#stSteps small{display:block;font-size:14px;color:#dfc8e5}#stSteps svg{width:26px;height:26px;color:#f2cf1c}#stSteps li.on{background:#fff;color:#2d1736}#stSteps li.on small{color:#6a5173}#stSteps li.on svg{color:#7d3f9f}#stSteps li.past{opacity:.5}
+#stage h2{font-size:clamp(24px,2.5vw,36px);line-height:1.15}#stage>div:first-child p{color:#dfc8e5}
+#bigMap{border-radius:20px;background:#ecdff0;min-height:0;flex:1 1 0}
+#panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#sheet #start{order:-1;background:var(--red);border-color:var(--red);color:#fff;min-height:60px;font-size:21px}#sheet #startAr{order:0;min-height:48px;background:none;color:var(--ink);border:2px solid var(--line);font-size:17px}#sum{order:-3}#note{order:-2}#panel .sw,#panel .alt{background:#65407a;border:0;color:#fff;min-height:56px;font-size:16px}#homeTools{display:none}
 }
 </style>
 <aside id="stage"><div><h2 id="stTitle">เลือกปลายทางบนมือถือด้านซ้าย</h2><p id="stSub">แผนที่นี้แสดงเส้นทางที่ระบบคำนวณในเครื่องผู้ใช้</p></div><div class="map" id="bigMap"></div><ol id="stSteps" hidden></ol>
@@ -157,12 +163,13 @@ body{background:#0f3d4c;color-scheme:light}
 
 <dialog id="dScan" aria-labelledby="dScanT"><div class="dlg"><h2 id="dScanT">จำลองว่าสแกนป้ายที่ไหน</h2><p>ของจริงแต่ละป้ายมี QR ของตัวเอง เปิดแล้วรู้ตำแหน่งทันที</p><div class="signs" id="signs"></div><button class="alt" data-x>ปิด</button></div></dialog>
 <dialog id="dDemo" aria-labelledby="dDemoT"><div class="dlg"><h2 id="dDemoT">จำลองเหตุการณ์หน้างาน</h2><p>ของจริงเจ้าหน้าที่แก้ค่าในไฟล์แผนที่จุดเดียว ไม่ต้องพิมพ์ป้ายใหม่</p><button class="sw" role="switch" aria-checked="false" data-close="lift">ลิฟต์ A เสีย</button><button class="sw" role="switch" aria-checked="false" data-close="hall">ปิดทางเดินหน้าการเงิน</button><button class="go" data-x>ตกลง</button></div></dialog>
-<dialog id="dCal" aria-labelledby="dCalT"><div class="dlg"><h2 id="dCalT">ตั้งทิศให้ลูกศร</h2><p id="calText"></p><button class="go" id="calGo">ตั้งทิศ</button></div></dialog>
+<dialog id="dCal" aria-labelledby="dCalT"><div class="dlg cal"><h2 id="dCalT">ตั้งทิศให้ลูกศร</h2><p id="calText"></p><button class="go" id="calGo">ตั้งทิศ</button></div></dialog>
 <dialog id="dAr" aria-labelledby="dArT"><div class="dlg"><h2 id="dArT">หน้านี้เปิดกล้องสดไม่ได้</h2><p>แอปที่กำลังเปิดอยู่ไม่อนุญาตกล้อง เลือกได้สองทาง</p><button class="go" id="arPhoto">ถ่ายรูปทางเดิน วางลูกศร AR</button><button class="alt" id="arCopy">คัดลอกลิงก์ไปเปิดใน Chrome</button><p id="arLink" style="overflow-wrap:anywhere;user-select:all" hidden></p><button class="alt" data-x>ใช้ทางเดินจำลอง</button></div></dialog>
 <input type="file" id="file" accept="image/*" capture="environment" hidden>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="js/route.js"></script>
+<script src="js/sense.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/app.js"></script>
 </body>
