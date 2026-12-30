@@ -43,7 +43,7 @@ const Desk = (() => {
     const n = node(dest);
     $('psName').textContent = A().tie(A().nm(n)); $('psPlace').textContent = A().full(n) + (n.room_th ? ` ${L(n.room_th, n.room_en || n.room_th)}` : '').replace(/ น\./g, '\u00a0น.');
     $('psCode').innerHTML = code(link());
-    const why = [A().shutNow(n), n.soon ? L(`ตั้งแต่ ${Moves.show(n.soon.on)} ย้ายที่ เช็กวันนัดก่อน`, `Moves on ${Moves.show(n.soon.on)}. Check the appointment date.`) : '', map().draft ? L('ฉบับร่าง สแกนได้จริงเมื่อแผนที่นี้ขึ้นเว็บแล้ว', 'Draft. The QR works once this map is on the website.') : ''].filter(Boolean);
+    const why = [A().shutNow(n), n.soon ? L(`ตั้งแต่ ${Moves.show(n.soon.on)} ย้ายที่ เช็กวันนัดก่อน`, `Moves on ${Moves.show(n.soon.on)}. Check the appointment date.`) : '', map().draft ? L('ฉบับร่าง คนไข้ยังสแกนใช้จริงไม่ได้', 'Draft. Patients cannot use this QR yet.') : ''].filter(Boolean);
     $('psNote').hidden = !why.length; $('psNote').innerHTML = why.map(t => `<span>${esc(t)}</span>`).join('');
     $('psWalk').innerHTML = A().ic('walk') + L('เดินปกติ', 'Walking'); $('psWheel').innerHTML = A().ic('wheel') + L('รถเข็น', 'Wheelchair'); $('psWalk').setAttribute('aria-pressed', !wheel); $('psWheel').setAttribute('aria-pressed', wheel);
   }
@@ -52,7 +52,7 @@ const Desk = (() => {
   async function stay() { free(); try { const l = await navigator.wakeLock?.request('screen'); if (A().S.view === 'pass') lock = l; else l?.release(); } catch {} }
   function free() { lock?.release?.().catch(() => {}); lock = null; }
 
-  $('openDesk').onclick = open; $('dkExit').onclick = leave; $('psBack').onclick = $('psNext').onclick = () => { free(); $('dkQ').value = ''; list(); A().show('desk'); };
+  $('openDesk').onclick = open; $('dkExit').onclick = leave; $('psBack').onclick = () => { free(); $('dkQ').value = ''; list(); A().show('desk'); };
   $('dkTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; tabs(); list(); $('dkBody').scrollTop = 0; $('dkTabs').querySelector('[aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' }); };
   $('dkList').onclick = e => { const b = e.target.closest('[data-qr]'); if (b) pass(b.dataset.qr); };
   $('dkQ').addEventListener('input', list); $('dkFind').onsubmit = e => { e.preventDefault(); $('dkQ').blur(); }; $('dkClear').onclick = () => { $('dkQ').value = ''; list(); $('dkQ').focus(); };
