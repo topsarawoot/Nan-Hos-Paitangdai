@@ -263,7 +263,7 @@ if (window.claude?.use) claude.use('permissions').then(async p => { perm = p; tr
 window.app = { mapSvg, S, plan, begin, advance, home, toggleClose, Scene, Route };
 boot().catch(() => { $('pick').insertAdjacentHTML('afterbegin', '<p id="note">โหลดแผนที่ไม่สำเร็จ กรุณาลองใหม่ หรือสอบถามเจ้าหน้าที่</p>'); });
 if ('serviceWorker' in navigator && !window.claude) {
-  const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => {});
+  const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}); // เช็กรุ่นใหม่ทุกครั้งที่เปิด ไม่รอเบราว์เซอร์
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && S.view === 'home') location.reload(); }); // มีรุ่นใหม่ โหลดให้เองเมื่ออยู่หน้าแรก
 }
 }

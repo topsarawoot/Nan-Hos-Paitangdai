@@ -122,7 +122,7 @@ body.walking #fx{display:none}
 @media(max-width:374px){.seg button{font-size:16px;gap:4px}.seg svg.i{width:24px;height:24px}#dest b{font-size:19px}}
 </style>
 <style>
-/* ---------- หน้าเปิดแอป: แสดงครั้งเดียวต่อการเปิด ไม่ขวางคนที่กำลังเดินอยู่ ---------- */
+/* ---------- หน้าเปิดแอป: แสดงทุกครั้งที่เปิดแอป แต่ไม่ขวางคนที่สแกนป้ายระหว่างเดิน ---------- */
 /* ลำดับ: ลายน้ำไหลเลื่อนขึ้น > ตราปรากฏ > ชื่อไทย > ชื่ออังกฤษ > เส้นเหลืองวิ่งไปตามถนน */
 #splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;background:#fff;color:#573f61;cursor:pointer;transition:opacity .32s ease-out,visibility .32s}
 #splash.off{opacity:0;visibility:hidden;pointer-events:none}:root[data-nosplash] #splash{display:none}
@@ -158,12 +158,14 @@ body.walking #fx{display:none}
 <i class="r" style="--n:15;left:44.42%;top:17.73%;width:5.94%;height:1.99%;background-size:1682.93% 5013.89%;background-position:47.23% 18.09%;clip-path:polygon(0.49% 46.4%,0.49% 1.07%,31.77% 1.07%,94.31% 39.93%,100% 52.88%,100% 98.21%,68.73% 98.21%,28.92% 72.31%,11.87% 59.36%)"></i>
 <p>กำลังเปิดแผนที่</p></div></div>
 <script>
-{ // ข้ามหน้าเปิดเมื่อเปิดซ้ำในแท็บเดิม สแกนป้ายระหว่างเดิน กลับมาหลังอนุญาตกล้อง หรือเปิดลิงก์ที่มีปลายทาง
+{ // แสดงทุกครั้งที่เปิดแอป ข้ามเฉพาะ: สแกนป้ายซ้ำหรือระหว่างเดิน, กลับมาหลังอนุญาตกล้อง, ลิงก์ที่มีปลายทาง, กลับจากห้องทดลอง, เพิ่งแสดงไปไม่ถึง 15 วินาที
   const el = document.getElementById('splash'), t0 = performance.now(), read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-  let seen = false, played = 0; try { seen = !!sessionStorage.getItem('splash'); sessionStorage.setItem('splash', 1); } catch {}
+  let last = 0, played = 0; try { last = +sessionStorage.getItem('splash') || 0; } catch {}
+  const sign = location.hash.length > 1 || /[?&]start=/.test(location.search), trip = read('trip')?.exp > Date.now(), fromLab = document.referrer.startsWith(location.origin) && document.referrer.includes('/lab/');
   const off = () => { el.classList.add('off'); setTimeout(() => el.remove(), 400); }, play = () => { if (!played) { played = performance.now(); el.classList.add('play'); } };
-  if (seen || read('trip')?.exp > Date.now() || Date.now() - (read('back')?.at || 0) < 90000 || location.hash.includes('/') || /[?&]dest=/.test(location.search)) { document.documentElement.dataset.nosplash = ''; el.remove(); }
+  if (sign && (last || trip) || fromLab || Date.now() - last < 15000 || Date.now() - (read('back')?.at || 0) < 90000 || location.hash.includes('/') || /[?&]dest=/.test(location.search)) { document.documentElement.dataset.nosplash = ''; el.remove(); }
   else {
+    try { sessionStorage.setItem('splash', Date.now()); } catch {}
     el.addEventListener('click', off);
     Promise.all([...el.querySelectorAll('img')].map(i => i.decode().catch(() => {}))).then(play); setTimeout(play, 900); // รอภาพครบก่อนเริ่ม แต่ไม่เกิน 0.9 วินาที
     const wait = setInterval(() => { const now = performance.now(); if (now - t0 > 6000 || played && now - played > 1950 && document.querySelector('#dest button, #pick > #note')) { clearInterval(wait); off(); } }, 60);
@@ -183,7 +185,7 @@ body.walking #fx{display:none}
       <details id="homeTools"><summary>สำหรับผู้สาธิต</summary><div>
         <button class="alt" id="openScan">เปลี่ยนป้ายที่สแกน</button><button class="alt" id="openDemo">จำลองลิฟต์เสีย</button><button class="alt" id="showSplash">ดูหน้าเปิดแอป</button>
         <div class="seg" id="look" role="group" aria-label="เนื้อแก้วของหน้าจอ"><i class="drop"></i><button data-look="read" aria-pressed="true">แก้วอ่านชัด</button><button data-look="clear" aria-pressed="false">แก้วใส</button></div>
-        <p id="ver">Nan-Hos WhichWay รุ่น 9.3 <a id="lab" href="lab/">ห้องทดลอง</a></p></div></details>
+        <p id="ver">Nan-Hos WhichWay รุ่น 9.4 <a id="lab" href="lab/">ห้องทดลอง</a></p></div></details>
     </div>
     <div class="glass" id="dock"><div class="seg" id="mode" role="group" aria-label="วิธีเดินทาง"><i class="drop"></i><button id="mWalk" aria-pressed="true"></button><button id="mWheel" aria-pressed="false"></button></div></div>
   </section>
