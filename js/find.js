@@ -17,7 +17,7 @@ function show(text, said) {
   const r = match(t); if (r.wheel && said && !app.S.wheel) { app.S.wheel = true; for (const [id, v] of [['mWalk', false], ['mWheel', true]]) $(id).setAttribute('aria-pressed', v); }
   if (r.kind === 'urgent') $('found').innerHTML = `<div id="urgent" role="alert"><b>${L('บอกเจ้าหน้าที่ใกล้ที่สุดทันที', 'Tell the nearest staff member now')}</b><p>${L('เรียกคนข้าง ๆ ให้ช่วยได้เลย<br>ถ้าอยู่คนเดียว โทร', 'Ask anyone beside you for help.<br>If you are alone, call')} <a href="tel:1669">1669</a></p></div>`;
   else {
-    const here = r.ids.includes(app.S.start), ids = r.ids.filter(id => id !== app.S.start);
+    const here = app.S.known && r.ids.includes(app.S.start), ids = r.ids.filter(id => !here || id !== app.S.start);
     $('found').innerHTML = (r.wheel && app.S.wheel && ids.length ? `<p class="say">${L('เลือกทางที่ไม่มีบันไดให้แล้ว', 'Showing routes with no stairs')}</p>` : '') + (here ? `<p class="say">${L('คุณอยู่ที่', 'You are already at ')}${esc(Lang.name(app.node(app.S.start)))}${L('แล้ว', '')}</p>` : '') + (ids.length ? ids.map(app.room).join('') : here ? '' : `<p class="say">${L('ไม่พบห้องนี้ ลองคำอื่น หรือโทรถาม', 'No room found. Try another word, or call us.')}</p>${call}`);
   }
   return r;

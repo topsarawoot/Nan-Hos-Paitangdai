@@ -58,7 +58,7 @@ const Route = (() => {
     const out = [];
     for (const p of path) {
       const last = out[out.length - 1];
-      if (p.e.kind !== 'walk') { out.push({ kind: p.e.kind, from: p.from, to: p.to, dist: 0, sec: p.e.seconds }); continue; }
+      if (p.e.kind !== 'walk') { if (last?.kind === p.e.kind && last.to === p.from) { last.to = p.to; last.sec += Math.round(p.e.seconds / 3); continue; } /* ขึ้นหลายชั้นรวดเดียว นับเป็นขั้นเดียว */ out.push({ kind: p.e.kind, from: p.from, to: p.to, dist: 0, sec: p.e.seconds }); continue; }
       if (last && last.kind === 'walk' && Math.abs(diff(p.h, last.h)) < 15) {
         if (g.nodes[last.to].type === 'poi') last.pass.push(g.nodes[last.to]);
         last.to = p.to; last.dist += p.e.distance_m; last.edges.push(p.e);

@@ -76,13 +76,16 @@ const Scene = (() => {
     me.rotation.x = -Math.PI / 2; me.position.set((x1 + x2) / 2 + off, y, (z1 + z2) / 2 + off); return me;
   }
 
-  function buildFloor(f) {
-    const G = new THREE.Group(), cells = new Set(), key = (x, z) => x + ',' + z, lamps = new Set();
+  // หนึ่งชุดต่อหนึ่งอาคารหนึ่งชั้น สร้างตอนที่ต้องเห็นเท่านั้น หลายอาคารจึงไม่ทำให้เปิดแอปช้า
+  function buildFloor(b, f) {
+    const mine = n => n.building === b && n.floor === f, link = !!map.buildings?.find(x => x.id === b)?.walkway;
+    const G = new THREE.Group(), cells = new Set(), next = new Set(), key = (x, z) => x + ',' + z, lamps = new Set();
     for (const e of map.edges) {
-      const a = g.nodes[e.from], b = g.nodes[e.to];
-      if (e.kind !== 'walk' || a.floor !== f) continue;
-      const [x0, x1] = [Math.min(a.x, b.x), Math.max(a.x, b.x)], [z0, z1] = [Math.min(a.y, b.y), Math.max(a.y, b.y)];
-      for (let x = Math.round(x0) - 1; x <= x1 + 1; x++) for (let z = Math.round(z0) - 1; z <= z1 + 1; z++) cells.add(key(x, z));
+      const p = g.nodes[e.from], o = g.nodes[e.to];
+      if (e.kind !== 'walk' || p.floor !== f || o.floor !== f) continue; const own = link ? mine(p) || mine(o) : mine(p) && mine(o); if (!own && !link) continue;
+      const [x0, x1] = [Math.min(p.x, o.x), Math.max(p.x, o.x)], [z0, z1] = [Math.min(p.y, o.y), Math.max(p.y, o.y)];
+      for (let x = Math.round(x0) - 1; x <= x1 + 1; x++) for (let z = Math.round(z0) - 1; z <= z1 + 1; z++) (own ? cells : next).add(key(x, z));
+      if (!own) continue;
       const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 4));
       for (let i = 0; i <= n; i++) lamps.add(key(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n) + ',' + (x1 - x0 > z1 - z0 ? 1 : 0));
     }
@@ -92,9 +95,9 @@ const Scene = (() => {
     inst(sq, mat(T.floor), list.map(([x, z]) => [x, 0, z, -Math.PI / 2, 0]));
     inst(sq, mat(T.ceil), list.map(([x, z]) => [x, TALL, z, Math.PI / 2, 0]));
     const wall = [], rail = [], open = new Set(); // ช่องประตูไม่มีราวจับพาดผ่าน
-    for (const n of map.nodes) if (n.floor === f && n.door_heading != null) { const [dx, dz] = dir(n.door_heading).map(Math.round); for (const k of [-1, 0, 1]) open.add(key(n.x + dx - dz * k, n.y + dz + dx * k) + ',' + n.door_heading); }
+    for (const n of map.nodes) if (mine(n) && n.door_heading != null) { const [dx, dz] = dir(n.door_heading).map(Math.round); for (const k of [-1, 0, 1]) open.add(key(n.x + dx - dz * k, n.y + dz + dx * k) + ',' + n.door_heading); }
     for (const [x, z] of list) for (const h of [0, 90, 180, 270]) {
-      const [dx, dz] = dir(h).map(Math.round); if (cells.has(key(x + dx, z + dz))) continue;
+      const [dx, dz] = dir(h).map(Math.round); if (cells.has(key(x + dx, z + dz)) || next.has(key(x + dx, z + dz)) || next.has(key(x, z))) continue;
       const tint = h % 180 ? '#efe9f2' : '#ffffff';
       wall.push([x + dx * .5, TALL / 2, z + dz * .5, 0, -h * RAD, tint]);
       if (!open.has(key(x, z) + ',' + h)) rail.push([x + dx * .44, .94, z + dz * .44, 0, -h * RAD, h % 180 ? '#b57fb6' : '#c48cbd']);
@@ -105,7 +108,7 @@ const Scene = (() => {
     inst(new THREE.PlaneGeometry(1.7, 3), mat(T.glow, { transparent: true, depthWrite: false }), L.map(([x, z, r]) => [x, .012, z, -Math.PI / 2, r ? Math.PI / 2 : 0]));
 
     for (const n of map.nodes) {
-      if (n.floor !== f) continue;
+      if (!mine(n)) continue;
       if (n.door_heading != null) {
         const lift = n.type === 'lift', st = n.type === 'stairs';
         G.add(onWall(new THREE.PlaneGeometry(st ? 2.6 : 2.1, st ? 2.4 : 2.15), mat(doorTex(lift ? 'lift' : st ? 'stairs' : n.type)), n, n.door_heading, st ? 1.2 : 1.075, .03));
@@ -122,6 +125,8 @@ const Scene = (() => {
       }
       if (n.qr) { const same = n.sign_heading === n.door_heading; G.add(onWall(new THREE.BoxGeometry(.62, .87, .03), mat(qrTex(n)), n, n.sign_heading, 1.42, .03, same ? -1.7 : 0)); }
     }
+    // ปลายทางเชื่อมที่ไปต่อเข้าอีกอาคาร: ถ้าอาคารนั้นไม่ได้แสดงอยู่ ให้เห็นเป็นประตูปิด ไม่เป็นช่องมืด
+    G.userData.caps = []; if (link) for (const e of map.edges) { const p = g.nodes[e.from], o = g.nodes[e.to]; if (e.kind !== 'walk' || mine(p) === mine(o)) continue; const [w, d] = mine(p) ? [p, o] : [o, p], h = Math.round(Math.atan2(d.x - w.x, -(d.y - w.y)) / RAD), cap = new THREE.Group(); cap.add(...[-90, 90].map(k => onWall(new THREE.PlaneGeometry(3.1, TALL), mat(T.wall), d, h + k, TALL / 2, 0)), onWall(new THREE.PlaneGeometry(3, TALL), mat(T.wall), d, h, TALL / 2, .06), onWall(new THREE.PlaneGeometry(2.1, 2.15), mat(doorTex('entry')), d, h, 1.075, .1), onWall(new THREE.BoxGeometry(2.5, .4, .06), mat(signTex(map.buildings.find(x => x.id === d.building).short_th)), d, h, 2.46, .12)); cap.userData.z = d.building + ':' + d.floor; G.add(cap); G.userData.caps.push(cap); }
     G.visible = false; world.add(G); return G;
   }
 
@@ -138,7 +143,6 @@ const Scene = (() => {
     cam = new THREE.PerspectiveCamera(64, 1, .05, 90); cam.rotation.order = 'YXZ';
     world = new THREE.Group(); scene.add(world);
     textures();
-    for (const f of new Set(map.nodes.map(n => n.floor))) floors[f] = buildFloor(f);
     scene.add(new THREE.AmbientLight('#ffffff', .62)); const sun = new THREE.DirectionalLight('#ffffff', .6); sun.position.set(-2, 5, 3); scene.add(sun);
     arrow = new THREE.Group(); trail = new THREE.Group(); scene.add(trail);
     const geo = new THREE.ExtrudeGeometry(arrowShape(), { depth: .1, bevelEnabled: true, bevelSize: .02, bevelThickness: .02, bevelSegments: 2 });
@@ -194,7 +198,7 @@ const Scene = (() => {
       o.position.set(q.x1 + q.ux * s + q.off, .03, q.z1 + q.uz * s + q.off); o.rotation.y = -q.h * RAD; o.material.opacity = Math.min(1, (i + ph) * 1.4) * (1 - Math.max(0, i + ph - 5) / 2);
     });
     if (pin.at) { const far = Math.hypot(pin.at.x - pose.x, pin.at.y - pose.z), sc = Math.max(.55, Math.min(2.6, far * .11)); gem.position.set(pin.at.x, 1.5 + bob * 2, pin.at.y); gem.scale.set(sc, sc * 1.5, sc); gem.rotation.y = still.matches ? .6 : t * 1.4; disc.position.set(pin.at.x, .02, pin.at.y); disc.rotation.z = -(target ?? 0) * RAD; pin.scale.setScalar(Math.max(1, sc)); pin.position.set(pin.at.x, 1.95 + bob * 2, pin.at.y); pin.rotation.y = -(pose.h + look.h) * RAD; ring.position.set(pin.at.x, .025, pin.at.y); const k = still.matches ? 1 : 1 + (t % 1.4) / 1.4; ring.scale.setScalar(k); ring.material.opacity = still.matches ? .8 : 2 - k; }
-    for (const f in floors) floors[f].visible = !real && +f === floorNow;
+    for (const k in floors) { floors[k].visible = !real && (k === spotZ || near.has(k)); for (const c of floors[k].userData.caps) c.visible = c.userData.z !== spotZ && !near.has(c.userData.z); }
     ren.render(scene, cam);
     if (api.onWay) { // บอกหน้าจอว่าหมุดอยู่ตรงไหน ถ้าหลุดจอให้บอกว่าต้องหันทางไหน
       if (!show || !pin.at) return api.onWay(null);
@@ -204,13 +208,16 @@ const Scene = (() => {
   }
   const spot = new THREE.Vector3();
 
+  // โซนที่ต้องเห็น: จุดที่ยืน และทุกโซนที่ช่วงเดินนี้ผ่าน
+  let spotZ = '', near = new Set(); const zk = n => n.building + ':' + n.floor, need = k => { floors[k] ||= buildFloor(...k.split(':').map((v, i) => i ? +v : v)); return k; };
   const api = {
     init, get pose() { return { ...pose, h: Route.mod(pose.h + look.h), floor: floorNow }; },
-    stand(n, h) { floorNow = n.floor; pose = { x: n.x, z: n.y, h, p: 0 }; look = { h: 0, p: 0 }; tween = null; },
+    stand(n, h) { floorNow = n.floor; spotZ = need(zk(n)); near = new Set(); pose = { x: n.x, z: n.y, h, p: 0 }; look = { h: 0, p: 0 }; tween = null; },
     aim(h, at, left, goal) { target = h; pin.at = at || null; pin.goal = !!goal; legLeft = left ?? 99; },
     // เส้นนำทาง AR บนพื้นจากช่วงปัจจุบันไปจนสุดชั้น: [{a, b, h, line}]
     path(list) {
       for (const o of [...trail.children]) { o.geometry.dispose(); o.material.dispose(); trail.remove(o); }
+      near = new Set(list.flatMap(({ a, b }) => [zk(a), zk(b)])); if (new Set(list.flatMap(({ a, b }) => [a.building, b.building])).size > 1) { const w = map.buildings?.find(x => x.walkway); if (w) near.add(w.id + ':1'); } near.forEach(need);
       legs = list.map(({ a, b, h, color }) => { const len = Math.hypot(b.x - a.x, b.y - a.y), off = 0; trail.add(strip(a.x, a.y, b.x, b.y, off, .34, color, .017, .85)); return { x1: a.x, z1: a.y, ux: (b.x - a.x) / len, uz: (b.y - a.y) / len, len, h, off }; });
     },
     mark(n, color) { chev.forEach(c => c.material.color.set(color === '#e6c71e' ? '#4a2852' : '#f2cf1c')); disc.material.map?.dispose(); disc.material.map = markTex(n.mark || '', color); disc.material.needsUpdate = true; gem.material.color.set(color); gem.material.emissive.set(color); ring.material.color.set(color); },
@@ -230,7 +237,7 @@ const Scene = (() => {
     snap(n, h, back = 0, w = 480, ht = 340, side = 0) {
       const [dx, dz] = dir(h), c2 = new THREE.PerspectiveCamera(58, w / ht, .05, 90), rt = new THREE.WebGLRenderTarget(w, ht, { samples: 4 }), hide = [arrow, pin, ring, gem, disc, trail, ...chev], was = hide.map(o => o.visible);
       c2.position.set(n.x - dx * back - dz * side, EYE, n.y - dz * back + dx * side); c2.rotation.order = 'YXZ'; c2.rotation.y = -h * RAD; c2.updateMatrixWorld();
-      hide.forEach(o => { o.visible = false; }); for (const f in floors) floors[f].visible = +f === n.floor;
+      hide.forEach(o => { o.visible = false; }); need(zk(n)); for (const k in floors) floors[k].visible = k === zk(n);
       ren.setRenderTarget(rt); const old = new THREE.Color(); ren.getClearColor(old); ren.setClearColor('#ece4ef', 1); ren.clear(); ren.render(scene, c2);
       const px = new Uint8Array(w * ht * 4); ren.readRenderTargetPixels(rt, 0, 0, w, ht, px); ren.setRenderTarget(null); ren.setClearColor(old, 0); rt.dispose(); hide.forEach((o, i) => { o.visible = was[i]; });
       const cv = document.createElement('canvas'); cv.width = w; cv.height = ht; const x = cv.getContext('2d'), im = x.createImageData(w, ht);

@@ -1,0 +1,166 @@
+// ระบบที่ 2: แผนที่ทั้งโรงพยาบาล ภายนอกเป็น 3 มิติ แตะตึกแล้วเป็นผัง 2 มิติทีละชั้น เลือกต้นทางและปลายทางเองได้ ไม่ต้องสแกน
+// ตัวตึกสร้างจาก buildings ใน map.json เพิ่มหรือย้ายตึกได้โดยไม่ต้องแก้โค้ด
+const Campus = (() => {
+  const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), H = 4.4, still = matchMedia('(prefers-reduced-motion: reduce)');
+  const C = { from: null, to: null, pick: 'from', b: null, f: 1 }, A = () => window.app, n = id => A().node(id);
+  let ren = null, scene, cam, root, path, dots = [], tags = [], night = null, dead = false, loop = 0, orbit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, d: 200 }, goal = null, pts = [];
+
+  /* ---------- สร้างฉากภายนอก ---------- */
+  const paint = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; };
+  const isDark = () => getComputedStyle($('campus')).getPropertyValue('--night').trim() === '1';
+  function facade() { // หนึ่งช่วงหน้าต่างกว้าง 6 เมตร สูงหนึ่งชั้น
+    return paint(128, 96, (x, w, h) => {
+      x.fillStyle = '#fbf8fd'; x.fillRect(0, 0, w, h); x.fillStyle = '#e6d8ee'; x.fillRect(0, h - 12, w, 12);
+      for (const a of [14, 70]) { const gr = x.createLinearGradient(0, 18, 0, 70); gr.addColorStop(0, '#8f6fb0'); gr.addColorStop(1, '#c9b2dc'); x.fillStyle = gr; x.fillRect(a, 18, 44, 52); x.fillStyle = '#fbf8fd'; x.fillRect(a + 21, 18, 3, 52); }
+    });
+  }
+  const weave = () => paint(180, 60, (x, w, h) => { // ลายน้ำไหลรอบขอบดาดฟ้า
+    x.fillStyle = '#7d3f9f'; x.fillRect(0, 0, w, h); const st = i => (i < 5 ? i : 10 - i) * 7; for (let i = 0; i < 10; i++) { x.fillStyle = '#f2cf1c'; x.fillRect(i * 18, 40 - st(i), 18, 7); x.fillStyle = '#c79ad9'; x.fillRect(i * 18, 49 - st(i), 18, 5); }
+  });
+  const roofTex = letter => paint(256, 256, (x, w, h) => { x.fillStyle = '#e9dcf0'; x.fillRect(0, 0, w, h); x.fillStyle = '#4a2852'; x.font = '700 190px "Plex Thai",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(letter, w / 2, h / 2 + 12); });
+  const lam = o => new THREE.MeshLambertMaterial(o);
+  function box(w, h, d, x, y, z, m) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; root.add(o); return o; }
+  const wrap = (t, u, v) => { const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(u, v); c.needsUpdate = true; return c; };
+
+  // โหมดมืดเปลี่ยนเฉพาะฟ้า พื้น และต้นไม้ ตัวตึกกับทางเชื่อมสว่างเท่าเดิม ให้เห็นชัด
+  function build() {
+    night = isDark(); if (root) { scene.remove(root); root.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { m.map?.dispose(); m.dispose(); }); }); }
+    root = new THREE.Group(); scene.add(root); const sky = night ? '#1c1022' : '#efe3f4'; scene.background = null; scene.fog = new THREE.Fog(sky, 420, 900);
+    const wall = facade(), belt = weave(), M = A().map, side = (u, v) => lam({ map: wrap(wall, u, v) });
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(210, 64), lam({ color: night ? '#2a1935' : '#e4d6eb' })); ground.rotation.x = -Math.PI / 2; ground.position.set(60, -.06, 46); ground.receiveShadow = true; root.add(ground);
+    const flat = (x, z, w, d, c, y = 0) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lam({ color: c })); o.rotation.x = -Math.PI / 2; o.position.set(x + w / 2, y, z + d / 2); o.receiveShadow = true; root.add(o); };
+    const lawn = night ? '#3f6347' : '#cfe3c0'; flat(-12, -6, 150, 108, night ? '#4a3459' : '#f3ebf7', -.03); flat(48.500, 30, 20, 13, lawn); flat(-3, 35.500, 24, 8, lawn); flat(56, 56, 12, 34, lawn); flat(-8, 56, 13, 34, lawn);
+    pts = [];
+    for (const b of M.buildings) {
+      if (b.walkway) { // หลังคาทางเชื่อม
+        for (const e of M.edges) { const p = n(e.from), q = n(e.to); if (e.kind !== 'walk' || p.building !== b.id && q.building !== b.id) continue; const w = Math.abs(p.x - q.x), d = Math.abs(p.y - q.y), cx = (p.x + q.x) / 2, cz = (p.y + q.y) / 2; flat(cx - w / 2 - 2, cz - d / 2 - 2, w + 4, d + 4, '#d9c7e2', .02); box(w + 3.4, .35, d + 3.4, cx, 3.3, cz, lam({ color: '#9a63b8' })); const k = Math.max(1, Math.round((w + d) / 8)); for (let i = 0; i <= k; i++) for (const s of [-1.500, 1.500]) box(.25, 3.2, .25, p.x + (q.x - p.x) * i / k + (d > w ? s : 0), 1.6, p.y + (q.y - p.y) * i / k + (d > w ? 0 : s), lam({ color: '#cbb4d6' })); }
+        continue;
+      }
+      const [x, z, w, d] = b.plates['*'][0], h = b.floors * H, u = Math.max(1, Math.round(w / 6)), v = Math.max(1, Math.round(d / 6)), roof = lam({ color: '#e9dcf0' });
+      const body = box(w, h, d, x + w / 2, h / 2, z + d / 2, [side(v, b.floors), side(v, b.floors), roof, roof, side(u, b.floors), side(u, b.floors)]); body.userData.b = b.id;
+      const rim = box(w + .8, 1.3, d + .8, x + w / 2, h + .3, z + d / 2, [lam({ map: wrap(belt, d / 14, 1) }), lam({ map: wrap(belt, d / 14, 1) }), roof, roof, lam({ map: wrap(belt, w / 14, 1) }), lam({ map: wrap(belt, w / 14, 1) })]); rim.userData.b = b.id;
+      const s = Math.min(w, d) * .62, top = new THREE.Mesh(new THREE.PlaneGeometry(s, s), lam({ map: roofTex(b.id) })); top.rotation.set(-Math.PI / 2, 0, innerWidth >= 860 ? -.42 : -Math.PI / 2); top.position.set(x + w / 2, h + .98, z + d / 2); top.userData.b = b.id; root.add(top);
+      box(5, 2.2, 4, x + 6, h + 2, z + 5.500, lam({ color: '#d3bfde' })); box(4, 1.6, 5, x + w - 6, h + 1.7, z + 6, lam({ color: '#d3bfde' }));
+      for (const q of b.plates[1].slice(1)) { box(q[2], H, q[3], q[0] + q[2] / 2, H / 2, q[1] + q[3] / 2, [side(2, 1), side(2, 1), roof, roof, side(3, 1), side(3, 1)]).userData.b = b.id; }
+      const en = M.nodes.find(k => k.building === b.id && k.type === 'entry'); if (en) box(9, .5, 6, en.x, 3.7, en.y, lam({ color: '#f2cf1c' })).userData.b = b.id;
+      pts.push(...[0, 1].flatMap(i => [0, 1].flatMap(j => [0, h + 6].map(y => new THREE.Vector3(x + w * i, y, z + d * j)))));
+    }
+    // ต้นไม้และรถ
+    const spots = [[52, 34], [57, 38], [64, 33], [53, 40], [0, 39], [6, 38], [12, 40], [17, 38], [59, 60], [64, 66], [58, 73], [64, 80], [59, 87], [-4, 60], [1, 68], [-4, 77], [1, 86], [66, 4], [67, 14], [66, 23], [118, 12], [119, 24], [118, 66], [119, 78], [-8, 12], [-8, 24]];
+    const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(.35, .5, 2.4, 6), lam({ color: '#8a6a56' }), spots.length), lf = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.5, 1), lam({ color: night ? '#6a9a68' : '#8fbf78', flatShading: true }), spots.length), m4 = new THREE.Matrix4();
+    spots.forEach(([x, z], i) => { const k = .8 + (i * 37 % 10) / 22; tr.setMatrixAt(i, m4.makeTranslation(x, 1.2, z)); lf.setMatrixAt(i, m4.makeScale(k, k * 1.15, k).setPosition(x, 3.7 * k + .6, z)); }); tr.castShadow = lf.castShadow = true; root.add(tr, lf);
+    flat(114, 42, 20, 5, night ? '#3b2949' : '#cdbdd6', .01); flat(114, 53, 20, 5, night ? '#3b2949' : '#cdbdd6', .01); ['#f7f2fa', '#7d3f9f', '#c9b2dc', '#4a2852', '#f2cf1c', '#e8dcef'].forEach((c, i) => { const x = 117 + (i % 3) * 6, z = i < 3 ? 44.500 : 55.500; box(2, 1, 4.2, x, .8, z, lam({ color: c })); box(1.8, .8, 2.2, x, 1.6, z, lam({ color: '#8f7aa3' })); }); pts.push(new THREE.Vector3(132, 0, 40), new THREE.Vector3(132, 0, 60));
+    const sun = new THREE.DirectionalLight('#fff6e6', .58); sun.position.set(-40, 120, 70); sun.target.position.set(60, 0, 46); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 90, bottom: -90, near: 20, far: 320 }); sun.shadow.bias = -.0008; root.add(sun, sun.target, new THREE.HemisphereLight('#ffffff', '#d8c6e2', .62));
+    path = new THREE.Group(); root.add(path); ren.shadowMap.needsUpdate = true;
+  }
+  function init() {
+    if (ren || dead) return; try { ren = new THREE.WebGLRenderer({ canvas: $('c3'), antialias: true, alpha: true }); } catch { dead = true; return; }
+    ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.shadowMap.autoUpdate = false; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(32, 1, 1, 1600); gestures();
+  }
+
+  /* ---------- กล้อง ---------- */
+  const place = o => { const c = Math.cos(o.pitch); cam.position.set(o.x + Math.sin(o.yaw) * c * o.d, o.y + Math.sin(o.pitch) * o.d, o.z + Math.cos(o.yaw) * c * o.d); cam.lookAt(o.x, o.y, o.z); cam.updateMatrixWorld(); };
+  // ถอยกล้องให้เห็นจุดที่กำหนดครบ ในพื้นที่ว่างระหว่างแผ่นบนกับแผ่นล่าง
+  function frameOn(list, yaw, pitch, side = 0) {
+    const c = $('c3'), w = c.clientWidth, h = c.clientHeight, wide = innerWidth >= 860, top = wide ? 40 : $('cTop').offsetHeight + 30, bot = wide ? 40 : $('cSheet').offsetHeight + 34, free = Math.max(160, h - top - bot), left = wide ? $('cTop').offsetWidth + 60 : 14, room = w - left - (wide ? 40 : 14) - side;
+    cam.aspect = w / h; cam.setViewOffset(w, h, wide ? -(left - 40) / 2 : 0, -(top - bot) / 2, w, h); const mid = new THREE.Box3().setFromPoints(list).getCenter(new THREE.Vector3()), o = { x: mid.x, y: mid.y * .6, z: mid.z, yaw, pitch, d: 60 }, v = new THREE.Vector3();
+    for (; o.d < 900; o.d *= 1.05) { place(o); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const p of list) { v.copy(p).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } if ((x1 - x0) * w / 2 < room && (y1 - y0) * h / 2 < free) { const dx = (x0 + x1) / 2 * w / 2 - (wide ? (left - 40) / 2 : 0), dy = (y0 + y1) / 2 * h / 2 - (bot - top) / 2; const r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), u = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), k = 2 * o.d * Math.tan(cam.fov * Math.PI / 360) / h; o.x += r.x * dx * k + u.x * dy * k; o.y += u.y * dy * k; o.z += r.z * dx * k + u.z * dy * k; break; } }
+    return o;
+  }
+  const baseYaw = () => innerWidth >= 860 ? -.42 : -1.32;
+  function fly(o, now) { const d = Math.atan2(Math.sin(o.yaw - orbit.yaw), Math.cos(o.yaw - orbit.yaw)); o.yaw = orbit.yaw + d; if (now || still.matches) { orbit = { ...o }; goal = null; } else goal = { a: { ...orbit }, b: o, k: 0 }; }
+  function gestures() {
+    const el = $('c3'), P = new Map(); let moved = 0, gap = 0, mid = null;
+    el.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); if (P.size === 1) moved = 0; gap = 0; mid = null; });
+    el.addEventListener('pointermove', e => {
+      const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); P.set(e.pointerId, [e.clientX, e.clientY]); if (moved > 8) goal = null;
+      if (P.size === 1) { orbit.yaw -= dx * .006; orbit.pitch = Math.max(.28, Math.min(1.45, orbit.pitch + dy * .005)); }
+      else { const [a, b] = [...P.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (gap) { orbit.d = Math.max(50, Math.min(700, orbit.d * gap / g)); const k = orbit.d * .0011, mx = (m[0] - mid[0]) * k, my = (m[1] - mid[1]) * k; orbit.x = Math.max(-20, Math.min(140, orbit.x - Math.cos(orbit.yaw) * mx - Math.sin(orbit.yaw) * my)); orbit.z = Math.max(-20, Math.min(110, orbit.z + Math.sin(orbit.yaw) * mx - Math.cos(orbit.yaw) * my)); } gap = g; mid = m; }
+    });
+    const up = e => { const tap = P.size === 1 && moved < 9 && e.type === 'pointerup'; P.delete(e.pointerId); gap = 0; if (tap) pick(e); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('wheel', e => { e.preventDefault(); goal = null; orbit.d = Math.max(50, Math.min(700, orbit.d * Math.exp(e.deltaY * .001))); }, { passive: false });
+  }
+  const ray = typeof THREE === 'undefined' ? null : new THREE.Raycaster();
+  function pick(e) { const r = $('c3').getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam); const hit = ray.intersectObjects(root.children, false).find(h => h.object.userData.b); if (hit) enter(hit.object.userData.b); }
+
+  /* ---------- วาดทุกเฟรมเฉพาะตอนเห็น ---------- */
+  let last = '';
+  function frame(t) {
+    loop = 0; const c = $('c3'); if ($('campus').hidden || c.hidden) return; const w = c.clientWidth, h = c.clientHeight, pr = ren.getPixelRatio();
+    if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { ren.setSize(w, h, false); view(true); }
+    if (goal) { goal.k = Math.min(1, goal.k + .032); const k = 1 - Math.pow(1 - goal.k, 3); for (const q in orbit) orbit[q] = goal.a[q] + (goal.b[q] - goal.a[q]) * k; if (goal.k === 1) goal = null; }
+    place(orbit); if (dots.length) { const L = path.userData.len, S = path.userData.at; dots.forEach((o, i) => o.position.copy(S(((still.matches ? 0 : t * .014) + i * L / dots.length) % L))); } const now = Object.values(orbit).map(v => v.toFixed(4)).join() + w + h + night; if (now === last && !dots.length) return void (loop = requestAnimationFrame(frame)); last = now; ren.render(scene, cam); // นิ่งแล้วไม่วาดซ้ำ ประหยัดแบตเตอรี่
+    const v = new THREE.Vector3(); for (const g of tags) { v.copy(g.p).project(cam); g.e.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px) translate(-50%,-100%)`; }
+    loop = requestAnimationFrame(frame);
+  }
+  const wake = () => { last = ''; if (!loop) loop = requestAnimationFrame(frame); };
+
+  /* ---------- เส้นทางบนฉาก ---------- */
+  function drawPath(steps) {
+    path.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); path.clear(); dots = []; if (!steps) return;
+    const at = k => new THREE.Vector3(k.x, (k.floor - 1) * H + .9, k.y), P = [at(n(steps[0].from))]; for (const s of steps) { const b = at(n(s.to)); if (b.distanceTo(P[P.length - 1]) > .1) P.push(b); }
+    const add = (r, c, o) => { const m = new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, fog: false }); for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], L = a.distanceTo(b), g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 10), m); g.position.copy(a).add(b).multiplyScalar(.5); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); g.renderOrder = o; path.add(g); } for (const p of P) { const g = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), m); g.position.copy(p); g.renderOrder = o; path.add(g); } };
+    add(1.55, '#ffffff', 20); add(1, '#7d3fb0', 21);
+    const cut = [0]; for (let i = 1; i < P.length; i++) cut.push(cut[i - 1] + P[i - 1].distanceTo(P[i])); const L = cut[cut.length - 1];
+    path.userData = { len: L, at: d => { let i = 1; while (i < cut.length - 1 && cut[i] < d) i++; return P[i - 1].clone().lerp(P[i], (d - cut[i - 1]) / (cut[i] - cut[i - 1])); } };
+    for (let i = 0; i < Math.max(3, Math.round(L / 14)); i++) { const o = new THREE.Mesh(new THREE.SphereGeometry(.85, 12, 10), new THREE.MeshBasicMaterial({ color: '#f2cf1c', depthTest: false, transparent: true, fog: false })); o.renderOrder = 23; path.add(o); dots.push(o); }
+    for (const [p, c] of [[P[0], '#1f7fd6'], [P[P.length - 1], '#f2cf1c']]) { const o = new THREE.Mesh(new THREE.SphereGeometry(2.3, 20, 14), new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, fog: false })), w = new THREE.Mesh(new THREE.SphereGeometry(2.9, 20, 14), new THREE.MeshBasicMaterial({ color: '#fff', depthTest: false, transparent: true, fog: false })); o.position.copy(p); w.position.copy(p); w.renderOrder = 24; o.renderOrder = 25; path.add(w, o); }
+    return P;
+  }
+  function tag(html, p, cls, click) { const e = document.createElement(click ? 'button' : 'div'); e.className = 'tag3 ' + cls; e.innerHTML = html; if (click) e.onclick = click; $('c3tags').append(e); tags.push({ e, p }); }
+
+  /* ---------- หน้าจอ ---------- */
+  const steps = () => C.from && C.to ? A().route(C.from, C.to) : null, outside = s => s.some(x => x.edges?.some(e => [e.from, e.to].some(k => A().bld(n(k).building).walkway)));
+  const mode = () => C.pick ? C.b ? 'floor' : 'all' : 'route';
+  const label = id => { const k = n(id); return `${esc(A().nm(k))}<small>${esc(A().full(k))}</small>`; };
+  function view(now) { // จัดมุมกล้องตามโหมด
+    if (!ren || $('c3').hidden) return; if (mode() === 'route' && path.userData.pts) { const P = path.userData.pts; fly(frameOn([...P, ...P.map(p => p.clone().setY(p.y + 10))], innerWidth >= 860 ? -.42 : -.98, .8, 130), now); } else fly(frameOn(pts, baseYaw(), innerWidth >= 860 ? .72 : .74), now);
+  }
+  function render(now) {
+    const m = mode(), S = A().S, st = m === 'route' ? steps() : null, out = st && outside(st), flat = m === 'floor' || m === 'route' && !out;
+    for (const [k, el, ask] of [['from', 'cFrom', L('แตะเลือกจุดที่คุณอยู่', 'Where are you?')], ['to', 'cTo', L('แตะเลือกห้องที่จะไป', 'Which room?')]]) { $(el).setAttribute('aria-pressed', C.pick === k); $(el + 'T').innerHTML = C[k] ? label(C[k]) : `<em>${ask}</em>`; }
+    if (!flat && !dead) { init(); if (!dead && night !== isDark()) build(); }
+    $('c3').hidden = $('c3tags').hidden = flat || dead; $('c2').hidden = !flat; $('cHint').hidden = m !== 'all' || dead; $('cFind').hidden = m !== 'all'; $('cAll').hidden = m !== 'floor'; $('cFloors').hidden = m !== 'floor'; $('cGo').hidden = $('cWheel').hidden = m !== 'route' || !st;
+    $('campus').dataset.mode = m; $('cList').className = m === 'all' ? 'cards' : 'rows'; tags = []; $('c3tags').replaceChildren();
+    const B = A().map.buildings.filter(b => !b.walkway), who = C.pick === 'from';
+    if (m === 'all') {
+      $('cTitle').textContent = who ? L('ตอนนี้คุณอยู่ตึกไหน', 'Which building are you in?') : L('จะไปตึกไหน', 'Which building are you going to?');
+      $('cList').innerHTML = B.map(b => `<button data-b="${b.id}"><i>${b.id}</i><b>${esc(A().nm(b).replace(/^(อาคาร|Building) \S+?,? /, ''))}</b><small>${L(`${b.floors} ชั้น`, b.floors > 1 ? `${b.floors} floors` : '1 floor')}</small></button>`).join('') + A().map.nodes.filter(k => k.type === 'entry' && A().bld(k.building).walkway).map(k => `<button data-pick="${k.id}">${A().ic(k.icon)}<b>${esc(A().nm(k))}</b><small>${L('ด้านนอก', 'Outside')}</small></button>`).join('');
+      if (!dead) { drawPath(null); for (const b of B) { const [x, z, w, d] = b.plates['*'][0]; tag(`<b>${esc(A().sh(b))}</b><small>${esc(A().nm(b).replace(/^(อาคาร|Building) \S+?,? /, ''))}</small>`, new THREE.Vector3(x + w / 2, b.floors * H + 3, z + d / 2), 'bld', () => enter(b.id)); } for (const k of A().map.nodes.filter(k => k.type === 'entry' && A().bld(k.building).walkway)) tag(`${A().ic(k.icon)}<b>${esc(A().sh(k))}</b>`, new THREE.Vector3(k.x + 6, 2, k.y + 9), 'spot', () => choose(k.id)); }
+    } else if (m === 'floor') {
+      const b = A().bld(C.b), z = { b: C.b, f: C.f }; A().maps($('c2'), [z], { at: C.from && C.pick !== 'from' ? C.from : null, dest: C.to, tap: true });
+      $('cFloors').innerHTML = Array.from({ length: b.floors }, (_, i) => b.floors - i).map(f => `<button data-f="${f}" aria-pressed="${f === C.f}" aria-label="${A().fl(f)}"><small>${L('ชั้น', 'Fl.')}</small>${f}</button>`).join(''); $('cFloors').hidden = b.floors < 2;
+      $('cTitle').textContent = who ? L(`คุณอยู่ใกล้ห้องไหน ใน${b.short_th.replace(' ', '\u00a0')}`, `Which room are you near in ${b.short_en}?`) : L(`จะไปห้องไหน ใน${b.short_th.replace(' ', '\u00a0')}`, `Which room in ${b.short_en}?`);
+      $('cList').innerHTML = A().map.nodes.filter(k => k.building === C.b && k.floor === C.f && (k.type === 'poi' || who && ['entry', 'lift', 'stairs'].includes(k.type))).map(k => `<button data-pick="${k.id}">${A().ic(k.icon || k.type)}<b>${esc(A().nm(k))}</b></button>`).join('');
+    } else {
+      $('cList').innerHTML = ''; if (!st) { $('cTitle').textContent = L('ยังไม่มีทางไป ทางปิดอยู่ โทรถาม 054-719000', 'No route right now. Call 054-719000.'); if (!dead) drawPath(null); }
+      else {
+        $('cTitle').innerHTML = `<b>${Route.minutes(st, A().speed())}</b> ${L('นาที', 'min')} <span>${Route.total(st)} ${L('เมตร', 'm')}${st.some(s => s.kind === 'stairs') ? L(' มีบันได', ', with stairs') : L(' ไม่ผ่านบันได', ', no stairs')}</span>`; $('cWheel').setAttribute('aria-checked', S.wheel);
+        if (out && !dead) { const P = drawPath(st); path.userData.pts = P; tag(`<b>${esc(A().sh(n(C.from)))}</b><small>${esc(A().fl(n(C.from).floor))}</small>`, P[0].clone().setY(P[0].y + 4), 'end', null); tag(`<b>${esc(A().sh(n(C.to)))}</b><small>${esc(A().full(n(C.to)))}</small>`, P[P.length - 1].clone().setY(P[P.length - 1].y + 4), 'end to', null); }
+        else A().maps($('c2'), A().routeZones(st), { steps: st, at: C.from, dest: C.to });
+      }
+    }
+    requestAnimationFrame(() => { document.documentElement.style.setProperty('--ctop', `${$('cTop').offsetHeight}px`); document.documentElement.style.setProperty('--csheet', `${$('cSheet').offsetHeight}px`); if (!$('c3').hidden) { view(now); wake(); } });
+  }
+  function enter(b) { C.b = b; const o = C[C.pick]; C.f = o && n(o).building === b ? n(o).floor : 1; if (b && A().bld(b).walkway) return choose(o); render(); }
+  function choose(id) {
+    const other = C.pick === 'from' ? 'to' : 'from'; if (id === C[other]) return A().tip(L('ต้นทางกับปลายทางเป็นที่เดียวกัน เลือกใหม่อีกครั้ง', 'Start and end are the same place. Choose again.'), 3500);
+    C[C.pick] = id; C.b = null; C.pick = C[other] ? null : other; $('cq').value = ''; search(''); render();
+  }
+  function search(t) { const on = !!t.trim(); $('campus').classList.toggle('finding', on); $('cFound').hidden = !on; if (!on) return $('cFound').replaceChildren(); const r = roomSearch.match(t), who = C.pick === 'from', q = t.trim().toLowerCase(), more = who ? A().map.nodes.filter(k => ['lift', 'stairs'].includes(k.type) && (k.name_th.includes(q) || k.name_en.toLowerCase().includes(q))).map(k => k.id) : []; const ids = [...new Set([...r.ids, ...more])];
+    $('cFound').innerHTML = r.kind === 'urgent' ? `<p class="say"><b>${L('บอกเจ้าหน้าที่ใกล้ที่สุดทันที หรือโทร 1669', 'Tell the nearest staff member now, or call 1669')}</b></p>` : ids.length ? ids.map(id => `<button data-pick="${id}">${A().ic(n(id).icon || n(id).type)}<b>${esc(A().nm(n(id)))}</b><small>${esc(A().full(n(id)))}</small></button>`).join('') : `<p class="say">${L('ไม่พบห้องนี้ ลองคำอื่น', 'No room found. Try another word.')}</p>`; }
+  function open({ from, to } = {}) { const S = A().S; C.from = from ?? (S.known ? S.start : null); C.to = to ?? null; if (C.from === C.to) C.to = null; C.b = null; C.pick = !C.from ? 'from' : !C.to ? 'to' : null; A().show('campus'); $('cq').value = ''; search(''); render(true); }
+
+  $('cBack').onclick = () => { if (C.b) { C.b = null; return render(); } A().home(); };
+  $('cAll').onclick = () => { C.b = null; render(); };
+  for (const [el, k] of [['cFrom', 'from'], ['cTo', 'to']]) $(el).onclick = () => { C.pick = k; C.b = null; render(); };
+  $('cSwap').onclick = () => { [C.from, C.to] = [C.to, C.from]; C.b = null; C.pick = !C.from ? 'from' : !C.to ? 'to' : null; render(); };
+  $('cSheet').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.b) enter(b.dataset.b); else if (b.dataset.pick) choose(b.dataset.pick); });
+  $('c2').addEventListener('click', e => { const h = e.target.closest('[data-room]'); if (h && mode() === 'floor') { const k = n(h.dataset.room); if (C.pick === 'to' && ['lift', 'stairs', 'entry'].includes(k.type)) return A().tip(L('จุดนี้เป็นทางผ่าน แตะที่ห้องแทน', 'That is a passage. Tap a room instead.'), 2600); choose(k.id); } });
+  $('cFloors').onclick = e => { const b = e.target.closest('button'); if (b) { C.f = +b.dataset.f; render(); } };
+  $('cWheel').onclick = () => { A().S.wheel = !A().S.wheel; render(); };
+  $('cGo').onclick = () => { const S = A().S; S.start = C.from; S.known = true; S.manual = true; A().plan(C.to); };
+  $('cq').addEventListener('input', () => search($('cq').value)); $('fcFind').addEventListener('submit', e => { e.preventDefault(); $('cq').blur(); });
+  return { open, get state() { return { ...C, mode: mode(), gl: !!ren }; } };
+})();
+window.Campus = Campus;
