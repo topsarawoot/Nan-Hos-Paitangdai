@@ -19,7 +19,7 @@ function answer(t) {
 
 /* ---------- ฟังด้วยเบราว์เซอร์ ---------- */
 let local = false; // true = เครื่องนี้ถอดเสียงไทยในเครื่องได้
-async function check() { try { local = await Rec?.available?.({ langs: ['th-TH'], processLocally: true }) === 'available'; } catch {} priv(); }
+async function check() { if (/Android/i.test(navigator.userAgent)) return priv(); /* บน Android คำสั่งถามนี้ทำให้การฟังเสียงล้มได้ */ try { local = await Rec?.available?.({ langs: ['th-TH'], processLocally: true }) === 'available'; } catch {} priv(); }
 function listen() {
   if (!Rec) { $('hint').hidden = false; $('hint').textContent = 'เบราว์เซอร์นี้ฟังเสียงไม่ได้ พิมพ์ชื่อห้องด้านล่างแทนได้'; $('q').focus(); return; }
   const r = new Rec(); let txt = '', err = ''; r.lang = 'th-TH'; r.interimResults = true; r.maxAlternatives = 1; if (local) try { r.processLocally = true; } catch {}

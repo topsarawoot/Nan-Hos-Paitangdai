@@ -1,5 +1,5 @@
 // ค้นหาห้อง: พิมพ์หรือพูด จับคู่ชื่อในเครื่อง ไม่เก็บและไม่ส่งข้อความไปที่ไหน
-// เสียงถอดเป็นข้อความด้วยระบบของเบราว์เซอร์ ถ้าเครื่องถอดเองได้จะไม่ส่งออก
+// เสียงถอดเป็นข้อความด้วยระบบของเบราว์เซอร์หรือของเครื่อง แอปนี้ไม่เก็บเสียง
 import { understand, WORDS, clean } from './words.js';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), Rec = window.SpeechRecognition || window.webkitSpeechRecognition, TEL = '054-719000';
 const call = `<a class="alt" href="tel:${TEL.replace(/\D/g, '')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 3.500h3l1.500 4-2 1.500a11 11 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A16.500 16.500 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/></svg>${L('โทรถามประชาสัมพันธ์', 'Call information')} <b>${TEL}</b></a>`;
@@ -28,27 +28,52 @@ $('fFind').addEventListener('submit', e => { e.preventDefault(); q.blur(); show(
 $('qClear').addEventListener('click', () => { q.value = ''; show(''); q.focus(); });
 
 /* ---------- พูดชื่อห้อง ---------- */
-let on = null; $('bMic').hidden = !Rec;
+// บน Android เสียงถูกถอดโดยบริการของเครื่อง (Google หรือยี่ห้อเครื่อง) ซึ่งบางเครื่องไม่ตอบ จึงต้อง
+// เริ่มฟังทันทีที่แตะ ไม่ถามเรื่องถอดเสียงในเครื่องก่อน, จับเวลา, ลองใหม่ให้เองหนึ่งครั้ง และมีไมค์บนแป้นพิมพ์เป็นทางสำรอง
+const UA = navigator.userAgent, inApp = /; wv\)|\bLine\/|FBAN|FBAV|Instagram/i.test(UA), phone = /Android|iPhone|iPad/i.test(UA);
+let on = null; $('bMic').hidden = !Rec && !phone;
 const say = (t, note) => { $('micSay').textContent = t; if (note != null) $('micNote').textContent = note; };
-const fail = t => { $('dMic').classList.remove('hear'); say(t, L('พิมพ์ชื่อห้องแทนได้', 'You can type the room name instead.')); $('micAgain').hidden = false; };
-async function listen() {
-  speechSynthesis?.cancel(); $('micAgain').hidden = true; if (!$('dMic').open) $('dMic').showModal(); $('dMic').classList.add('hear');
-  const lang = L('th-TH', 'en-US'), r = new Rec(); let text = '', err = '', local = false; on = r;
-  say(L('พูดชื่อห้องได้เลย', 'Say the room name'), L('เบราว์เซอร์อาจส่งเสียงให้ Google หรือ Apple ถอดเป็นข้อความ แอปนี้ไม่เก็บเสียง', 'Your browser may send the sound to Google or Apple to turn it into text. This app keeps no recording.'));
-  r.lang = lang; r.interimResults = true; r.maxAlternatives = 1;
-  try { local = await Promise.race([Rec.available?.({ langs: [lang], processLocally: true }), new Promise(k => setTimeout(k, 400))]) === 'available'; if (local) { r.processLocally = true; $('micNote').textContent = L('ถอดเสียงในเครื่องนี้ ไม่ส่งออก', 'Turned into text on this phone. Nothing is sent out.'); } } catch {}
-  if (on !== r) return; // ปิดไปแล้วระหว่างรอ
-  r.onresult = e => { text = [...e.results].map(x => x[0].transcript).join(''); say(text); }; r.onerror = e => { err = e.error; };
-  r.onend = () => {
-    if (on !== r) return; on = null;
-    if (/not-allowed|service-not-allowed/.test(err)) return fail(L('ยังไม่ได้อนุญาตไมโครโฟน', 'The microphone is not allowed yet'));
-    if (/network|language-not-supported/.test(err)) return fail(L('ฟังเสียงไม่ได้ตอนนี้ ต้องต่ออินเทอร์เน็ต', 'Voice needs the internet right now'));
-    if (!text.trim()) return fail(L('ไม่ได้ยินเสียง ลองพูดอีกครั้ง', 'I did not hear anything. Try again.'));
-    $('dMic').close(); q.value = text.trim(); const m = show(q.value, true); $('home').scrollTo({ top: $('pick').offsetTop - 12 });
+// broken = ฟังไม่ได้จริง ให้ไมค์บนแป้นพิมพ์เป็นปุ่มหลัก ไม่ใช่ให้พูดซ้ำแล้วไม่ได้ผลอีก
+function fail(t, note, { broken = true, code = '' } = {}) {
+  $('dMic').classList.remove('hear'); say(t, note + (code ? ` (${L('รหัส', 'code')} ${code})` : ''));
+  $('micType').hidden = false; $('micAgain').hidden = !Rec || inApp; $('micType').className = broken ? 'go' : 'alt'; $('micAgain').className = broken ? 'alt' : 'go'; $('micType').style.order = broken ? 0 : 1;
+}
+// Android บางรุ่นส่งประโยคเดิมซ้ำแบบยาวขึ้นเรื่อย ๆ ถ้าต่อกันตรง ๆ จะได้ "ห้องยาห้องยา"
+const join = rs => [...rs].map(x => (x[0]?.transcript || '').trim()).reduce((s, x) => !x || clean(s).endsWith(clean(x)) ? s : clean(x).startsWith(clean(s)) ? x : `${s} ${x}`, '');
+const KEYS = () => L('แตะปุ่มด้านล่าง แล้วกดรูปไมค์บนแป้นพิมพ์', 'Tap the button below, then the microphone on your keyboard');
+function listen() {
+  if (window.speechSynthesis?.speaking) speechSynthesis.cancel();
+  $('micAgain').hidden = $('micType').hidden = true; if (!$('dMic').open) $('dMic').showModal();
+  if (!Rec || inApp) return fail(L('หน้านี้ฟังเสียงไม่ได้', 'Voice does not work here'), inApp ? L('เปิดลิงก์นี้ใน Chrome หรือ Safari หรือกดไมค์บนแป้นพิมพ์แทน', 'Open this link in Chrome or Safari, or use the microphone on your keyboard') : KEYS());
+  attempt(1);
+}
+function attempt(n) {
+  const r = new Rec(), t0 = Date.now(); let text = '', err = '', stage = 'wait', timer = 0, done = false; on = r;
+  const wait = (ms, f) => { clearTimeout(timer); timer = setTimeout(f, ms); }, stuck = () => { err ||= 'timeout-' + stage; try { r.abort(); } catch {} finish(); };
+  const ready = () => { if (on !== r || stage === 'hear') return; stage = 'hear'; $('dMic').classList.add('hear'); if (!text) say(L('พูดชื่อห้องได้เลย', 'Say the room name')); wait(12000, () => { try { r.stop(); } catch {} wait(3000, stuck); }); };
+  if (n === 1) say(L('รอสักครู่', 'One moment'), L('เบราว์เซอร์อาจส่งเสียงให้ Google หรือ Apple ถอดเป็นข้อความ แอปนี้ไม่เก็บเสียง', 'Your browser may send the sound to Google or Apple to turn it into text. This app keeps no recording.'));
+  r.lang = L('th-TH', 'en-US'); r.interimResults = n === 1; r.continuous = false; r.maxAlternatives = 1;
+  r.onstart = r.onaudiostart = ready;
+  r.onresult = e => { ready(); text = join(e.results) || text; if (text) say(text); if (text && e.results[e.results.length - 1]?.isFinal) wait(1500, finish); };
+  r.onerror = e => { err = e.error || 'unknown'; };
+  r.onend = () => { clearTimeout(timer); text ? finish() : setTimeout(finish, 400); }; // บางเครื่องส่งข้อความมาหลังแจ้งว่าจบ
+  function finish() {
+    if (done || on !== r) return; done = true; clearTimeout(timer);
+    if (!text.trim()) {
+      if (n === 1 && err !== 'not-allowed' && !(err === 'no-speech' && Date.now() - t0 > 2500)) return attempt(2);
+      on = null; try { r.abort(); } catch {}
+      if (err === 'not-allowed') return fail(L('ยังไม่ได้อนุญาตไมโครโฟน', 'The microphone is not allowed yet'), L('แตะไอคอนหน้าชื่อเว็บด้านบน แล้วเปิดไมโครโฟน หรือกดไมค์บนแป้นพิมพ์แทน', 'Tap the icon beside the web address and turn on the microphone, or use the one on your keyboard'));
+      if (err === 'no-speech' || !err && stage === 'hear') return fail(L('ไม่ได้ยินเสียง ลองพูดอีกครั้ง', 'I did not hear anything. Try again.'), L('พูดใกล้มือถืออีกนิด หรือกดไมค์บนแป้นพิมพ์แทน', 'Speak closer to the phone, or use the microphone on your keyboard'), { broken: false, code: err });
+      return fail(navigator.onLine ? L('เครื่องนี้ฟังเสียงไม่ได้ตอนนี้', 'Voice is not available on this phone right now') : L('ฟังเสียงต้องต่ออินเทอร์เน็ต', 'Voice needs the internet'), KEYS(), { code: err || 'ended' });
+    }
+    on = null; try { r.abort(); } catch {} $('dMic').close(); q.value = text.trim(); const m = show(q.value, true); $('home').scrollTo({ top: $('pick').offsetTop - 12 });
     if (m?.kind === 'urgent') app.speak(L('บอกเจ้าหน้าที่ใกล้ที่สุดทันที หรือโทร 1 6 6 9', 'Tell the nearest staff member now, or call 1 6 6 9')); else if (m?.ids.length) app.speak(m.ids.length === 1 ? L(`${app.node(m.ids[0]).name_th} แตะเพื่อไปได้เลย`, `${Lang.name(app.node(m.ids[0]))}. Tap to go.`) : L('แตะเลือกห้องที่ต้องการไป', 'Tap the room you want'));
-  };
-  try { r.start(); } catch { fail(L('ฟังเสียงไม่ได้ตอนนี้', 'Voice is not available right now')); }
+  }
+  try { r.start(); } catch (e) { err = e.name; return finish(); }
+  // ครั้งแรกต้องเผื่อเวลาให้กดอนุญาต ถ้าอนุญาตไว้แล้วแต่ไม่เริ่มใน 5 วินาที แปลว่าบริการของเครื่องไม่ตอบ
+  wait(25000, stuck); navigator.permissions?.query({ name: 'microphone' }).then(p => { if (p.state === 'granted' && stage === 'wait' && !done && on === r) wait(5000, stuck); }).catch(() => {});
 }
 $('bMic').addEventListener('click', listen); $('micAgain').addEventListener('click', listen);
+$('micType').addEventListener('click', () => { $('dMic').close(); q.focus(); });
 $('dMic').addEventListener('close', () => { const r = on; on = null; $('dMic').classList.remove('hear'); try { r?.abort(); } catch {} });
 window.roomSearch = { reset() { q.value = ''; show(''); }, match };
