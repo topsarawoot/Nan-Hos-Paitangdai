@@ -121,6 +121,31 @@ body.walking #fx{display:none}
 #look{padding:4px;--ri:16px;border-radius:20px;background:var(--cell)}#look button{min-height:48px;font-size:16px}
 @media(max-width:374px){.seg button{font-size:16px;gap:4px}.seg svg.i{width:24px;height:24px}#dest b{font-size:19px}}
 </style>
+<style>
+/* ---------- หน้าเปิดแอป: แสดงครั้งเดียวต่อการเปิด ไม่ขวางคนที่กำลังเดินอยู่ ---------- */
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;background:#fff;cursor:pointer;transition:opacity .32s ease-out,visibility .32s;animation:gone .3s 6s forwards}
+#splash.off{opacity:0;visibility:hidden;pointer-events:none}:root[data-nosplash] #splash{display:none}@keyframes gone{to{opacity:0;visibility:hidden}}
+#splash::before{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:var(--w1) center bottom -40px;-webkit-mask:linear-gradient(transparent,#000);mask:linear-gradient(transparent,#000);animation:rise .9s cubic-bezier(.2,.8,.3,1) both}
+#logo{position:relative;width:min(70vw,38vh,340px);aspect-ratio:840/1091;margin-bottom:12vh}
+#logo img{position:absolute;inset:0;width:100%;height:100%}
+/* รูปเดียวกันซ้อนสามชั้น ตัดให้เห็นทีละส่วน: ตรา ชื่อไทย ชื่ออังกฤษ ตราไม่ถูกบิดหรือเปลี่ยนสี */
+#logo img:nth-child(1){animation:road .85s cubic-bezier(.3,.7,.3,1) both}
+#logo img:nth-child(2){clip-path:inset(76% 0 9.700% 0);animation:word .45s .5s cubic-bezier(.2,.8,.3,1) both}
+#logo img:nth-child(3){clip-path:inset(90.300% 0 0 0);animation:word .45s .64s cubic-bezier(.2,.8,.3,1) both}
+@keyframes road{from{clip-path:inset(76% 0 24% 0)}to{clip-path:inset(0 0 24% 0)}}@keyframes word{from{opacity:0;transform:translateY(14px)}}@keyframes rise{from{transform:translateY(60%)}}
+#logo img:nth-child(1){clip-path:inset(0 0 24% 0)}
+@media (prefers-color-scheme:dark){#splash{background:#1c1022}#splash::before{background-image:var(--w2)}#logo::before{content:"";position:absolute;inset:-9% -13%;border-radius:36px;background:#fff}}
+</style>
+<div id="splash"><div id="logo"><img src="icons/splash.webp" alt="รพ.น่าน ไปตางใด Nan-Hos WhichWay"><img src="icons/splash.webp" alt=""><img src="icons/splash.webp" alt=""></div></div>
+<script>
+{ // ข้ามหน้าเปิดเมื่อเปิดซ้ำในแท็บเดิม สแกนป้ายระหว่างเดิน กลับมาหลังอนุญาตกล้อง หรือเปิดลิงก์ที่มีปลายทาง
+  const el = document.getElementById('splash'), t0 = performance.now(), read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  let seen = false; try { seen = !!sessionStorage.getItem('splash'); sessionStorage.setItem('splash', 1); } catch {}
+  const off = () => { el.classList.add('off'); setTimeout(() => el.remove(), 400); };
+  if (seen || read('trip')?.exp > Date.now() || Date.now() - (read('back')?.at || 0) < 90000 || location.hash.includes('/') || /[?&]dest=/.test(location.search)) { document.documentElement.dataset.nosplash = ''; el.remove(); }
+  else { el.addEventListener('click', off); const wait = setInterval(() => { const t = performance.now() - t0; if (t > 5000 || t > 1500 && document.querySelector('#dest button')) { clearInterval(wait); off(); } }, 60); }
+}
+</script>
 <div id="fx" aria-hidden="true"><b></b><i></i><i></i><i></i></div>
 <div id="shell">
 <main id="app">
@@ -133,7 +158,7 @@ body.walking #fx{display:none}
       <details id="homeTools"><summary>สำหรับผู้สาธิต</summary><div>
         <button class="alt" id="openScan">เปลี่ยนป้ายที่สแกน</button><button class="alt" id="openDemo">จำลองลิฟต์เสีย</button>
         <div class="seg" id="look" role="group" aria-label="เนื้อแก้วของหน้าจอ"><i class="drop"></i><button data-look="read" aria-pressed="true">แก้วอ่านชัด</button><button data-look="clear" aria-pressed="false">แก้วใส</button></div>
-        <p id="ver">Nan-Hos WhichWay รุ่น 9.0 <a id="lab" href="lab/">ห้องทดลอง</a></p></div></details>
+        <p id="ver">Nan-Hos WhichWay รุ่น 9.2 <a id="lab" href="lab/">ห้องทดลอง</a></p></div></details>
     </div>
     <div class="glass" id="dock"><div class="seg" id="mode" role="group" aria-label="วิธีเดินทาง"><i class="drop"></i><button id="mWalk" aria-pressed="true"></button><button id="mWheel" aria-pressed="false"></button></div></div>
   </section>
@@ -157,7 +182,7 @@ body.walking #fx{display:none}
 #sum{display:flex;gap:4px 14px;align-items:baseline;flex-wrap:wrap;padding-inline:8px}#sum b{font-size:38px;line-height:1.05}#sum span{font-size:18px;color:var(--soft)}
 #note{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-radius:16px;background:var(--gold);color:#2d1736;font-size:17px;line-height:1.35}
 #note::before{content:"!";flex:none;width:24px;height:24px;border-radius:50%;background:#2d1736;color:#fff;font:700 17px/24px "Plex Thai",sans-serif;text-align:center}
-#more{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 10px;font-size:17px}#more::after{content:"";width:10px;height:10px;border:solid currentColor;border-width:0 2.5px 2.5px 0;rotate:225deg;margin:4px 6px 0 0;transition:rotate var(--t) var(--spring)}#more[aria-expanded=true]::after{rotate:45deg;margin-top:-5px}
+#more{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 10px;font-size:17px}#more::after{content:"";width:10px;height:10px;border:solid currentColor;border-width:0 2.5px 2.5px 0;rotate:45deg;margin:-5px 6px 0 0;transition:rotate var(--t) var(--spring)}#more[aria-expanded=true]::after{rotate:225deg;margin-top:4px}
 #fold{display:grid;grid-template-rows:0fr;margin-top:-10px;transition:grid-template-rows var(--t) var(--spring)}#fold>ol{overflow:hidden;visibility:hidden;transition:visibility var(--t)}#more[aria-expanded=true]+#fold{grid-template-rows:1fr}#more[aria-expanded=true]+#fold>ol{visibility:visible}
 #list{list-style:none;margin:0;padding:0;display:grid}#list li{display:flex;gap:12px;align-items:center;min-height:48px;padding:5px 10px;line-height:1.3;font-size:18px;border-top:1px solid light-dark(rgba(74,40,82,.14),rgba(255,255,255,.14))}#list svg{color:var(--hot)}
 
@@ -188,7 +213,7 @@ body.walking #fx{display:none}
 #foot .go.near{color:#2d1736;background:var(--gold);animation:near 1s ease-in-out infinite alternate}@keyframes near{to{box-shadow:0 0 0 6px rgba(242,207,28,.4)}}
 #tip{position:absolute;left:var(--edge);right:var(--edge);top:calc(var(--top,176px) + 20px);margin:auto;max-width:370px;background:rgba(255,255,255,.96);color:#2d1736;padding:12px 18px;border-radius:22px;font-size:17px;line-height:1.4;box-shadow:inset 0 1px 1px #fff,0 12px 32px -8px rgba(20,6,26,.5)}
 @media(max-height:700px){#say{font-size:21px}#turn{width:54px;height:54px}#top{grid-template-columns:54px 1fr;gap:6px 12px;--pad:10px}#shot{width:54px}.cell{min-height:50px;gap:1px;padding-block:3px}.cell svg.i{width:22px;height:22px}#auto::before{display:none}#foot{gap:6px;--pad:8px;bottom:calc(10px + var(--safe))}#foot .go,#foot .alt{min-height:56px}}
-@media(max-width:374px){#foot .row{grid-template-columns:92px 1fr}#foot .go{font-size:20px;padding-inline:8px}.cell{font-size:15px}}
+@media(max-width:374px){#foot .row{grid-template-columns:92px 1fr}#foot .go{font-size:20px;padding-inline:8px}}
 </style>
   <section class="view" id="plan" hidden>
     <div class="bar glass"><button id="planBack" aria-label="ย้อนกลับ"></button><h2 id="planTo"></h2></div>
