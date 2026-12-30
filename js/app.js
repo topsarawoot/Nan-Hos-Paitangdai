@@ -109,7 +109,8 @@ function home() {
 }
 // เวลาเปิด: open = ["16:30", "20:00"] คืนข้อความเตือนเมื่อตอนนี้อยู่นอกเวลา
 const clock = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
-function shutNow(d) { if (!d.open) return ''; const [a, b] = d.open, t = clock(), th = x => x.replace(':', '.'); return t >= a && t < b ? '' : L(`${d.name_th} เปิด ${th(a)}–${th(b)} น. ${t < a ? 'ตอนนี้ยังไม่เปิด' : 'วันนี้ปิดแล้ว'}`, `${nm(d)} is open ${a}–${b}. ${t < a ? 'It is not open yet.' : 'It is closed for today.'}`); }
+// เวลาเปิด: ["06:30","08:30"] ทุกวัน หรือ {"12345":["06:30","08:30"]} แยกตามวัน (0 = อาทิตย์) วันที่ไม่ได้ลงไว้ถือว่าไม่เปิด
+function shutNow(d) { if (!d.open) return ''; const th = x => x.replace(':', '.'), day = new Date().getDay(), key = Array.isArray(d.open) ? '' : Object.keys(d.open).find(k => k.includes(day)); if (key == null) return L(`${d.name_th} ไม่เปิดวันนี้`, `${nm(d)} is not open today.`); const [a, b] = key ? d.open[key] : d.open, t = clock(); return t >= a && t < b ? '' : L(`${d.name_th} เปิด ${th(a)}–${th(b)} น. ${t < a ? 'ตอนนี้ยังไม่เปิด' : 'วันนี้ปิดแล้ว'}`, `${nm(d)} is open ${a}–${b}. ${t < a ? 'It is not open yet.' : 'It is closed for today.'}`); }
 function plan(id) {
   if (pl(id) === pl(S.start)) { S.dest = id; S.steps = []; return arrive(); } // อยู่ตรงนั้นแล้ว
   S.dest = id; S.steps = route(S.start, id) || []; S.idx = 0;
