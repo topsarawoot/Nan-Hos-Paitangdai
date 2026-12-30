@@ -10,7 +10,7 @@ const Route = (() => {
       adj[e.from].push({ e, to: e.to, h: e.heading_deg });
       adj[e.to].push({ e, to: e.from, h: e.heading_deg == null ? null : mod(e.heading_deg + 180) });
     }
-    return { nodes, adj, lines: Object.fromEntries((map.lines || []).map(l => [l.id, l])) };
+    return { nodes, adj, lines: Object.fromEntries((map.lines || []).map(l => [l.id, l])), blds: Object.fromEntries((map.buildings || []).map(b => [b.id, b])) };
   }
 
   // closed = ชุด id ของเส้นที่ปิดเพิ่มเติม (ใช้ในเดโม) นอกเหนือจาก edge.closed ใน map.json
@@ -73,14 +73,15 @@ const Route = (() => {
         const m = Math.round(s.dist);
         s.title = s.custom || (s.turn === 'start' ? `หันตามลูกศร เดินตรง\u2060ไป ${m}\u00a0เมตร`
           : s.turn === 'straight' ? `เดินตรง\u2060ไป ${m}\u00a0เมตร` : `${turnText[s.turn]} เดินตรง\u2060ไป ${m}\u00a0เมตร`);
-        const ln = s.line && g.lines[s.line];
+        const ln = s.line && g.lines[s.line], B = g.blds?.[b.building], over = B && !B.walkway && b.building !== a.building && !g.blds[a.building]?.walkway; // ข้ามทางเชื่อมตรงเข้าอีกตึก บอกเลขชั้นใหม่ เพราะสองตึกอาจนับชั้นไม่ตรงกัน
         if (en()) {
           if (!s.custom) s.title = s.turn === 'start' ? `Face the arrow, walk ${m}\u00a0m` : s.turn === 'straight' ? `Walk straight ${m}\u00a0m` : `${turnEn[s.turn]}, walk ${m}\u00a0m`;
           s.sub = `Follow the ${ln ? `${ln.name_en} ` : ''}line on screen${s.pass.length ? ` past ${s.pass.map(n => n.name_en || n.name_th).join(' and ')}` : ''} to ${b.mark ? `point\u00a0${b.mark}, ` : ''}${(b.type === 'poi' || b.type === 'entry' ? b.name_en : b.short_en) || b.name_th}`;
+          if (over) s.sub = `Cross the link bridge into ${B.short_en}, now Floor\u00a0${b.floor}. ${s.sub}`;
           face = s.h; continue;
         }
         s.sub = (ln ? `ตามเส้น${ln.name_th}บนจอ ` : '') + (s.pass.length ? `ผ่าน${s.pass.map(n => n.name_th).join(' และ ')} ` : '') + `จนถึง${b.mark ? `จุด\u00a0${b.mark} ` : ''}${b.type === 'poi' || b.type === 'entry' ? b.name_th : b.short_th}`;
-        s.sub = tie(s.sub); face = s.h;
+        s.sub = tie((over ? `ข้ามทางเชื่อมเข้า${B.short_th} ชั้น\u00a0${b.floor} ` : '') + s.sub); face = s.h;
       } else {
         const up = b.floor > a.floor ? 'ขึ้น' : 'ลง', by = s.kind === 'lift' ? a.short_th : 'บันได';
         s.turn = b.floor > a.floor ? 'up' : 'down';

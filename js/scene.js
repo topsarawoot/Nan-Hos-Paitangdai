@@ -78,7 +78,7 @@ const Scene = (() => {
 
   // หนึ่งชุดต่อหนึ่งอาคารหนึ่งชั้น สร้างตอนที่ต้องเห็นเท่านั้น หลายอาคารจึงไม่ทำให้เปิดแอปช้า
   function buildFloor(b, f) {
-    const mine = n => n.building === b && n.floor === f, link = !!map.buildings?.find(x => x.id === b)?.walkway;
+    const mine = n => n.building === b && n.floor === f, isW = id => !!map.buildings?.find(x => x.id === id)?.walkway, link = isW(b), joins = map.edges.filter(e => { const p = g.nodes[e.from], o = g.nodes[e.to]; return e.kind === 'walk' && mine(p) !== mine(o) && !isW(p.building) && !isW(o.building); });
     const G = new THREE.Group(), cells = new Set(), next = new Set(), key = (x, z) => x + ',' + z, lamps = new Set();
     for (const e of map.edges) {
       const p = g.nodes[e.from], o = g.nodes[e.to];
@@ -89,6 +89,11 @@ const Scene = (() => {
       const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 4));
       for (let i = 0; i <= n; i++) lamps.add(key(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n) + ',' + (x1 - x0 > z1 - z0 ? 1 : 0));
     }
+    for (const e of joins) { // ต่อตรงเข้าอีกตึก: วาดครึ่งของตัวเอง อีกครึ่งเว้นผนังไว้ให้มองทะลุ
+      const [p, o] = mine(g.nodes[e.from]) ? [g.nodes[e.from], g.nodes[e.to]] : [g.nodes[e.to], g.nodes[e.from]], mx = (p.x + o.x) / 2, mz = (p.y + o.y) / 2;
+      for (const [a, c, to] of [[[mx, mz], [o.x, o.y], next], [[p.x, p.y], [mx, mz], cells]]) for (let x = Math.round(Math.min(a[0], c[0])) - (a[1] === c[1] ? 0 : 1); x <= Math.max(a[0], c[0]) + (a[1] === c[1] ? 0 : 1); x++) for (let z = Math.round(Math.min(a[1], c[1])) - (a[1] === c[1] ? 1 : 0); z <= Math.max(a[1], c[1]) + (a[1] === c[1] ? 1 : 0); z++) { if (to === cells) next.delete(key(x, z)); to.add(key(x, z)); }
+    }
+    for (const k of cells) next.delete(k);
     const list = [...cells].map(k => k.split(',').map(Number)), M = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), E = new THREE.Euler();
     const inst = (geo, m, items) => { const I = new THREE.InstancedMesh(geo, m, items.length); items.forEach(([x, y, z, rx, ry, c], i) => { q.setFromEuler(E.set(rx, ry, 0, 'YXZ')); I.setMatrixAt(i, M.compose(v.set(x, y, z), q, one)); if (c) I.setColorAt(i, new THREE.Color(c)); }); I.frustumCulled = false; G.add(I); return I; };
     const sq = new THREE.PlaneGeometry(1, 1);
@@ -126,7 +131,7 @@ const Scene = (() => {
       if (n.qr) { const same = n.sign_heading === n.door_heading; G.add(onWall(new THREE.BoxGeometry(.62, .87, .03), mat(qrTex(n)), n, n.sign_heading, 1.42, .03, same ? -1.7 : 0)); }
     }
     // ปลายทางเชื่อมที่ไปต่อเข้าอีกอาคาร: ถ้าอาคารนั้นไม่ได้แสดงอยู่ ให้เห็นเป็นประตูปิด ไม่เป็นช่องมืด
-    G.userData.caps = []; if (link) for (const e of map.edges) { const p = g.nodes[e.from], o = g.nodes[e.to]; if (e.kind !== 'walk' || mine(p) === mine(o)) continue; const [w, d] = mine(p) ? [p, o] : [o, p], h = Math.round(Math.atan2(d.x - w.x, -(d.y - w.y)) / RAD), cap = new THREE.Group(); cap.add(...[-90, 90].map(k => onWall(new THREE.PlaneGeometry(3.1, TALL), mat(T.wall), d, h + k, TALL / 2, 0)), onWall(new THREE.PlaneGeometry(3, TALL), mat(T.wall), d, h, TALL / 2, .06), onWall(new THREE.PlaneGeometry(2.1, 2.15), mat(doorTex('entry')), d, h, 1.075, .1), onWall(new THREE.BoxGeometry(2.5, .4, .06), mat(signTex(map.buildings.find(x => x.id === d.building).short_th)), d, h, 2.46, .12)); cap.userData.z = d.building + ':' + d.floor; G.add(cap); G.userData.caps.push(cap); }
+    G.userData.caps = []; for (const e of link ? map.edges : joins) { const p = g.nodes[e.from], o = g.nodes[e.to]; if (e.kind !== 'walk' || mine(p) === mine(o)) continue; const [w, d] = mine(p) ? [p, o] : [o, p], h = Math.round(Math.atan2(d.x - w.x, -(d.y - w.y)) / RAD), cap = new THREE.Group(); cap.add(...[-90, 90].map(k => onWall(new THREE.PlaneGeometry(3.1, TALL), mat(T.wall), d, h + k, TALL / 2, 0)), onWall(new THREE.PlaneGeometry(3, TALL), mat(T.wall), d, h, TALL / 2, .06), onWall(new THREE.PlaneGeometry(2.1, 2.15), mat(doorTex('entry')), d, h, 1.075, .1), onWall(new THREE.BoxGeometry(2.5, .4, .06), mat(signTex(map.buildings.find(x => x.id === d.building).short_th)), d, h, 2.46, .12)); cap.userData.z = d.building + ':' + d.floor; G.add(cap); G.userData.caps.push(cap); }
     G.visible = false; world.add(G); return G;
   }
 

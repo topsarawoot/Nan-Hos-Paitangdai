@@ -18,6 +18,15 @@ export const WORDS = {
 const ASK = [[['ตรวจปัสสาวะ', 'ตรวจฉี่', 'เก็บปัสสาวะ', 'เก็บฉี่', 'ส่งปัสสาวะ', 'ส่งฉี่', 'urine'], ['F2-LAB', 'F1-WC', 'F2-URO']], [['ปัสสาวะ'], ['F2-URO', 'F1-WC', 'F2-LAB']]];
 // อาการฉุกเฉิน: ไม่นำทาง ให้เรียกคนทันที
 const URGENT = ['หายใจไม่ออก', 'หายใจไม่ทัน', 'หายใจลำบาก', 'เจ็บหน้าอก', 'เจ็บอก', 'แน่นหน้าอก', 'หมดสติ', 'เป็นลม', 'จะเป็นลม', 'ชักเกร็ง', 'กำลังชัก', 'เลือดไหลไม่หยุด', 'ปากเบี้ยว', 'หน้าเบี้ยว', 'แขนขาอ่อนแรง', 'แขนอ่อนแรง', 'ฉุกเฉิน', 'ช่วยด้วย', 'emergency', 'chest pain', 'cannot breathe', "can't breathe", 'short of breath', 'stroke', 'unconscious', 'fainted', 'bleeding', 'help me'];
+// คำเรียกในแผนที่จริง: ใส่ say ที่จุด และ ask ระดับบนใน map.json ห้องที่ไม่มีในแผนที่จะไม่ถูกพูดถึง
+let known = null;
+export function learn(map) {
+  if (known === map) return; known = map; const ids = new Set(map.nodes.map(n => n.id));
+  for (const id of Object.keys(WORDS)) if (!ids.has(id)) delete WORDS[id];
+  for (const n of map.nodes) if (n.say) WORDS[n.id] = [...(WORDS[n.id] || []), ...n.say];
+  if (map.ask) ASK.splice(0, ASK.length, ...map.ask);
+  for (const a of ASK) a[1] = a[1].filter(id => ids.has(id));
+}
 const WHEEL = ['รถเข็น', 'วีลแชร์', 'วิลแชร์', 'เดินไม่ไหว', 'เดินไม่ได้', 'ขึ้นบันไดไม่ไหว', 'ขึ้นบันไดไม่ได้', 'wheelchair', 'cannot walk', "can't walk"];
 export const clean = t => t.toLowerCase().normalize('NFC').replace(/\u0e4d([\u0e48-\u0e4b]?)\u0e32/g, '$1\u0e33').replace(/[\s"'“”‘’.,!?ๆฯ\u200b\u2060]/g, '');
 // ระยะแก้คำแบบเลื่อนหน้าต่าง: ทนคำที่ระบบถอดเสียงฟังเพี้ยนหนึ่งตัวอักษร
@@ -27,11 +36,11 @@ function near(text, w) { if (w.length < 6) return false; let p = new Array(text.
 export function understand(said) {
   const t = clean(said), has = l => l.some(w => t.includes(clean(w))), wheel = has(WHEEL); if (!t) return { kind: 'none', ids: [], wheel };
   if (has(URGENT)) return { kind: 'urgent', ids: [], wheel };
-  for (const [w, ids] of ASK.slice(0, 1)) if (has(w)) return { kind: 'ask', ids, wheel };
+  for (const [w, ids] of ASK.slice(0, 1)) if (ids.length && has(w)) return { kind: 'ask', ids, wheel };
   const hit = {}; let rest = t; const all = Object.entries(WORDS).flatMap(([id, l]) => l.map(w => [id, clean(w)])).sort((a, b) => b[1].length - a[1].length);
   for (const [id, w] of all) { const at = rest.indexOf(w); if (at < 0) continue; hit[id] ??= t.indexOf(w); rest = rest.replace(w, '|'); } // ตัดคำที่จับได้แล้ว คำสั้นข้างในจะไม่ถูกนับซ้ำ
   let ids = Object.keys(hit).sort((a, b) => hit[a] - hit[b]);
-  if (!ids.length && has(ASK[1][0])) return { kind: 'ask', ids: ASK[1][1], wheel };
+  if (!ids.length && ASK[1]?.[1].length && has(ASK[1][0])) return { kind: 'ask', ids: ASK[1][1], wheel };
   if (!ids.length) ids = [...new Set(all.filter(([, w]) => near(t, w)).map(([id]) => id))];
   return { kind: !ids.length ? 'none' : ids.length === 1 ? 'go' : 'ask', ids: ids.slice(0, 3), wheel };
 }
