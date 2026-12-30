@@ -1,12 +1,14 @@
 // หน้าแรกของแอป: แผนที่ทั้งโรงพยาบาลแบบ 3 มิติ ลำดับเดียวกับแอปแผนที่ทั่วไป
-//   home ค้นหาว่าจะไปไหน > where บอกว่าอยู่ที่ไหน > route เห็นเส้นทาง ระยะ เวลา แล้วกดเริ่ม  (find = กำลังพิมพ์)
+//   home ค้นหาว่าจะไปไหน > where บอกว่าอยู่ที่ไหน > route เห็นเส้นทาง ระยะ เวลา > nav นำทางทีละช่วงบนแผนที่ 3 มิติ  (find = กำลังพิมพ์)
+// ในอาคาร = เปิดหลังคาตึกที่ชั้นหนึ่ง เห็นห้องและทางเดิน (floors.js) ใช้ได้ทั้งตอนเลือกห้องและตอนนำทาง
 // เลือกได้สามทางเหมือนกันทุกขั้น: พิมพ์หรือพูด สแกนป้าย QR หรือแตะตึกแล้วเลือกจากป๊อปอัป (มีผัง 2 มิติทีละชั้น)
 // ตัวตึกสร้างจาก buildings ใน map.json เพิ่มหรือย้ายตึกได้โดยไม่ต้องแก้โค้ด
 const Campus = (() => {
   const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), H = 4.4, still = matchMedia('(prefers-reduced-motion: reduce)');
-  const C = { from: null, to: null, pick: 'to', b: null, f: 1, find: false, plan: false, turn: false, moved: false, prev: null }, // find = ช่องพิมพ์เปิดอยู่ turn = ลากแล้วหมุน moved = ผู้ใช้ขยับภาพเอง prev = มุมก่อนเปิดป๊อปอัป
+  const C = { from: null, to: null, pick: 'to', b: null, f: 1, find: false, plan: false, turn: false, moved: false, prev: null, inside: false, F: 1, nav: null }, // inside = เปิดหลังคาทั้งโรงพยาบาลที่ชั้น F nav = กำลังนำทาง { st ขั้นทั้งหมด, i ขั้นที่อยู่, d ระยะบนเส้น, to ระยะที่กำลังไป, inside, look ชั้นที่แตะดูเอง, over ยังดูภาพรวม }
+    // find = ช่องพิมพ์เปิดอยู่ turn = ลากแล้วหมุน moved = ผู้ใช้ขยับภาพเอง prev = มุมก่อนเปิดป๊อปอัป
     ZOOM = [50, 950], A = () => window.app, n = id => A().node(id);
-  let ren = null, scene, cam, root, path, dots = [], tags = [], night = null, dead = false, loop = 0, orbit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, d: 200, ox: 0, oy: 0 }, goal = null, pts = [], drive = null; // drive = โหมดเดินบนแผนที่ (stroll.js) คุมกล้องแทน
+  let ren = null, scene, cam, root, path, dots = [], tags = [], night = null, dead = false, loop = 0, orbit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, d: 200, ox: 0, oy: 0 }, goal = null, pts = [], cuts = new Map(), rooms = new Map();
 
   // ระดับพื้นชั้น f (เมตร) ใช้ levels จริงของตึกถ้ามี ทางเชื่อมที่ต่อชั้น 4 กับชั้น 5 จึงอยู่ระดับเดียวกันในภาพ
   const lvl = (b, f) => b.levels ? b.levels[f - 1] ?? b.levels[b.levels.length - 1] + 4 : (f - 1) * H, tall = b => lvl(b, b.floors + 1), real = () => A().map.buildings.filter(b => !b.walkway && !b.context && !b.hidden);
@@ -67,7 +69,7 @@ const Campus = (() => {
         own(box(bw + .8, edge ? .7 : 1.3, bd + .8, bx + bw / 2, y1 + (edge ? .1 : .3), bz + bd / 2, [rx, rx, roof, roof, rz, rz]));
       }
       const [tx, tz, tw, td] = b.roof || [x, z, w, d, 0], s = Math.min(tw, td * (b.sign ? 3 : 1)) * (b.sign ? .8 : .62), top = new THREE.Mesh(new THREE.PlaneGeometry(s, b.sign ? s / 4 : s), lam({ map: roofTex(b.sign || b.id, !!b.sign), transparent: !!b.sign })); top.rotation.set(-Math.PI / 2, 0, b.sign ? 0 : innerWidth >= 860 ? -.42 : -Math.PI / 2); top.position.set(tx + tw / 2, (b.roof ? lvl(b, b.roof[4] + 1) : h) + .98, tz + td / 2); if (!b.context) root.add(own(top));
-      if (!b.blocks && !b.context) { box(5, 2.2, 4, x + 6, h + 2, z + 5.500, lam({ color: '#d3bfde' })); box(4, 1.6, 5, x + w - 6, h + 1.7, z + 6, lam({ color: '#d3bfde' })); }
+      if (!b.blocks && !b.context) { own(box(5, 2.2, 4, x + 6, h + 2, z + 5.500, lam({ color: '#d3bfde' }))); own(box(4, 1.6, 5, x + w - 6, h + 1.7, z + 6, lam({ color: '#d3bfde' }))); }
       if (!b.blocks) for (const q of (b.plates[1] || []).slice(1)) own(box(q[2], H, q[3], q[0] + q[2] / 2, H / 2, q[1] + q[3] / 2, [side(2, 1), side(2, 1), roof, roof, side(3, 1), side(3, 1)]));
       const en = !b.blocks && M.nodes.find(k => k.building === b.id && k.type === 'entry'); if (en) own(box(9, .5, 6, en.x, 3.7, en.y, lam({ color: '#f2cf1c' })));
       for (const [px, pz, pw, pd, p0, ph, c] of b.parts || []) own(box(pw, ph, pd, px + pw / 2, p0 + ph / 2, pz + pd / 2, c.startsWith('skin:') ? (m => [m, m, roof, roof, m, m])(side(Math.max(1, Math.round(Math.max(pw, pd) / 6)), Math.max(1, Math.round(ph / 5)), c.slice(5))) : c === 'chevron' ? lam({ map: skins.chev ||= chevron() }) : c.startsWith('text:') ? lam({ map: words(c.slice(5), Math.max(pw, pd), ph) }) : lam({ color: c }))); // ชิ้นส่วนเด่นของตึก เช่น กันสาด แผงไม้
@@ -76,25 +78,55 @@ const Campus = (() => {
     // ทางเชื่อมระหว่างตึก: [x, y, กว้าง, ลึก, [ระดับพื้นแต่ละชั้น]]
     for (const [lx, lz, lw, ld, ys, staff] of M.links || []) { const n0 = root.children.length, long = lw > ld, m = lam({ color: '#cbb4d6' }); for (const y of ys) { box(lw, .4, ld, lx + lw / 2, y, lz + ld / 2, lam({ color: '#efe6f4' })); for (const s of [0, 1]) box(long ? lw : .2, 1.1, long ? .2 : ld, lx + (long ? lw / 2 : s * lw), y + .75, lz + (long ? s * ld : ld / 2), lam({ color: '#fbf8fd' })); } const topY = Math.max(...ys) + 3.6; box(lw, .4, ld + .6, lx + lw / 2, topY, lz + ld / 2, lam({ color: staff ? '#c3bdc9' : '#9a63b8' })); /* สีเทา = ทางเฉพาะเจ้าหน้าที่ */ const L = long ? lw : ld, k = Math.max(1, Math.round(L / 9)); for (let q = 0; q <= k; q++) for (const s of [.06, .94]) { const a = (1.5 + (L - 3) * q / k) / L; box(.45, topY, .45, lx + lw * (long ? a : s), topY / 2, lz + ld * (long ? s : a), m); } root.children.slice(n0).forEach(o => { o.userData.l = `${lx},${lz}`; }); }
     // ต้นไม้และรถ
-    const spots = site().trees;
+    for (const [spots, roofed] of [[site().trees.filter(t => !t[2]), false], [site().trees.filter(t => t[2]), true]]) { if (!spots.length) continue;
     const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(.35, .5, 2.4, 6), lam({ color: '#8a6a56' }), spots.length), lf = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.5, 1), lam({ color: night ? '#6a9a68' : '#8fbf78', flatShading: true }), spots.length), m4 = new THREE.Matrix4();
-    spots.forEach(([x, z, up = 0, big = 1], i) => { const k = (.8 + (i * 37 % 10) / 22) * big; tr.setMatrixAt(i, m4.makeScale(big, big, big).setPosition(x, up + 1.2 * big, z)); lf.setMatrixAt(i, m4.makeScale(k, k * 1.15, k).setPosition(x, up + 3.7 * k + .6 * big, z)); }); tr.castShadow = lf.castShadow = true; root.add(tr, lf);
+    spots.forEach(([x, z, up = 0, big = 1], i) => { const k = (.8 + (i * 37 % 10) / 22) * big; tr.setMatrixAt(i, m4.makeScale(big, big, big).setPosition(x, up + 1.2 * big, z)); lf.setMatrixAt(i, m4.makeScale(k, k * 1.15, k).setPosition(x, up + 3.7 * k + .6 * big, z)); }); tr.castShadow = lf.castShadow = true; root.add(tr, lf); if (roofed) tr.userData.l = lf.userData.l = 'roof'; } // ต้นไม้บนดาดฟ้าหายไปพร้อมหลังคา
     if (site().parking) { flat(114, 42, 20, 5, night ? '#3b2949' : '#cdbdd6', .01); flat(114, 53, 20, 5, night ? '#3b2949' : '#cdbdd6', .01); ['#f7f2fa', '#7d3f9f', '#c9b2dc', '#4a2852', '#f2cf1c', '#e8dcef'].forEach((c, i) => { const x = 117 + (i % 3) * 6, z = i < 3 ? 44.500 : 55.500; box(2, 1, 4.2, x, .8, z, lam({ color: c })); box(1.8, .8, 2.2, x, 1.6, z, lam({ color: '#8f7aa3' })); }); pts.push(new THREE.Vector3(132, 0, 40), new THREE.Vector3(132, 0, 60)); }
     const sun = new THREE.DirectionalLight('#fff6e6', site() === DEMO ? .58 : .6); { const [gx, gz] = site().ground; sun.position.set(gx - 100, 120, gz + (site() === DEMO ? 24 : 110)); sun.target.position.set(gx, 0, gz); } sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 90, bottom: -90, near: 20, far: 320 }); sun.shadow.bias = -.0008; root.add(sun, sun.target, new THREE.HemisphereLight('#ffffff', '#d8c6e2', site() === DEMO ? .62 : .64));
+    // ระนาบตัดของแต่ละตึก: เลื่อนลงมาที่ชั้นไหน ส่วนที่อยู่เหนือชั้นนั้นหายไป เห็นข้างในแทน
+    const old = cuts; cuts = new Map(); rooms = new Map();
+    for (const o of root.children) { const k = o.userData.b || (o.userData.l != null ? '~' : null); if (!k) continue; if (!cuts.has(k)) { const b = k === '~' ? null : A().bld(k), y = old.get(k)?.y ?? 9e3; cuts.set(k, { b, y, to: old.get(k)?.to ?? 9e3, f: null, p: new THREE.Plane(new THREE.Vector3(0, -1, 0), y) }); } for (const m of [].concat(o.material)) { m.clippingPlanes = [cuts.get(k).p]; m.clipShadows = true; } }
+    for (const c of cuts.values()) if (c.b) { c.cap = Floors.cap(c.b); root.add(c.cap); }
     path = new THREE.Group(); root.add(path); ren.shadowMap.needsUpdate = true;
   }
   function init() {
     if (ren || dead) return; try { ren = new THREE.WebGLRenderer({ canvas: $('c3'), antialias: true, alpha: true }); } catch { dead = true; return; }
-    ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.shadowMap.autoUpdate = false; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(32, 1, 1, 1600); gestures();
+    ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.shadowMap.autoUpdate = false; ren.localClippingEnabled = true; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(32, 1, 1, 1600); gestures();
   }
+
+  /* ---------- เปิดหลังคา: ตึกไหน ชั้นไหน ---------- */
+  const onWay = () => new Set((C.nav?.st || steps() || []).flatMap(s => [n(s.from).building, n(s.to).building]));
+  // จุดที่กำลังดูอยู่: ตึก ชั้น และระดับความสูงจริง
+  function focus() {
+    const N = C.nav; if (C.b) { const b = A().bld(C.b); return { b, f: C.f || 1, h: lvl(b, C.f || 1) }; }
+    if (N?.look) { const b = A().bld(N.look.b); return { b, f: N.look.f, h: lvl(b, N.look.f) }; }
+    const k = N ? n(N.i < N.st.length ? N.st[N.i].from : C.to) : n(C.from), b = A().bld(k.building), out = b.walkway || b.hidden; return { b: out ? null : b, f: k.floor, h: lvl(b, k.floor), at: k };
+  }
+  const level = (b, h) => { let f = 1; while (f < b.floors && lvl(b, f + 1) <= h + 1.6) f++; return f; }; // ชั้นที่อยู่ระดับเดียวกันของอีกตึก เลขชั้นอาจไม่ตรงกัน
+  const opened = () => !!(C.nav ? C.nav.inside : C.b || (mode() === 'route' ? C.solo : C.inside));
+  function aim() {
+    const on = opened(), all = on && !C.nav && !C.b && mode() !== 'route', F = on && !all ? focus() : null, way = C.nav ? onWay() : null; let top = 0;
+    for (const [k, c] of cuts) { if (!c.b) continue; const b = c.b, has = !b.context && !b.hidden;
+      c.f = !on ? null : all ? has && C.F <= b.floors ? C.F : null : F.b === b ? F.f : way?.has(b.id) && has && tall(b) > F.h + 1 ? level(b, F.h) : 0;
+      if (c.f === 0 && tall(b) <= Floors.LOW + .5) c.f = null; const was = c.to; c.to = c.f == null ? 9e3 : c.f ? lvl(b, c.f) : Floors.LOW; if (c.f && all) top = Math.max(top, c.to);
+      if (c.y > 1e3 && c.to < 1e3) c.y = tall(b) + 5; if (c.f) { const id = `${b.id}:${c.f}`; if (!rooms.has(id)) { const m = Floors.build(b, c.f, c.to); m.visible = false; root.add(m); rooms.set(id, m); } } if (was !== c.to) c.fresh = true; }
+    const l = cuts.get('~'); if (l) { l.to = !on ? 9e3 : (all ? top : F.h) + 1.35; if (l.y > 1e3 && l.to < 1e3) l.y = 30; }
+    return F;
+  }
+  function slide(dt) { // เลื่อนระนาบตัดเข้าหาเป้าหมายทุกเฟรม คืนค่าว่ายังขยับอยู่ไหม
+    let busy = false; for (const c of cuts.values()) { const goto = c.to > 1e3 ? (c.b ? tall(c.b) + 5 : 30) : c.to; if (c.y < 1e3 && Math.abs(c.y - goto) > .04) { c.y = still.matches ? goto : c.y + (goto - c.y) * Math.min(1, dt * 7); busy = true; } else if (c.y < 1e3 || c.to < 1e3) { c.y = c.to > 1e3 ? 9e3 : c.to; if (c.fresh) { c.fresh = false; busy = true; ren.shadowMap.needsUpdate = true; } } c.p.constant = c.y; if (c.cap) c.cap.visible = c.f === 0 && c.y < Floors.LOW + 1; }
+    for (const [id, m] of rooms) { const c = cuts.get(m.userData.b); m.visible = c.f === m.userData.room && Math.abs(c.y - m.position.y) < 1.6; } return busy;
+  }
+  function peek(b) { const N = C.nav, F = focus(), f = b === F.b ? F.f : level(b, F.h); N.look = null; const me = focus(); N.inside = true; N.over = false; if (me.b !== b) N.look = { b: b.id, f }; navShow(); } // แตะตึกระหว่างนำทาง
+  const roofOf = b => { const c = cuts.get(b.id); return c && c.to < tall(b) ? c.to + .5 : tall(b) + .6; };
 
   /* ---------- กล้อง ---------- */
   // ox, oy = เลื่อนกลางภาพให้พ้นแผ่นบนกับป๊อปอัป เก็บไว้กับมุมกล้องจึงเลื่อนนุ่มไปพร้อมกัน
   const place = o => { const el = $('c3'), w = el.clientWidth, h = el.clientHeight, c = Math.cos(o.pitch); cam.aspect = w / h; cam.setViewOffset(w, h, o.ox, o.oy, w, h); cam.position.set(o.x + Math.sin(o.yaw) * c * o.d, o.y + Math.sin(o.pitch) * o.d, o.z + Math.cos(o.yaw) * c * o.d); cam.lookAt(o.x, o.y, o.z); cam.updateMatrixWorld(); };
   // ถอยกล้องให้เห็นจุดที่กำหนดครบ ในพื้นที่ว่างระหว่างแผ่นบนกับแผ่นล่าง
-  const topH = () => ui() === 'home' ? $('xTop').offsetHeight + ($('xHere').hidden ? 0 : $('xHere').offsetHeight + 8) : $('cEnds').offsetHeight + 16, botH = () => $('cPop').offsetHeight || (ui() === 'route' ? $('cSheet') : $('xDock')).offsetHeight;
+  const topH = () => ui() === 'nav' ? $('nTop').offsetHeight : ui() === 'home' ? $('xTop').offsetHeight + ($('xHere').hidden ? 0 : $('xHere').offsetHeight + 8) : $('cEnds').offsetHeight + 16, botH = () => $('cPop').offsetHeight || $(ui() === 'nav' ? 'nFoot' : ui() === 'route' ? 'cSheet' : 'xDock').offsetHeight;
   function frameOn(list, yaw, pitch, side = 0) {
-    const c = $('c3'), w = c.clientWidth, h = c.clientHeight, wide = innerWidth >= 860, top = wide ? 40 : topH() + (C.b ? 18 : 30), bot = wide ? 40 : botH() + 34, free = Math.max(160, h - top - bot), left = wide ? ($('cTop').offsetWidth || $('xTop').offsetWidth) + 60 : 14, ctl = !wide && ui() === 'route' ? 64 : 0, room = w - left - ctl - (wide ? 40 : 14) - side; // ctl = เว้นที่ให้ปุ่มซูมด้านขวา
+    const c = $('c3'), w = c.clientWidth, h = c.clientHeight, wide = innerWidth >= 860, top = wide ? 40 : topH() + (C.b ? 18 : 30), bot = wide ? 40 : botH() + 34, free = Math.max(160, h - top - bot), left = wide ? ($('cTop').offsetWidth || $('xTop').offsetWidth) + 60 : 14, ctl = !wide && !C.pick ? 46 : 0, room = w - left - ctl - (wide ? 40 : 14) - side; // ctl = เว้นที่ให้ปุ่มซูมด้านขวา
     const mid = new THREE.Box3().setFromPoints(list).getCenter(new THREE.Vector3()), o = { x: mid.x, y: mid.y * .6, z: mid.z, yaw, pitch, d: 60, ox: wide ? -(left - 40) / 2 : ctl / 2, oy: -(top - bot) / 2 }, v = new THREE.Vector3();
     for (; o.d < 900; o.d *= 1.05) { place(o); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const p of list) { v.copy(p).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } if ((x1 - x0) * w / 2 < room && (y1 - y0) * h / 2 < free) { const dx = (x0 + x1) / 2 * w / 2 + o.ox, dy = (y0 + y1) / 2 * h / 2 - (bot - top) / 2; const r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), u = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), k = 2 * o.d * Math.tan(cam.fov * Math.PI / 360) / h; o.x += r.x * dx * k + u.x * dy * k; o.y += u.y * dy * k; o.z += r.z * dx * k + u.z * dy * k; break; } }
     return o;
@@ -108,38 +140,41 @@ const Campus = (() => {
   }
   const touched = () => { goal = null; if (!C.moved) { C.moved = true; controls(); } };
   const zoomBy = k => { const o = { ...(goal?.b || orbit) }; o.d = lim(o.d * k, ...ZOOM); C.moved = true; fly(o, false, 240); controls(o.d); wake(); };
-  function controls(d = orbit.d) { $('cFitBox').hidden = !C.moved; $('cPan').setAttribute('aria-pressed', !C.turn); $('cTurn').setAttribute('aria-pressed', C.turn); $('cIn').disabled = d <= ZOOM[0] + 1; $('cOut').disabled = d >= ZOOM[1] - 1; }
+  function controls(d = orbit.d) { $('cFitBox').hidden = !C.moved && !C.nav?.look; $('cPan').setAttribute('aria-pressed', !C.turn); $('cTurn').setAttribute('aria-pressed', C.turn); $('cIn').disabled = d <= ZOOM[0] + 1; $('cOut').disabled = d >= ZOOM[1] - 1; }
   function gestures() { // นิ้วเดียว = เลื่อนหรือหมุนตามปุ่ม สองนิ้ว = ซูม เลื่อน และบิดเพื่อหมุน
     const el = $('c3'), P = new Map(); let moved = 0, gap = 0, mid = null, ang = 0;
     el.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); if (P.size === 1) moved = 0; gap = 0; mid = null; });
     el.addEventListener('pointermove', e => {
-      const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); P.set(e.pointerId, [e.clientX, e.clientY]); if (moved > 8 && !drive) touched();
-      if (drive) { if (P.size === 1) return drive.turn(dx, dy); const [a, b] = [...P.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) drive.zoom(gap / g); gap = g; return; }
+      const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); P.set(e.pointerId, [e.clientX, e.clientY]); if (moved > 8) touched();
       if (P.size === 1) { if (C.turn) { orbit.yaw -= dx * .006; orbit.pitch = lim(orbit.pitch + dy * .005, .28, 1.45); } else pan(dx, dy); }
       else { const [a, b] = [...P.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], t = Math.atan2(b[1] - a[1], b[0] - a[0]); if (gap) { orbit.d = lim(orbit.d * gap / g, ...ZOOM); orbit.yaw += Math.atan2(Math.sin(t - ang), Math.cos(t - ang)); pan(m[0] - mid[0], m[1] - mid[1]); } gap = g; mid = m; ang = t; }
     });
-    const up = e => { const tap = P.size === 1 && moved < 9 && e.type === 'pointerup'; P.delete(e.pointerId); gap = 0; if (!drive) controls(); if (tap && !drive) pick(e); };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('wheel', e => { e.preventDefault(); goal = null; if (drive) return drive.zoom(Math.exp(e.deltaY * .001)); touched(); orbit.d = lim(orbit.d * Math.exp(e.deltaY * .001), ...ZOOM); controls(); }, { passive: false });
+    const up = e => { const tap = P.size === 1 && moved < 9 && e.type === 'pointerup'; P.delete(e.pointerId); gap = 0; controls(); if (tap) pick(e); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('wheel', e => { e.preventDefault(); goal = null; touched(); orbit.d = lim(orbit.d * Math.exp(e.deltaY * .001), ...ZOOM); controls(); }, { passive: false });
   }
   const ray = typeof THREE === 'undefined' ? null : new THREE.Raycaster();
-  function pick(e) { if (C.find) return shutFind(true); if (mode() === 'route') return;
-    const on = tags.find(g => g.e.onclick && g.e.style.visibility !== 'hidden' && (q => e.clientX >= q.left && e.clientX <= q.right && e.clientY >= q.top && e.clientY <= q.bottom)(g.e.getBoundingClientRect())); if (on) return on.e.click(); // ป้ายไม่รับนิ้วเอง ลากผ่านป้ายจึงเลื่อนแผนที่ได้
-    const r = $('c3').getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam); const hit = ray.intersectObjects(root.children, false).find(h => h.object.userData.b); if (!hit) { if (C.b) leave(); return; } const b = A().bld(hit.object.userData.b); b.context ? A().tip(L(`${b.short_th} ยังไม่มีแผนที่ในแอป`, `No map of ${b.short_en} yet`), 2600) : enter(b.id); }
+  function pick(e) { if (C.find) return shutFind(true); if (mode() === 'route' && !C.nav) return;
+    const on = tags.find(g => g.e.onclick && g.e.style.visibility !== 'hidden' && (q => e.clientX >= q.left - 4 && e.clientX <= q.right + 4 && e.clientY >= q.top - 4 && e.clientY <= q.bottom + 4)(g.e.getBoundingClientRect())); if (on) return on.e.click(); // ป้ายไม่รับนิ้วเอง ลากผ่านป้ายจึงเลื่อนแผนที่ได้
+    const r = $('c3').getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam); const hit = ray.intersectObjects(root.children, false).find(h => h.object.visible && (h.object.userData.b || h.object.userData.cap) && h.point.y <= (cuts.get(h.object.userData.b)?.y ?? 9e3) + (h.object.userData.room ? 9 : .2)); if (!hit) { if (C.b) leave(); return; }
+    const u = hit.object.userData, b = A().bld(u.b || u.cap); if (b.context) return A().tip(L(`${b.short_th} ยังไม่มีแผนที่ในแอป`, `No map of ${b.short_en} yet`), 2600);
+    if (C.nav) return peek(b);
+    if (u.room && (C.b === b.id || orbit.d < NEAR)) { const k = spots(b, u.room).map(k => [Math.hypot(...Floors.inset(k).map((v, i) => v - [hit.point.x, hit.point.z][i])), k.id]).sort((a, c) => a[0] - c[0])[0]; if (k && k[0] < 3.2) return choose(k[1]); } // แตะที่ห้องได้เลย
+    if (C.b !== b.id) enter(b.id, u.room); }
 
   /* ---------- วาดทุกเฟรมเฉพาะตอนเห็น ---------- */
-  let last = '';
+  let last = '', clock = 0;
   function frame(t) {
     loop = 0; const c = $('c3'); if ($('campus').hidden || c.hidden) return; const w = c.clientWidth, h = c.clientHeight, pr = ren.getPixelRatio();
-    if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { ren.setSize(w, h, false); if (!drive && !C.moved && !C.find) view(true); }
-    if (drive) { drive.tick(t, w, h); ren.render(scene, cam); } else {
+    if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { ren.setSize(w, h, false); if (!C.moved && !C.find) view(true); }
+    const dt = Math.min(.2, (t - (clock || t)) / 1000); clock = t; if (slide(dt)) last = ''; walk(dt);
     if (goal) { goal.t0 ||= t; goal.k = Math.min(1, (t - goal.t0 + 8) / goal.ms); const k = 1 - Math.pow(1 - goal.k, 3); for (const q in orbit) orbit[q] = goal.a[q] + (goal.b[q] - goal.a[q]) * k; if (goal.k === 1) goal = null; }
-    place(orbit); if (dots.length) { const L = path.userData.len, S = path.userData.at; dots.forEach((o, i) => o.position.copy(S(((still.matches ? 0 : t * .014) + i * L / dots.length) % L))); } const now = Object.values(orbit).map(v => v.toFixed(4)).join() + w + h + night; if (now === last && !dots.length) return void (loop = requestAnimationFrame(frame)); last = now; ren.render(scene, cam); } // นิ่งแล้วไม่วาดซ้ำ ประหยัดแบตเตอรี่
-    const v = new THREE.Vector3(), used = [], box0 = c.getBoundingClientRect(); for (const id of ['cTop', 'cSheet', 'cPop', 'cCtl', 'xTop', 'xHere', 'xDock', 'skTop', 'skChip', 'skFoot']) if (!$(id).hidden && $(id).offsetWidth) { const q = $(id).getBoundingClientRect(); used.push([q.left - box0.left - 6, q.top - box0.top - 6, q.right - box0.left + 6, q.bottom - box0.top + 6]); }
+    place(orbit); if (dots.length) { const L = path.userData.len, S = path.userData.at; dots.forEach((o, i) => { o.position.copy(S(((still.matches ? 0 : t * .014) + i * L / dots.length) % L)); o.visible = path.userData.h == null || Math.abs(o.position.y - path.userData.h) < 1.4; }); } const now = Object.values(orbit).map(v => v.toFixed(4)).join() + w + h + night; if (now === last && !dots.length) return void (loop = requestAnimationFrame(frame)); last = now; ren.render(scene, cam); // นิ่งแล้วไม่วาดซ้ำ ประหยัดแบตเตอรี่
+    const v = new THREE.Vector3(), used = [], box0 = c.getBoundingClientRect(); for (const id of ['cTop', 'cSheet', 'cPop', 'cCtl', 'cLvl', 'cMode', 'xTop', 'xHere', 'xDock', 'nTop', 'nFoot']) if (!$(id).hidden && $(id).offsetWidth) { const q = $(id).getBoundingClientRect(); used.push([q.left - box0.left - 6, q.top - box0.top - 6, q.right - box0.left + 6, q.bottom - box0.top + 6]); }
     for (const g of tags) {
-      const gone = drive && (g.p.distanceTo(cam.position) > (g.end ? 400 : 190) || v.copy(g.p).applyMatrix4(cam.matrixWorldInverse).z > -4); if (gone) { g.e.style.visibility = 'hidden'; continue; }
-      v.copy(g.p).project(cam); const half = (g.w ||= g.e.offsetWidth) / 2, th = g.h ||= g.e.offsetHeight; let gx = (v.x + 1) / 2 * w; let gy = (1 - v.y) / 2 * h; if (drive && g.end) gy = Math.max(gy, $('skTop').offsetTop + $('skTop').offsetHeight + th + 8); if (g.end || !drive && gx > -half && gx < w + half) gx = lim(gx, half + 8, w - half - 8); // ป้ายริมจอขยับเข้ามาให้อ่านครบ
-      const at = y => [gx - half - 2, y - th - 2, gx + half + 2, y + 2], bad = r => r[0] < 2 || r[2] > w - 2 || used.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]); let r = at(gy), hit = !g.end && (g.far || !drive) && bad(r); if (hit && g.gate) { gy += th + 10; r = at(gy); hit = bad(r); } // ป้ายประตูชนป้ายอื่น ลองห้อยลงด้านล่างแทน
-      g.e.style.visibility = hit ? 'hidden' : ''; if (!hit) used.push(r);
+      if (g.near && orbit.d > g.near) { g.e.style.visibility = 'hidden'; continue; }
+      v.copy(g.p).project(cam); const half = (g.w ||= g.e.offsetWidth) / 2, th = g.h ||= g.e.offsetHeight; let gx = (v.x + 1) / 2 * w; let gy = (1 - v.y) / 2 * h; if (gx > -half && gx < w + half) gx = lim(gx, half + 8, w - half - 8); // ป้ายริมจอขยับเข้ามาให้อ่านครบ
+      const at = y => [gx - half - 2, y - th - 2, gx + half + 2, y + 2], bad = r => r[0] < 2 || r[2] > w - 2 || used.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]); const r = at(gy), hit = g.end ? r[2] < 0 || r[0] > w : bad(r);
+      g.e.style.visibility = hit ? 'hidden' : ''; if (!hit && !g.me) used.push(r);
       g.e.style.transform = `translate(${gx.toFixed(1)}px,${gy.toFixed(1)}px) translate(-50%,-100%)`;
     }
     loop = requestAnimationFrame(frame);
@@ -147,30 +182,36 @@ const Campus = (() => {
   const wake = () => { last = ''; if (!loop) loop = requestAnimationFrame(frame); };
 
   /* ---------- เส้นทางบนฉาก ---------- */
-  function drawPath(steps) {
+  function drawPath(steps, thin) { // thin = ดูในอาคาร เส้นต้องแคบกว่าทางเดิน
     path.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); path.clear(); dots = []; if (!steps) return;
-    const at = k => new THREE.Vector3(k.x, lvl(A().bld(k.building), k.floor) + .9, k.y), P = [at(n(steps[0].from))]; for (const s of steps) { const b = at(n(s.to)); if (b.distanceTo(P[P.length - 1]) > .1) P.push(b); }
-    const add = (r, c, o) => { const m = new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, fog: false }); for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], L = a.distanceTo(b), g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 10), m); g.position.copy(a).add(b).multiplyScalar(.5); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); g.renderOrder = o; path.add(g); } for (const p of P) { const g = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), m); g.position.copy(p); g.renderOrder = o; path.add(g); } };
-    add(1.55, '#ffffff', 20); add(1, '#7d3fb0', 21);
-    const cut = [0]; for (let i = 1; i < P.length; i++) cut.push(cut[i - 1] + P[i - 1].distanceTo(P[i])); const L = cut[cut.length - 1];
-    path.userData = { len: L, at: d => { let i = 1; while (i < cut.length - 1 && cut[i] < d) i++; return P[i - 1].clone().lerp(P[i], (d - cut[i - 1]) / (cut[i] - cut[i - 1])); } };
-    for (let i = 0; i < Math.max(3, Math.round(L / 14)); i++) { const o = new THREE.Mesh(new THREE.SphereGeometry(.85, 12, 10), new THREE.MeshBasicMaterial({ color: '#f2cf1c', depthTest: false, transparent: true, fog: false })); o.renderOrder = 23; path.add(o); dots.push(o); }
-    for (const [p, c] of [[P[0], '#1f7fd6'], [P[P.length - 1], '#f2cf1c']]) { const o = new THREE.Mesh(new THREE.SphereGeometry(2.3, 20, 14), new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, fog: false })), w = new THREE.Mesh(new THREE.SphereGeometry(2.9, 20, 14), new THREE.MeshBasicMaterial({ color: '#fff', depthTest: false, transparent: true, fog: false })); o.position.copy(p); w.position.copy(p); w.renderOrder = 24; o.renderOrder = 25; path.add(w, o); }
+    const at = k => new THREE.Vector3(k.x, lvl(A().bld(k.building), k.floor) + .9, k.y), P = [at(n(steps[0].from))], cut = [0], mark = [], [r0, r1] = thin ? [.92, .58] : [1.55, 1];
+    for (const s of steps) { const b = at(n(s.to)), L = b.distanceTo(P[P.length - 1]); if (L > .1) { P.push(b); cut.push(cut[cut.length - 1] + L); } mark.push(cut[cut.length - 1]); }
+    const segs = [], ball = new THREE.SphereGeometry(1, 12, 10); for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], L = a.distanceTo(b), seg = { y: Math.min(a.y, b.y), y1: Math.max(a.y, b.y), m: [] }; for (const [r, c, o] of [[r0, '#ffffff', 20], [r1, '#7d3fb0', 21]]) { const m = new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, fog: false }), g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 10), m); g.position.copy(a).add(b).multiplyScalar(.5); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); g.renderOrder = o; path.add(g); for (const q of [a, b]) { const e = new THREE.Mesh(ball, m); e.scale.setScalar(r); e.position.copy(q); e.renderOrder = o; path.add(e); } seg.m.push(m); } segs.push(seg); }
+    const L = cut[cut.length - 1]; path.userData = { len: L, mark, segs, h: null, pts: P, at: d => { let i = 1; while (i < cut.length - 1 && cut[i] < d) i++; return P[i - 1].clone().lerp(P[i], Math.max(0, Math.min(1, (d - cut[i - 1]) / (cut[i] - cut[i - 1] || 1)))); } };
+    for (let i = 0; i < Math.max(3, Math.round(L / 14)); i++) { const o = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: '#f2cf1c', depthTest: false, transparent: true, fog: false })); o.scale.setScalar(thin ? .5 : .85); o.renderOrder = 23; path.add(o); dots.push(o); }
     return P;
   }
+  function tint(h) { path.userData.h = h == null ? null : h + .9; for (const s of path.userData.segs || []) { const on = h == null || s.y - .9 < h + 1.2 && s.y1 - .9 > h - 1.2; const up = s.y1 - s.y > 1, k = !C.nav || h == null ? on ? 1 : .22 : up ? C.nav.st[C.nav.i]?.kind === 'walk' ? 0 : .75 : on ? 1 : 0; s.m.forEach(m => { m.opacity = k; m.visible = k > 0; }); } } // เส้นของชั้นอื่นจางลง
+  // วงกลมน้ำเงิน = คุณอยู่ตรงนี้  ธงแดง = ที่ที่จะไป  ธงตาหมากรุก = เส้นชัยตอนนำทาง
+  const FLAG = done => `<svg class="flag" viewBox="0 0 72 54" aria-hidden="true"><ellipse cx="36" cy="50.500" rx="8" ry="3" fill="rgba(20,6,26,.35)"/><path d="M36 50V5" stroke="#2d1736" stroke-width="5" stroke-linecap="round"/><path d="M36 50V5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><g class="cloth">${done ? `<path d="M37.500 6h30v21h-30z" fill="#fff" stroke="#1c1022" stroke-width="2"/><path d="M37.500 6h7.500v7h-7.500zM52.500 6h7.500v7h-7.500zM45 13h7.500v7H45zM60 13h7.500v7H60zM37.500 20h7.500v7h-7.500zM52.500 20h7.500v7h-7.500z" fill="#1c1022"/>` : '<path d="M37.500 5.500c7-3 13 4 28 0-3.500 4-3.500 13 0 18-13 4-20-3-28 .5z" fill="#e0162b" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>'}</g></svg>`;
+  const flagAt = (id, p, done) => { const g = tag(`<span class="lb"><b>${esc(A().sh(n(id)))}</b><small>${esc(A().full(n(id)))}</small></span>${FLAG(done)}`, p, 'end goal', null); g.e.setAttribute('aria-label', L('จุดหมาย', 'Destination')); return g; };
+  const meAt = (p, text) => { const g = tag(`${text ? `<span class="lb"><b>${esc(text)}</b></span>` : ''}<i class="dot"></i>`, p, 'end me', null); g.me = !text; return g; };
   function tag(html, p, cls, click) { const e = document.createElement(click ? 'button' : 'div'); e.className = 'tag3 ' + cls; e.innerHTML = html; if (click) e.onclick = click; $('c3tags').append(e); tags.push({ e, p, end: cls.startsWith('end'), far: cls === 'far', rank: 0 }); return tags[tags.length - 1]; }
 
   /* ---------- หน้าจอ ---------- */
   const steps = () => C.from && C.to ? A().route(C.from, C.to) : null, outside = s => new Set(s.flatMap(x => (x.edges || []).flatMap(e => [n(e.from).building, n(e.to).building]))).size > 1;
-  const mode = () => C.pick ? C.b ? 'floor' : 'all' : 'route', other = () => C.pick === 'from' ? 'to' : 'from', ui = () => C.find ? 'find' : !C.pick ? 'route' : C.to ? 'where' : 'home';
+  const NEAR = 170, mode = () => C.pick ? C.b ? 'floor' : 'all' : 'route', other = () => C.pick === 'from' ? 'to' : 'from', ui = () => C.nav ? 'nav' : C.find ? 'find' : !C.pick ? 'route' : C.to ? 'where' : 'home';
   const what = b => L(b.note_th, b.note_en) || A().nm(b).replace(/^(อาคาร|Building) \S+?,? /, '');
   const label = id => { const k = n(id); return `${esc(A().nm(k))}<small>${esc(A().full(k))}</small>`; };
   function view(now) { // จัดมุมกล้องตามโหมด
-    if (!ren || $('c3').hidden) return; C.moved = false; if (C.b) { const b = A().bld(C.b), [x, z, w, d] = b.plates['*'][0], g = 5; return fly(frameOn([[x - g, z - g], [x + w + g, z - g], [x - g, z + d + g], [x + w + g, z + d + g]].flatMap(([a, c]) => [0, tall(b) + 9].map(y => new THREE.Vector3(a, y, c))), orbit.yaw, .8), now); }
-    if (mode() === 'route' && path.userData.pts) { const P = path.userData.pts; fly(frameOn([...P, ...P.map(p => p.clone().setY(p.y + 10))], innerWidth >= 860 ? -.42 : -.98, .8, 130), now); }
+    if (!ren || $('c3').hidden) return; C.moved = false; const wide = innerWidth >= 860, around = (x, z, w, d, y0, y1) => [[x, z], [x + w, z], [x, z + d], [x + w, z + d]].flatMap(([a, c]) => [y0, y1].map(y => new THREE.Vector3(a, y, c)));
+    const footprint = (b, f) => { const P = Floors.plates(b, f), x = Math.min(...P.map(p => p[0])), z = Math.min(...P.map(p => p[1])); return [x, z, Math.max(...P.map(p => p[0] + p[2])) - x, Math.max(...P.map(p => p[1] + p[3])) - z]; };
+    if (C.b) { const b = A().bld(C.b), y = lvl(b, C.f || 1); return fly(frameOn(around(...footprint(b, C.f || 1), y, y + 3), baseYaw(), 1), now); }
+    if (C.nav) return navView(now, around, footprint);
+    if (mode() === 'route' && path.userData.pts) { const P = path.userData.pts; return fly(frameOn([...P, ...P.map(p => p.clone().setY(p.y + (C.solo ? 3 : 10))), ...(C.solo ? around(...footprint(focus().b, focus().f), focus().h, focus().h) : [])], wide ? -.42 : -.98, C.solo ? 1 : .8, C.solo ? 0 : 130), now); }
     const o = C.pick && C[other()] && n(C[other()]); // รู้ปลายทางหรือจุดที่ยืนแล้ว พาแผนที่ไปตรงนั้น
-    if (o) { const g = 34, h = A().bld(o.building).walkway ? 6 : tall(A().bld(o.building)) + 12; return fly(frameOn([[-g, -g], [g, -g], [-g, g], [g, g]].flatMap(([a, c]) => [0, h].map(y => new THREE.Vector3(o.x + a, y, o.y + c))), baseYaw(), .88), now); }
-    if (mode() !== 'route') fly(frameOn(pts, baseYaw(), innerWidth >= 860 ? .72 : .88), now);
+    if (o) { const g = 34, h = A().bld(o.building).walkway ? 6 : roofOf(A().bld(o.building)) + 12; return fly(frameOn(around(o.x - g, o.y - g, g * 2, g * 2, 0, h), baseYaw(), .88), now); }
+    if (mode() !== 'route') fly(frameOn(pts, baseYaw(), wide ? .72 : C.inside ? 1.02 : .88), now);
   }
   const asks = k => k === 'from' ? L('คุณอยู่ที่ไหน', 'Where are you?') : L('คุณจะไปที่ไหน', 'Where to?');
   // เวลาของทั้งสองวิธี ให้เทียบกันก่อนเลือก
@@ -189,57 +230,73 @@ const Campus = (() => {
     const here = u === 'home' && C.from && n(C.from); $('xHere').hidden = !here; if (here) $('hereT').innerHTML = `${L('คุณอยู่ที่', 'You are at')}<b>${esc(A().nm(here))}</b>`;
     const past = u === 'home' ? A().recent().filter(x => x.id !== C.from).slice(0, 3) : []; $('recent').hidden = !past.length; // ห้องที่ไปล่าสุด อยู่ในเครื่องนี้เท่านั้น ลบเองใน 7 วัน
     $('recentList').innerHTML = past.map(x => `<button data-pick="${x.id}">${A().ic('clock')}<span>${esc(A().sh(n(x.id)))}</span></button>`).join('') + (past.length ? `<button id="recentClear" aria-label="${L('ล้างที่ไปล่าสุด', 'Clear recent places')}">${A().ic('close')}</button>` : '');
-    if (u === 'route') modes();
+    if (u === 'route') modes(); side();
+  }
+  // ปุ่มสลับ นอกอาคาร/ในอาคาร และปุ่มเลือกชั้น ที่เดียวกันทุกขั้น
+  function side() {
+    const N = C.nav, can = !dead && !C.b && (N || C.pick && !C.find), on = N ? N.inside : C.inside; $('cLeft').hidden = !can; if (!can) return;
+    $('cOutM').setAttribute('aria-pressed', !on); $('cInM').setAttribute('aria-pressed', !!on);
+    const F = N && on ? focus() : null, list = !on ? [] : N ? F.b ? A().floorsOf(F.b) : [] : Array.from({ length: Math.max(...real().map(b => b.floors)) }, (_, i) => i + 1), at = N ? F?.f : C.F;
+    $('cLvl').hidden = list.length < 2; $('cLvl').innerHTML = `<small>${L('ชั้น', 'Floor')}</small>` + list.reverse().map(f => `<button data-l="${f}" aria-pressed="${f === at}" aria-label="${A().fl(f)}">${f}</button>`).join('');
+  }
+  // ชื่อห้องของชั้นที่เปิดดูอยู่ near = แสดงเมื่อซูมใกล้พอ
+  const spots = (b, f) => { const seen = new Set(); return A().map.nodes.filter(k => k.building === b.id && k.floor === f && !k.gone && !k.hub && (!k.up || k.up === f) && ['poi', 'lift', 'stairs', 'entry'].includes(k.type) && !(C.pick === 'to' && k.type !== 'poi') && !seen.has(A().sh(k)) && seen.add(A().sh(k))); };
+  function names(b, f, near, tap) { const y = lvl(b, f) + 2.2; for (const k of spots(b, f)) { const [x, z] = Floors.inset(k), go = tap && !(C.pick === 'to' && k.type !== 'poi'); Object.assign(tag(`${A().ic(k.icon || k.type)}<b>${esc(A().sh(k))}</b>`, new THREE.Vector3(x, y, z), 'rm', go ? () => choose(k.id) : null), { rank: k.type === 'poi' ? 2.5 : 2.7, near }); } }
+  function labels() { // ป้ายชื่อทั้งหมดบนแผนที่ มีแค่ชื่อตึกกับชื่อห้อง ไม่มีประตู
+    tags = []; $('c3tags').replaceChildren(); const N = C.nav, on = opened(), F = on && (N || C.b || mode() === 'route') ? focus() : null, set = C.pick && C[other()] && n(C[other()]), way = N || mode() === 'route' ? onWay() : null, P = path.userData.pts;
+    if (set) { const b = A().bld(set.building), p = new THREE.Vector3(set.x, b.walkway ? 1 : roofOf(b), set.y); C.pick === 'from' ? flagAt(set.id, p) : meAt(p, L('คุณอยู่ที่นี่', 'You are here')); }
+    if (N) { flagAt(C.to, P[P.length - 1].clone(), true); N.me = meAt(path.userData.at(N.d)); }
+    else if (way && P) { meAt(P[0].clone(), A().sh(n(C.from))); flagAt(C.to, P[P.length - 1].clone()); }
+    for (const b of real()) { if (b.id === set?.building || F && b === F.b || N && !on && !N.over && way.has(b.id)) continue; // ไม่ให้ชื่อตึกทับเส้นทาง
+      const [x, z, w, d] = b.plates['*'][0], c = cuts.get(b.id), y = c && c.to < tall(b) ? c.to + 4 : tall(b) + 9; tag(`<b>${esc(A().sh(b))}</b>${way ? '' : `<small>${esc(what(b))}</small>`}`, new THREE.Vector3(x + w / 2, y, z + d / 2), 'bld', way && !N ? null : () => N ? peek(b) : enter(b.id)).rank = way ? way.has(b.id) ? 2 : 5 : b.frame === false ? 3 : 1; }
+    if (!way) for (const b of A().map.buildings.filter(b => b.context && !b.future && !b.quiet)) { const [x, z, w, d] = b.plates['*'][0]; tag(`<b>${esc(A().sh(b))}</b>`, new THREE.Vector3(x + w / 2, tall(b) + 2, z + d / 2), 'far', null).rank = 6; }
+    if (F?.b) names(F.b, F.f, 0, !!C.b); else if (on && !N && C.inside) for (const b of real()) if (C.F <= b.floors) names(b, C.F, NEAR, true);
+    tags.sort((a, b) => a.rank - b.rank); // ป้ายสำคัญจองที่ก่อน ที่เหลือโผล่เมื่อซูมเข้า
   }
   function render(now, keep) {
-    const m = mode(), u = ui(), S = A().S, st = m === 'route' ? steps() : null, out = st && outside(st), flat = m === 'route' && !out; chrome(u);
-    if (!flat && !dead) { init(); if (!dead && night !== isDark()) build(); }
-    const sheet = m === 'route' || dead && m === 'all' && !C.find;
-    $('campus').classList.toggle('flat', flat || dead); $('campus').classList.toggle('dead', dead); $('campus').classList.toggle('finding', C.find); $('c3').hidden = $('c3tags').hidden = flat || dead; $('c2').hidden = !flat; $('cSheet').hidden = !sheet; $('cPop').hidden = m !== 'floor';
-    $('cStroll').hidden = !(st && !dead && Stroll.run(st)); $('cGo').hidden = $('cSteps').hidden = !st; $('cNote').hidden = true;
-    $('campus').dataset.mode = m; $('cList').className = m === 'route' ? 'rows' : 'cards'; tags = []; $('c3tags').replaceChildren();
+    if (!dead) { init(); if (!dead && night !== isDark()) build(); }
+    const m = mode(), u = ui(), S = A().S, st = m === 'route' ? steps() : null, out = st && outside(st); C.solo = !!st && !out; if (C.b) { const l = inside(A().bld(C.b)); if (!l.some(x => x[0] === C.f)) C.f = l[0]?.[0] ?? 1; } chrome(u);
+    const flat = dead && m === 'route', sheet = m === 'route' && !C.nav || dead && m === 'all' && !C.find;
+    $('campus').classList.toggle('flat', dead); $('campus').classList.toggle('dead', dead); $('campus').classList.toggle('finding', C.find); $('c3').hidden = $('c3tags').hidden = dead; $('nTop').hidden = $('nFoot').hidden = !C.nav; $('c2').hidden = !flat; $('cSheet').hidden = !sheet; $('cPop').hidden = m !== 'floor';
+    $('c3dNav').hidden = !st || dead; $('cGo').hidden = $('cSteps').hidden = !st; $('cNote').hidden = true;
+    $('campus').dataset.mode = m; $('cList').className = m === 'route' ? 'rows' : 'cards'; if (!dead) aim();
     const B = real(), who = C.pick === 'from', gates = A().map.nodes.filter(k => k.type === 'entry' && (A().bld(k.building).walkway || k.gate));
     if (m !== 'route') {
       if (dead) { $('cTitle').textContent = who ? L('ตอนนี้คุณอยู่ตึกไหน', 'Which building are you in?') : L('จะไปตึกไหน', 'Which building are you going to?');
         $('cList').innerHTML = B.map(b => `<button data-b="${b.id}"><i>${b.icon ? A().ic(b.icon) : esc(b.id)}</i><b>${esc(b.icon ? A().sh(b) : what(b))}</b><small>${b.icon ? esc(what(b)) : L(`${b.floors} ชั้น`, b.floors > 1 ? `${b.floors} floors` : '1 floor')}</small></button>`).join('') + gates.map(k => `<button data-pick="${k.id}">${A().ic(k.icon)}<b>${esc(A().nm(k))}</b><small>${L('ด้านนอก', 'Outside')}</small></button>`).join(''); }
-      else { drawPath(null); glow(); const set = C[other()] && n(C[other()]);
-        if (set) { const b = A().bld(set.building); tag(`<b>${esc(A().sh(set))}</b><small>${who ? esc(A().full(set)) : L('คุณอยู่ที่นี่', 'You are here')}</small>`, new THREE.Vector3(set.x, b.walkway ? 3 : tall(b) + 3, set.y), who ? 'end to' : 'end', null).rank = 0; }
-        for (const b of B) { if (b.id === set?.building && b.id !== C.b) continue; const [x, z, w, d] = b.plates['*'][0], on = b.id === C.b, t = tag(`<b>${esc(A().sh(b))}</b><small>${esc(what(b))}</small>`, new THREE.Vector3(x + w / 2, tall(b) + 3, z + d / 2), on ? 'bld on' : 'bld', () => enter(b.id)); t.rank = on ? 0 : b.frame === false ? 3 : 1; }
-        for (const k of gates) if (k.id !== set?.id) Object.assign(tag(`${A().ic(k.icon)}<b>${esc(A().sh(k))}</b>`, new THREE.Vector3(k.x + 6, 2, k.y + 9), 'spot', () => choose(k.id)), { rank: 2, gate: true });
-        for (const b of A().map.buildings.filter(b => b.context && !b.future && !b.quiet)) { const [x, z, w, d] = b.plates['*'][0]; tag(`<b>${esc(A().sh(b))}</b>`, new THREE.Vector3(x + w / 2, tall(b) + 2, z + d / 2), 'far', null).rank = 4; } tags.sort((a, b) => a.rank - b.rank); } // ป้ายสำคัญจองที่ก่อน ที่เหลือโผล่เมื่อซูมเข้า
+      else { drawPath(null); glow(); labels(); }
       if (m === 'floor') popup();
     } else {
-      glow(); $('cList').innerHTML = ''; if (!st) { $('cTitle').textContent = L('ยังไม่มีทางไป ทางที่ใช้ได้ปิดอยู่', 'No route right now'); $('cSub').innerHTML = ''; $('cList').innerHTML = roomSearch.call; if (!dead) drawPath(null); }
+      $('cList').innerHTML = ''; if (!dead) { glow(); drawPath(st, opened()); if (st && opened()) tint(focus().h); if (st) labels(); else { tags = []; $('c3tags').replaceChildren(); } } if (!st) { $('cTitle').textContent = L('ยังไม่มีทางไป ทางที่ใช้ได้ปิดอยู่', 'No route right now'); $('cSub').innerHTML = ''; $('cList').innerHTML = roomSearch.call; }
       else {
         $('cTitle').innerHTML = `<b>${Route.minutes(st, A().speed())}</b> ${L('นาที', 'min')} <span>${Route.total(st)} ${L('เมตร', 'm')}</span>`; $('cSub').textContent = st.some(s => s.kind === 'stairs' || s.step) ? L('ทางนี้มีบันได', 'This way has stairs') : A().climb(n(C.to)) ? L('ถึงตึกแล้วขึ้นบันได ตึกนี้ไม่มีลิฟต์', 'Then stairs inside. No lift there.') : A().rough(st) ? '' : L('ไม่ผ่านบันได', 'No stairs');
         const t = A().notes(C.from, C.to, st); $('cNote').hidden = !t; $('cNote').textContent = t;
-        if (out && !dead) { const P = drawPath(st); path.userData.pts = P; tag(`<b>${esc(A().sh(n(C.from)))}</b><small>${esc(A().fl(n(C.from).floor))}</small>`, P[0].clone().setY(P[0].y + 4), 'end', null); tag(`<b>${esc(A().sh(n(C.to)))}</b><small>${esc(A().full(n(C.to)))}</small>`, P[P.length - 1].clone().setY(P[P.length - 1].y + 4), 'end to', null); }
-        else A().maps($('c2'), A().routeZones(st), { steps: st, at: C.from, dest: C.to });
+        if (dead) A().maps($('c2'), A().routeZones(st), { steps: st, at: C.from, dest: C.to });
       }
     }
-    requestAnimationFrame(() => { const st = document.documentElement.style; st.setProperty('--ctop', `${topH()}px`); st.setProperty('--csheet', `${$('cSheet').offsetHeight}px`); st.setProperty('--cbot', `${(u === 'route' ? $('cSheet') : $('xDock')).offsetHeight + 26}px`); fitFound(); if (!$('c3').hidden) { if (!keep) view(now); controls(goal?.b.d); wake(); } document.body.dataset.ready = 1; });
+    requestAnimationFrame(() => { const st = document.documentElement.style; st.setProperty('--ctop', `${topH()}px`); st.setProperty('--csheet', `${$('cSheet').offsetHeight}px`); st.setProperty('--cbot', `${$(u === 'nav' ? 'nFoot' : u === 'route' ? 'cSheet' : 'xDock').offsetHeight + 24}px`); fitFound(); if (!$('c3').hidden) { if (now) slide(9); if (!keep) view(now); controls(goal?.b.d); wake(); } document.body.dataset.ready = 1; });
   }
   // ย้อมสีตึกที่เลือกอยู่ ให้รู้ว่าป๊อปอัปเป็นของตึกไหน
-  function glow() { const o = C.pick && C[other()], on = C.b || (C.pick === 'from' && o ? n(o).building : null); root?.traverse(o => { if (o.userData.b && o.material) for (const m of [].concat(o.material)) m.emissive?.set(o.userData.b === on ? '#4b1c66' : '#000000'); }); }
+  function glow() { const o = C.pick && C[other()], on = C.b || (C.pick === 'from' && o ? n(o).building : null); root?.traverse(o => { if (o.userData.b && o.material) for (const m of [].concat(o.material)) m.emissive?.set(o.userData.b === on && !opened() ? '#4b1c66' : '#000000'); }); }
 
   /* ---------- ป๊อปอัปของตึก ---------- */
   const inside = b => { const who = C.pick === 'from', order = { entry: 0, poi: 1, lift: 2, stairs: 3 }; return A().floorsOf(b).map(f => [f, A().map.nodes.filter(k => k.building === b.id && (k.up || k.floor) === f && !k.gone && (k.type === 'poi' && !k.hub || who && k.type in order && k.type !== 'poi')).sort((x, y) => order[x.type] - order[y.type])]).filter(x => x[1].length); };
   function popup() {
     const b = A().bld(C.b), list = inside(b), who = C.pick === 'from', has = $('campus').dataset.pop === b.id + C.pick; $('campus').dataset.pop = b.id + C.pick;
     $('cPopT').textContent = A().sh(b); $('cPopS').textContent = who ? L('คุณอยู่ใกล้ห้องไหน', 'Which room are you near?') : L('จะไปห้องไหน', 'Which room?');
-    if (!list.some(x => x[0] === C.f)) C.f = list[0]?.[0] ?? 1;
     $('cFr').hidden = list.length < 2; $('cFloors').innerHTML = list.map(([f]) => `<button data-f="${f}" aria-pressed="${f === C.f}" aria-label="${A().fl(f)}">${f}</button>`).join('');
     if (!has) $('cRooms').innerHTML = list.length ? list.map(([f, r]) => `<section data-f="${f}">${list.length > 1 || b.floors > 1 ? `<h3>${A().fl(f)}${C.from && n(C.from).building === b.id && n(C.from).floor === f && !who ? ` <small>${L('คุณอยู่ชั้นนี้', 'You are on this floor')}</small>` : ''}</h3>` : ''}<div class="rows">${r.map(k => `<button data-pick="${k.id}">${A().ic(k.icon || k.type)}<b>${esc(A().nm(k))}</b></button>`).join('')}</div></section>`).join('') : `<p class="say">${L('ยังไม่มีห้องของตึกนี้ในแอป', 'No rooms in this building yet')}</p>`;
-    $('cPlan').setAttribute('aria-pressed', C.plan); $('cPlan').innerHTML = `${A().ic(C.plan ? 'desk' : 'map')}<span>${C.plan ? L('รายชื่อ', 'List') : L('ผัง', 'Plan')}</span>`; $('cRooms').hidden = C.plan; $('cpMap').hidden = !C.plan;
-    if (C.plan) A().maps($('cpMap'), [{ b: C.b, f: C.f }], { at: C.from && !who ? C.from : null, dest: C.to, tap: true });
+    $('cPlan').setAttribute('aria-pressed', C.plan); $('cPlan').innerHTML = `${A().ic(C.plan ? 'list' : 'layers')}<span>${C.plan ? L('รายชื่อ', 'List') : dead ? L('ผัง', 'Plan') : L('ดูห้อง 3 มิติ', '3D rooms')}</span>`; $('cRooms').hidden = C.plan; $('cpMap').hidden = !C.plan || !dead; $('cPop').classList.toggle('slim', C.plan && !dead);
+    if (C.plan && dead) A().maps($('cpMap'), [{ b: C.b, f: C.f }], { at: C.from && !who ? C.from : null, dest: C.to, tap: true });
     if (!has) $('cRooms').scrollTop = 0;
   }
   const mark = () => { for (const b of $('cFloors').querySelectorAll('button')) { const on = +b.dataset.f === C.f; if (on && b.getAttribute('aria-pressed') !== 'true') b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); b.setAttribute('aria-pressed', on); } };
+  const refloor = () => { if (dead) return; aim(); labels(); requestAnimationFrame(() => { document.documentElement.style.setProperty('--cbot', '14px'); view(); wake(); }); }; // เปลี่ยนชั้นในป๊อปอัป ตึกบนแผนที่เปิดชั้นนั้นตาม
   let hold = 0; // กดเลขชั้นแล้วรายการกำลังเลื่อน อย่าเพิ่งเปลี่ยนเลขตาม
-  function toFloor(f) { C.f = f; if (C.plan) return popup(); mark(); const s = $('cRooms').querySelector(`[data-f="${f}"]`); if (s) { hold = Date.now() + 600; $('cRooms').scrollTo({ top: s.offsetTop, behavior: still.matches ? 'auto' : 'smooth' }); } }
+  function toFloor(f) { const was = C.f; C.f = f; if (was !== f) refloor(); if (C.plan) return popup(); mark(); const s = $('cRooms').querySelector(`[data-f="${f}"]`); if (s) { hold = Date.now() + 600; $('cRooms').scrollTo({ top: s.offsetTop, behavior: still.matches ? 'auto' : 'smooth' }); } }
 
   const blur = () => document.activeElement?.closest?.('#cEnds') && document.activeElement.blur(), wipe = () => { $('cqFrom').value = $('cqTo').value = ''; $('cFound').hidden = true; $('cFound').replaceChildren(); };
-  function enter(b, floor) { if (A().bld(b).walkway) return; const o = C[C.pick]; if (!C.b) C.prev = { ...(goal ? goal.b : orbit) }; C.b = b; C.plan = false; C.find = false; wipe(); blur(); $('campus').dataset.pop = ''; const f = C.f = floor || (o && n(o).building === b ? n(o).up || n(o).floor : 0); render(); if (f) toFloor(f); }
+  function enter(b, floor) { if (A().bld(b).walkway) return; const o = C[C.pick]; if (!C.b) C.prev = { ...(goal ? goal.b : orbit) }; C.b = b; C.plan = false; C.find = false; wipe(); blur(); $('campus').dataset.pop = ''; const f = C.f = floor || (o && n(o).building === b ? n(o).up || n(o).floor : 0) || (C.inside && C.F <= A().bld(b).floors ? C.F : 0); render(); if (f) toFloor(f); }
   function leave() { C.b = null; const o = C.prev; C.prev = null; render(false, !!o); if (o) { C.moved = true; fly(o); } }
   const next = () => { C.pick = !C.to ? 'to' : !C.from ? 'from' : null; C.b = C.prev = null; C.find = false; wipe(); blur(); }; // ถามปลายทางก่อนเสมอ
   function choose(id) {
@@ -262,18 +319,45 @@ const Campus = (() => {
       $('cFound').innerHTML = r.kind === 'urgent' ? `<div id="urgent" role="alert"><b>${L('บอกเจ้าหน้าที่ใกล้ที่สุดทันที', 'Tell the nearest staff member now')}</b><p>${L('เรียกคนข้าง ๆ ให้ช่วยได้เลย<br>ถ้าอยู่คนเดียว โทร', 'Ask anyone beside you for help.<br>If you are alone, call')} <a href="tel:1669">1669</a></p></div>` : ids.length ? ids.map(line).join('') : `<p class="say">${lost.length ? esc(L(`${lost[0].name_th} ย้ายแล้ว ยังไม่มีที่ใหม่ในแผนที่ โทรถาม 054-719000`, `${A().nm(lost[0])} has moved. Please call 054-719000.`)) : L('ไม่พบห้องนี้ ลองคำอื่น หรือแตะที่แผนที่', 'No room found. Try another word, or tap the map.')}</p>${roomSearch.call}`; }
     fitFound(); return r;
   }
-  function open({ from, to, ask } = {}) { Stroll.close(); const S = A().S; C.from = from ?? (S.known && !ask ? S.start : null); C.to = to ?? null; if (C.from === C.to) C.to = null; next(); A().show('campus'); render(true); } // ask = ให้บอกจุดเริ่มใหม่
-  function home(hub) { open(); if (hub) requestAnimationFrame(() => { if (ui() === 'home' && !C.b && C.from === hub.id) enter(hub.building, hub.floor); }); } // สแกนป้ายหน้าลิฟต์ เปิดรายชื่อห้องของตึกนั้นให้เลย
+  /* ---------- นำทางบนแผนที่ 3 มิติ ทีละช่วง ---------- */
+  // ในตึกไม่มี GPS ผู้ใช้กด "ถัดไป" เองเมื่อเดินถึง เริ่มจากมุมนอกอาคาร แล้วกดตึกหรือปุ่ม "ในอาคาร" เพื่อเปิดดูชั้นที่กำลังเดิน
+  function navStart() { const st = steps(); if (!st || dead) return; C.nav = { st, i: 0, d: 0, to: 0, inside: !outside(st), look: null, over: outside(st) }; navShow(); navSay(); if (!C.nav.inside) A().tip(L('แตะตึก หรือกด "ในอาคาร" เพื่อเห็นทางเดินข้างใน', 'Tap a building or "Inside" to see the corridors'), 4200); }
+  function navShow() { render(); hud(); }
+  function hud() {
+    const N = C.nav, s = N.st[N.i], end = n(C.to), last = N.i === N.st.length - 1, up = end.up && end.up !== end.floor;
+    $('nTurn').innerHTML = A().ic(s ? s.turn : 'check'); $('nSay').textContent = s ? s.title : L(`ถึง${end.name_th}แล้ว`, `Arrived at ${A().nm(end)}`); $('nSub').textContent = s ? s.sub : up ? A().climb(end) ? L(`อยู่ชั้น\u00a0${end.up} ขึ้นบันไดในตึกต่อ`, `It is on Floor\u00a0${end.up}, by stairs`) : L(`อยู่ชั้น\u00a0${end.up} ของตึกนี้`, `It is on Floor\u00a0${end.up} of this building`) : A().full(end);
+    $('nBar').innerHTML = N.st.map((_, i) => `<i class="${i < N.i ? 'on' : i === N.i ? 'now' : ''}"></i>`).join(''); $('nCount').textContent = s ? `${N.i + 1}/${N.st.length}` : '';
+    $('nPrev').disabled = !N.i; $('nNextT').textContent = !s ? L('เสร็จสิ้น', 'Done') : s.kind !== 'walk' ? L(`ถึงชั้น\u00a0${n(s.to).floor} แล้ว`, `I am on Floor\u00a0${n(s.to).floor}`) : last ? L('ถึงแล้ว', 'I am here') : L('ถัดไป', 'Next'); $('nAr').hidden = !s;
+  }
+  const navSay = () => { const N = C.nav, s = N.st[N.i]; A().speak(s ? s.title : $('nSay').textContent); };
+  function navGo(k) {
+    const N = C.nav; if (N.i === N.st.length && k > 0) { const to = C.to; navStop(); return A().reach(to); }
+    N.i = lim(N.i + k, 0, N.st.length); N.to = N.i ? path.userData.mark[N.i - 1] : 0; N.look = null; N.over = false; if (N.i === 1 && k > 0) A().visit(C.to); navShow(); navSay();
+  }
+  function navStop() { C.nav = null; window.speechSynthesis?.cancel(); }
+  function walk(dt) { const N = C.nav; if (!N || N.d === N.to) return; const v = Math.max(9, Math.abs(N.to - N.d) * 2.4), k = v * dt; N.d = still.matches || Math.abs(N.to - N.d) <= k ? N.to : N.d + Math.sign(N.to - N.d) * k; if (N.me) N.me.p.copy(path.userData.at(N.d)); last = ''; }
+  function navView(now, around, footprint) { // หันภาพให้ทิศที่ต้องเดินชี้ขึ้นบนจอ คำว่าซ้ายขวาจึงตรงกับภาพ
+    const N = C.nav, U = path.userData, pitch = N.inside ? 1.02 : .82; if (N.over) return fly(frameOn([...U.pts, ...U.pts.map(p => p.clone().setY(p.y + 10))], innerWidth >= 860 ? -.42 : -.98, .8, 90), now);
+    if (N.look) { const F = focus(); return fly(frameOn(around(...footprint(F.b, F.f), F.h, F.h + 3), orbit.yaw, 1), now); }
+    const a = U.at(N.i ? U.mark[N.i - 1] : 0), b = N.i < N.st.length ? U.at(U.mark[N.i]) : a, w = N.st[N.i]?.kind === 'walk' ? N.st[N.i] : N.st.slice(N.i).find(s => s.kind === 'walk') || N.st[N.i - 1], g = N.inside ? 11 : 20, y = Math.min(a.y, b.y);
+    fly(frameOn(around(Math.min(a.x, b.x) - g, Math.min(a.z, b.z) - g, Math.abs(a.x - b.x) + g * 2, Math.abs(a.z - b.z) + g * 2, y, y + (N.i >= N.st.length - 1 ? 7 : 2)), w?.h != null ? -w.h * Math.PI / 180 : orbit.yaw, pitch), now, 800);
+  }
+
+  function open({ from, to, ask } = {}) { if (C.nav) navStop(); const S = A().S; C.from = from ?? (S.known && !ask ? S.start : null); C.to = to ?? null; if (C.from === C.to) C.to = null; next(); A().show('campus'); render(true); } // ask = ให้บอกจุดเริ่มใหม่
+  function home(hub) { C.inside = false; open(); if (hub) requestAnimationFrame(() => { if (ui() === 'home' && !C.b && C.from === hub.id) enter(hub.building, hub.floor); }); } // สแกนป้ายหน้าลิฟต์ เปิดรายชื่อห้องของตึกนั้นให้เลย
 
   $('cBack').onclick = () => { if (C.find) return shutFind(); if (C.b) return leave(); if (C.pick && C.from && C.to) { C.pick = null; return render(); } A().home(); };
   $('xAsk').onclick = () => typeIn(C.pick); $('xMic').onclick = () => speakIn(C.pick);
   $('hereX').onclick = () => { A().S.known = false; A().home(); };
   $('recentList').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'recentClear') { A().forget(); return chrome('home'); } choose(b.dataset.pick); };
-  $('cStroll').onclick = () => { Stroll.start(C.from, C.to); };
+  $('c3dNav').onclick = navStart; $('nNext').onclick = () => navGo(1); $('nPrev').onclick = () => navGo(-1); $('nExit').onclick = () => { navStop(); render(); };
+  $('nAr').onclick = () => { const N = C.nav, at = n(N.st[N.i].from).id, to = C.to; navStop(); A().launch(at, to); };
+  $('cOutM').onclick = $('cInM').onclick = e => { const N = C.nav, on = e.currentTarget.id === 'cInM'; if (N) { N.inside = on; N.look = null; if (on) N.over = false; return navShow(); } if (C.inside === on) return; C.inside = on; render(false, C.moved); if (on) A().tip(L('ซูมเข้าเพื่อดูชื่อห้อง หรือแตะตึกเพื่อดูทีละตึก', 'Zoom in for room names, or tap one building'), 3200); };
+  $('cLvl').onclick = e => { const b = e.target.closest('button'); if (!b) return; const f = +b.dataset.l, N = C.nav; if (N) { const k = focus(); N.look = null; const t = focus(); N.look = t.b === k.b && t.f === f ? null : { b: k.b.id, f }; return navShow(); } C.F = f; render(false, true); };
   $('cScan').onclick = () => A().scanSign(false, C.pick === 'from' ? C.to : null);
-  $('cAll').onclick = leave; $('cPlan').onclick = () => { C.plan = !C.plan; popup(); if (!C.plan) toFloor(C.f); };
+  $('cAll').onclick = leave; $('cPlan').onclick = () => { C.plan = !C.plan; popup(); refloor(); if (!C.plan) toFloor(C.f); };
   $('cFloors').onclick = e => { const b = e.target.closest('button'); if (b) toFloor(+b.dataset.f); };
-  $('cRooms').addEventListener('scroll', () => { if (Date.now() < hold) return; const el = $('cRooms'), all = [...el.querySelectorAll('section')], end = el.scrollTop + el.clientHeight >= el.scrollHeight - 4, s = end && el.scrollTop > 4 ? all[all.length - 1] : all.filter(x => x.offsetTop <= el.scrollTop + 40).pop(); if (s && +s.dataset.f !== C.f) { C.f = +s.dataset.f; mark(); } }, { passive: true });
+  $('cRooms').addEventListener('scroll', () => { if (Date.now() < hold) return; const el = $('cRooms'), all = [...el.querySelectorAll('section')], end = el.scrollTop + el.clientHeight >= el.scrollHeight - 4, s = end && el.scrollTop > 4 ? all[all.length - 1] : all.filter(x => x.offsetTop <= el.scrollTop + 40).pop(); if (s && +s.dataset.f !== C.f) { C.f = +s.dataset.f; mark(); refloor(); } }, { passive: true });
   for (const [K, k] of [['From', 'from'], ['To', 'to']]) {
     const q = $('cq' + K); q.addEventListener('focus', () => openFind(k)); q.addEventListener('input', () => { const t = q.value; openFind(k); q.value = t; search(t); });
     $('c' + K).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return q.focus(); if (b.dataset.clear) { q.value = ''; q.focus(); return search(''); } if (b.dataset.mic) speakIn(k); });
@@ -283,13 +367,10 @@ const Campus = (() => {
   $('cSwap').onclick = () => { [C.from, C.to] = [C.to, C.from]; next(); render(); };
   for (const id of ['cFound', 'cRooms', 'cSheet']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.b) enter(b.dataset.b); else if (b.dataset.pick) choose(b.dataset.pick); else if ('map' in b.dataset) shutFind(true); else if ('scan' in b.dataset) { C.find = false; wipe(); blur(); A().scanSign(false, C.to); } });
   $('cpMap').addEventListener('click', e => { const h = e.target.closest('[data-room]'); if (h) { const k = n(h.dataset.room); if (C.pick === 'to' && ['lift', 'stairs', 'entry'].includes(k.type)) return A().tip(L('จุดนี้เป็นทางผ่าน แตะที่ห้องแทน', 'That is a passage. Tap a room instead.'), 2600); choose(k.id); } });
-  $('cIn').onclick = () => zoomBy(.68); $('cOut').onclick = () => zoomBy(1 / .68); $('cFit').onclick = () => { view(); controls(goal?.b.d); wake(); };
+  $('cIn').onclick = () => zoomBy(.68); $('cOut').onclick = () => zoomBy(1 / .68); $('cFit').onclick = () => { if (C.nav?.look) { C.nav.look = null; return navShow(); } view(); controls(goal?.b.d); wake(); };
   $('cPan').onclick = $('cTurn').onclick = e => { C.turn = e.currentTarget.id === 'cTurn'; controls(); A().tip(C.turn ? L('ลากเพื่อหมุนภาพ', 'Drag to turn the map') : L('ลากเพื่อเลื่อนภาพ', 'Drag to move the map'), 1800); };
   $('mWalk').onclick = () => { A().S.wheel = false; render(); }; $('mWheel').onclick = () => { A().S.wheel = true; render(); };
   $('cGo').onclick = () => A().launch(C.from, C.to); $('cSteps').onclick = () => A().launch(C.from, C.to, true);
-  const stage = { get ren() { return ren; }, get scene() { return scene; }, get cam() { return cam; }, get root() { return root; }, get night() { return night; }, ready: () => ren && !dead && !$('c3').hidden, wake, get drive() { return drive; },
-    set drive(f) { drive = f; if (f) path.visible = false; else { path.visible = true; cam.fov = 32; cam.near = 1; cam.far = 1600; } },
-    names(end) { tags = []; $('c3tags').replaceChildren(); for (const b of A().map.buildings.filter(b => !b.hidden && !b.walkway && !b.future && !b.quiet && b.id !== end.building)) { const [x, z, w, d] = b.plates['*'][0]; tag(`<b>${esc(A().sh(b))}</b>`, new THREE.Vector3(x + w / 2, Math.min(tall(b), 13), z + d / 2), 'far', null); } tag(`<b>${esc(A().sh(end))}</b>`, new THREE.Vector3(end.x, 7.6, end.y), 'end to', null); } };
-  return { open, home, stage, back() { render(true); }, paint() { if (!$('campus').hidden && A()?.map) render(false, true); }, get idle() { return !$('campus').hidden && ui() === 'home' && !C.b; }, get debug() { return { scene, cam }; }, get state() { return { ...C, mode: mode(), ui: ui(), gl: !!ren }; } };
+  return { open, home, back() { render(true); }, paint() { if (!$('campus').hidden && A()?.map) render(false, true); }, get idle() { return !$('campus').hidden && ui() === 'home' && !C.b; }, get debug() { return { scene, cam, cuts, rooms, night, path, tags }; }, get state() { return { ...C, mode: mode(), ui: ui(), gl: !!ren, open: opened() }; } };
 })();
 window.Campus = Campus;

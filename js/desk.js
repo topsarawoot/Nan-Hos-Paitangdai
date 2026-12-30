@@ -9,23 +9,26 @@ const Desk = (() => {
   const map = () => A().map, node = id => id && A().node(id), ok = id => { const k = id && map().resolve(id); return node(k) && !node(k).gone ? k : null; };
   const places = () => map().nodes.filter(n => ['poi', 'entry'].includes(n.type) && !n.hub && !n.gone);
 
-  /* ---------- หน้าเลือกปลายทาง ---------- */
-  const row = n => `<button data-qr="${n.id}">${A().ic(n.icon || n.type)}<b>${esc(A().tie(A().nm(n)))}</b><small>${esc(A().tie(A().full(n)))}</small></button>`;
-  function list() {
-    const q = $('dkQ').value.trim(); let l;
-    $('dkClear').hidden = !q; $('dkTabs').hidden = !!q;
-    if (q) l = (window.roomSearch?.match(q, true).ids || []).map(node).filter(n => n && !n.gone);
-    else if (tab) l = places().filter(n => n.building === tab).sort((a, b) => (a.up || a.floor) - (b.up || b.floor));
-    else l = [...new Set([...(D.last || []).map(ok), ...map().hot])].map(node).filter(n => n && !n.gone).slice(0, 12);
-    $('dkList').innerHTML = l.length ? l.map(row).join('') : `<p class="say">${L('ไม่พบสถานที่นี้ ลองพิมพ์คำอื่น', 'Nothing found. Try another word.')}</p>`;
+  /* ---------- หน้าเลือกปลายทาง: ตึก > ห้องในตึก หรือค้นหาจากแถบล่าง ---------- */
+  const row = (n, small) => `<button data-qr="${n.id}">${A().ic(n.icon || n.type)}<b>${esc(A().tie(A().nm(n)))}</b>${small ? `<small>${esc(A().tie(A().full(n)))}</small>` : ''}</button>`, ui = v => { $('desk').dataset.ui = v; $('dkBody').scrollTop = 0; };
+  const floorOf = n => n.up || n.floor, inB = b => places().filter(n => n.building === b.id), blocks = () => map().buildings.filter(b => !b.hidden && !b.future && inB(b).length);
+  function tiles() {
+    ui('home'); tab = ''; $('dkTitle').textContent = L('คนไข้จะไปตึกไหน', 'Which building?');
+    $('dkTiles').innerHTML = blocks().map(b => `<button data-tab="${b.id}"><i>${A().ic(b.icon || 'city')}</i><b>${esc(A().tie(A().sh(b)))}</b><small>${esc(L(b.note_th, b.note_en) || L(`${b.floors} ชั้น`, `${b.floors} floors`))}</small></button>`).join('');
+    $('dkLast').innerHTML = [...new Set((D.last || []).map(ok).filter(Boolean))].slice(0, 3).map(id => `<button data-qr="${id}">${A().ic('clock')}<span>${esc(A().sh(node(id)))}</span></button>`).join('');
   }
-  function tabs() {
-    const B = map().buildings.filter(b => !b.hidden && !b.future && places().some(n => n.building === b.id)); if (tab && !B.some(b => b.id === tab)) tab = '';
-    $('dkTabs').innerHTML = `<button data-tab="" aria-pressed="${!tab}">${L('ใช้บ่อย', 'Common')}</button>` + B.map(b => `<button data-tab="${b.id}" aria-pressed="${tab === b.id}">${esc(A().sh(b))}</button>`).join('');
+  function rooms(id) {
+    const b = map().buildings.find(x => x.id === id), l = inB(b); ui('rooms'); tab = id; $('dkTitle').textContent = A().sh(b);
+    $('dkList').innerHTML = [...new Set(l.map(floorOf))].sort((x, y) => x - y).map(f => (b.floors > 1 ? `<h3>${A().fl(f)}</h3>` : '') + l.filter(n => floorOf(n) === f).sort((x, y) => (x.type === 'entry') - (y.type === 'entry')).map(n => row(n)).join('')).join('');
   }
+  function list() { // ค้นหา ยังไม่พิมพ์แสดงที่ใช้บ่อย
+    const q = $('dkQ').value.trim(), l = (q ? window.roomSearch?.match(q, true).ids || [] : [...new Set([...(D.last || []).map(ok), ...map().hot])].slice(0, 8)).map(node).filter(n => n && !n.gone); $('dkClear').hidden = !q;
+    $('dkList').innerHTML = (q ? '' : `<h3>${L('ใช้บ่อย', 'Common')}</h3>`) + (l.length ? l.map(n => row(n, true)).join('') : `<p class="say">${L('ไม่พบสถานที่นี้ ลองพิมพ์คำอื่น', 'Nothing found. Try another word.')}</p>`);
+  }
+  const find = () => { if ($('desk').dataset.ui !== 'find') ui('find'); list(); }, back = () => { $('dkQ').value = ''; $('dkClear').hidden = true; $('dkQ').blur(); tab ? rooms(tab) : tiles(); };
   function open() {
     Moves.fresh(); D = load(); D.on = true; delete D.at; save();
-    $('dkQ').value = ''; tabs(); list(); free(); A().show('desk'); $('dkBody').scrollTop = 0;
+    $('dkQ').value = ''; $('dkClear').hidden = true; tiles(); free(); A().show('desk');
   }
   function leave() { D.on = false; save(); free(); A().home(); }
 
@@ -52,10 +55,10 @@ const Desk = (() => {
   async function stay() { free(); try { const l = await navigator.wakeLock?.request('screen'); if (A().S.view === 'pass') lock = l; else l?.release(); } catch {} }
   function free() { lock?.release?.().catch(() => {}); lock = null; }
 
-  $('openDesk').onclick = open; $('dkExit').onclick = leave; $('psBack').onclick = () => { free(); $('dkQ').value = ''; list(); A().show('desk'); };
-  $('dkTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; tabs(); list(); $('dkBody').scrollTop = 0; $('dkTabs').querySelector('[aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' }); };
-  $('dkList').onclick = e => { const b = e.target.closest('[data-qr]'); if (b) pass(b.dataset.qr); };
-  $('dkQ').addEventListener('input', list); $('dkFind').onsubmit = e => { e.preventDefault(); $('dkQ').blur(); }; $('dkClear').onclick = () => { $('dkQ').value = ''; list(); $('dkQ').focus(); };
+  $('openDesk').onclick = open; $('dkExit').onclick = leave; $('psBack').onclick = () => { free(); back(); A().show('desk'); };
+  $('dkBody').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tab) rooms(b.dataset.tab); else if (b.dataset.qr) pass(b.dataset.qr); }); $('dkLast').onclick = e => { const b = e.target.closest('[data-qr]'); if (b) pass(b.dataset.qr); };
+  $('dkBack').onclick = tiles; $('dkQuit').onclick = back; $('dkQ').addEventListener('focus', find); $('dkQ').addEventListener('input', find); $('dkFind').onsubmit = e => { e.preventDefault(); $('dkQ').blur(); }; $('dkClear').onclick = () => { $('dkQ').value = ''; list(); $('dkQ').focus(); };
+  $('dkMic').onclick = () => window.roomSearch?.listen({ ask: () => L('พูดชื่อที่คนไข้จะไป', 'Say where the patient is going'), type: () => $('dkQ').focus(), done(t) { $('dkQ').value = t; find(); return window.roomSearch.match(t, true); } });
   $('psWalk').onclick = () => { wheel = false; draw(); }; $('psWheel').onclick = () => { wheel = true; draw(); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && A().S.view === 'pass') stay(); });
   return { open, get on() { return !!load().on; }, get link() { return link(); } };
