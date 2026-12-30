@@ -31,7 +31,9 @@ const closed = () => new Set([...S.off].flatMap(k => CLOSE[k])), speedOf = w => 
 const pl = id => id && (g.nodes[id]?.at || id); // ห้อง -> จุดในตึกที่ห้องนั้นอยู่ตอนนี้
 const route = (a, b) => { const p = Route.find(g, pl(a), pl(b), { wheel: S.wheel, closed: closed() }); return p && Route.steps(g, p); };
 
-const tone = s => g.lines[s.line]?.color || '#7d3f9f';
+// สีประจำชั้น 1-7 ใช้เหมือนกันทั้งเส้นทาง ปุ่มเลือกชั้น และป้ายชั้น (มีเลขชั้นกำกับเสมอ ตัวหนังสือขาวอ่านได้ทุกสี) เส้นสีจริงบนพื้นมาก่อน
+const FLOORS = ['#7d3fb0', '#0a7a48', '#c04a00', '#1463c4', '#c2187a', '#6f5d00', '#50606b'], ftone = f => FLOORS[(Math.max(1, f || 1) - 1) % 7];
+const tone = (s, f) => g.lines[s.line]?.color || ftone(f ?? node(s.from).floor);
 
 /* ---------- แผนที่ 2 มิติ ---------- */
 // z = โซน {b: อาคาร, f: ชั้น} ทางเชื่อม (W) วาดเป็นภาพรวมทุกอาคาร tap = แตะห้องบนแผนที่ได้
@@ -48,7 +50,7 @@ function mapSvg(z, { steps = [], at = null, head = null, dest = null, same = fal
   const works = map.edges.filter(e => e.leave && inZ(node(e.from), z) && inZ(node(e.to), z)); // เขตปิดปรับปรุง: เส้นประจาง มีคำกำกับหนึ่งที่
   if (works.length) { const xs = works.flatMap(e => [node(e.from), node(e.to)]), mid = k => (Math.min(...xs.map(n => n[k])) + Math.max(...xs.map(n => n[k]))) / 2; o += `<path d="${works.map(e => seg(node(e.from), node(e.to))).join('')}" stroke="#8d7399" stroke-width=".7" stroke-dasharray="1.400 1.400" fill="none"/><g data-works><rect x="${mid('x') - L(10, 13)}" y="${mid('y') - 6}" width="${L(20, 26)}" height="5" rx="2.500" fill="#2d1736"/><text x="${mid('x')}" y="${mid('y') - 2.6}" text-anchor="middle" font-size="2.600" font-weight="700" fill="#fff">${L('ปิดปรับปรุง', 'Closed for works')}</text></g>`; }
   const walked = steps.filter(s => s.kind === 'walk').map(s => { const u = node(s.from), v = node(s.to); return { s, d: s.edges.map(e => { let a = node(e.from), b = node(e.to); if ((b.x - a.x) * (v.x - u.x) + (b.y - a.y) * (v.y - u.y) < 0) [a, b] = [b, a]; return seg(a, b); }).join('') }; }).filter(w => w.d);
-  if (walked.length) o += walked.map(w => `<path d="${w.d}" stroke="${tone(w.s)}" stroke-width="${1.7 * k}" stroke-linecap="round" fill="none"/>`).join('') + `<path class="flow" d="${walked.map(w => w.d).join('')}" stroke="#fff" stroke-width="${.6 * k}" stroke-linecap="round" stroke-dasharray=".01 2" fill="none"/>`;
+  if (walked.length) o += walked.map(w => `<path d="${w.d}" stroke="${tone(w.s, z.f)}" stroke-width="${1.7 * k}" stroke-linecap="round" fill="none"/>`).join('') + `<path class="flow" d="${walked.map(w => w.d).join('')}" stroke="#fff" stroke-width="${.6 * k}" stroke-linecap="round" stroke-dasharray=".01 2" fill="none"/>`;
   for (const e of map.edges.filter(e => (e.closed && !e.leave || shut.has(e.id)))) {
     const a = node(e.from), b = node(e.to); if (!inZ(a, z) && !inZ(b, z)) continue;
     const p = e.kind === 'walk' ? [(a.x + b.x) / 2, (a.y + b.y) / 2] : inZ(a, z) ? [a.x, a.y] : [b.x, b.y];
@@ -56,7 +58,7 @@ function mapSvg(z, { steps = [], at = null, head = null, dest = null, same = fal
   }
   let hits = '';
   for (const n of ns) {
-    if (n.type === 'junction') { const s = n.mark && n.id !== at && steps.find(s => s.to === n.id); if (s) o += `<circle cx="${n.x}" cy="${n.y}" r="${1.9 * k}" fill="#fff" stroke="${tone(s)}" stroke-width=".7"/><text x="${n.x}" y="${n.y + .85 * k}" text-anchor="middle" font-size="${2.3 * k}" font-weight="700" fill="#2d1736">${n.mark}</text>`; continue; }
+    if (n.type === 'junction') { const s = n.mark && n.id !== at && steps.find(s => s.to === n.id); if (s) o += `<circle cx="${n.x}" cy="${n.y}" r="${1.9 * k}" fill="#fff" stroke="${tone(s, z.f)}" stroke-width=".7"/><text x="${n.x}" y="${n.y + .85 * k}" text-anchor="middle" font-size="${2.3 * k}" font-weight="700" fill="#2d1736">${n.mark}</text>`; continue; }
     const d = n.door_heading, inn = n.type !== 'poi' || n.id === at, [ox, oy] = inn ? [0, 0] : [Math.sin(d * Math.PI / 180) * 3.7, -Math.cos(d * Math.PI / 180) * 3.7];
     const cx = n.x + ox, cy = n.y + oy, isShut = o.includes(`cx="${n.x}" cy="${n.y}" r="2.300"`), on = n.id === dest, end = g.adj[n.id].length === 1;
     let tx = cx, ty = cy + 5, an = 'middle';
@@ -71,7 +73,7 @@ function mapSvg(z, { steps = [], at = null, head = null, dest = null, same = fal
   return `<svg viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${L('แผนที่', 'Map of')} ${esc(zoneName(z))}" style="font-family:'Plex Thai',sans-serif">${o}${hits}</svg>`;
 }
 const zoneName = (z, short) => { const b = bld(z.b); return b.walkway ? sh(b) : short ? fl(z.f) : L(`${b.short_th} ชั้น ${z.f}`, `${b.short_en}, Floor ${z.f}`); };
-function maps(el, zones, opt) { const one = new Set(zones.map(z => z.b)).size < 2; el.innerHTML = `<div class="fl${zones.length > 2 ? ' many' : ''}" style="--n:${zones.length}">${zones.map(z => `<div><b>${esc(zoneName(z, one))}</b>${mapSvg(z, opt)}</div>`).join('')}</div>`; }
+function maps(el, zones, opt) { const one = new Set(zones.map(z => z.b)).size < 2; el.innerHTML = `<div class="fl${zones.length > 2 ? ' many' : ''}" style="--n:${zones.length}">${zones.map(z => `<div><b style="background:${ftone(z.f)}">${esc(zoneName(z, one))}</b>${mapSvg(z, opt)}</div>`).join('')}</div>`; }
 // โซนที่เส้นทางเดินผ่าน เรียงตามลำดับ
 function routeZones(steps) { const out = []; for (const s of steps) if (s.kind === 'walk') { const u = node(s.from), way = s.edges.flatMap(e => [node(e.from), node(e.to)]).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y)); for (const n of way) if (!out.some(z => inZ(n, z))) out.push(zone(n)); } return out; }
 
@@ -327,7 +329,7 @@ async function boot() {
   addEventListener('hashchange', () => { const [h, dst] = decodeURIComponent(location.hash.slice(1)).split('/'), to = map.resolve(dst); if (h === 'staff') return Moves.open(); if (h === 'desk') return Desk.open(); if (!h && node(to)) return go(to); if (node(h)) { S.start = h; S.known = true; S.manual = false; home(true); if (node(to) && to !== h) go(to); } });
 }
 if (window.claude?.use) claude.use('permissions').then(async p => { perm = p; try { if (await p?.state?.('camera') === 'unavailable') noCam = true; } catch {} }).catch(() => {});
-window.app = { recent, visit, reach(id) { S.dest = id; S.steps = []; S.known = true; arrive(); }, forget() { store.set('recent', null); }, launch, notes, tie, rough, climb, shutNow, speedOf, pl, floorsOf, mapSvg, maps, routeZones, S, node, go, ic, nm, sh, fl, full, bld, show, route, speed, tone, zoneName, tip, scanSign, found, get map() { return map; }, speak, plan, begin, advance, home, toggleClose, Scene, Route };
+window.app = { recent, visit, reach(id) { S.dest = id; S.steps = []; S.known = true; arrive(); }, forget() { store.set('recent', null); }, launch, notes, tie, rough, climb, shutNow, speedOf, pl, floorsOf, mapSvg, maps, routeZones, S, node, go, ic, nm, sh, fl, full, bld, show, route, speed, tone, ftone, zoneName, tip, scanSign, found, get map() { return map; }, speak, plan, begin, advance, home, toggleClose, Scene, Route };
 boot().catch(() => { document.body.dataset.ready = 1; $('xMsg').insertAdjacentHTML('afterbegin', `<p class="glass" id="bootErr">${L('โหลดแผนที่ไม่สำเร็จ กรุณาลองใหม่ หรือโทรสอบถาม 054-719000', 'The map did not load. Try again, or call 054-719000.')}</p>`); });
 if ('serviceWorker' in navigator && !window.claude) {
   const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}); // เช็กรุ่นใหม่ทุกครั้งที่เปิด ไม่รอเบราว์เซอร์

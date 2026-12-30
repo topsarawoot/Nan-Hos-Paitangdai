@@ -172,8 +172,12 @@ const Campus = (() => {
     const v = new THREE.Vector3(), used = [], box0 = c.getBoundingClientRect(); for (const id of ['cTop', 'cSheet', 'cPop', 'cCtl', 'cLvl', 'cMode', 'xTop', 'xHere', 'xDock', 'nTop', 'nFoot']) if (!$(id).hidden && $(id).offsetWidth) { const q = $(id).getBoundingClientRect(); used.push([q.left - box0.left - 6, q.top - box0.top - 6, q.right - box0.left + 6, q.bottom - box0.top + 6]); }
     for (const g of tags) {
       if (g.near && orbit.d > g.near) { g.e.style.visibility = 'hidden'; continue; }
-      v.copy(g.p).project(cam); const half = (g.w ||= g.e.offsetWidth) / 2, th = g.h ||= g.e.offsetHeight; let gx = (v.x + 1) / 2 * w; let gy = (1 - v.y) / 2 * h; if (gx > -half && gx < w + half) gx = lim(gx, half + 8, w - half - 8); // ป้ายริมจอขยับเข้ามาให้อ่านครบ
-      const at = y => [gx - half - 2, y - th - 2, gx + half + 2, y + 2], bad = r => r[0] < 2 || r[2] > w - 2 || used.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]); const r = at(gy), hit = g.end ? r[2] < 0 || r[0] > w : bad(r);
+      const half = (g.w ||= g.e.offsetWidth) / 2, th = g.h ||= g.e.offsetHeight; let gx, gy, r, hit;
+      const at = y => [gx - half - 2, y - th - 2, gx + half + 2, y + 2], bad = r => r[0] < 2 || r[2] > w - 2 || used.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+      for (const p of g.alts || [g.p]) { // ป้ายเลขชั้นเลื่อนไปตามเส้นได้จนกว่าจะไม่ทับป้ายอื่น
+        v.copy(p).project(cam); gx = (v.x + 1) / 2 * w; gy = (1 - v.y) / 2 * h; if (gx > -half && gx < w + half) gx = lim(gx, half + 8, w - half - 8); // ป้ายริมจอขยับเข้ามาให้อ่านครบ
+        if (g.alts) gy += th / 2; r = at(gy); hit = g.end ? r[2] < 0 || r[0] > w : bad(r); if (!hit) break;
+      }
       g.e.style.visibility = hit ? 'hidden' : ''; if (!hit && !g.me) used.push(r);
       g.e.style.transform = `translate(${gx.toFixed(1)}px,${gy.toFixed(1)}px) translate(-50%,-100%)`;
     }
@@ -184,11 +188,14 @@ const Campus = (() => {
   /* ---------- เส้นทางบนฉาก ---------- */
   function drawPath(steps, thin) { // thin = ดูในอาคาร เส้นต้องแคบกว่าทางเดิน
     path.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); path.clear(); dots = []; if (!steps) return;
-    const at = k => new THREE.Vector3(k.x, lvl(A().bld(k.building), k.floor) + .9, k.y), P = [at(n(steps[0].from))], cut = [0], mark = [], [r0, r1] = thin ? [.92, .58] : [1.55, 1];
-    for (const s of steps) { const b = at(n(s.to)), L = b.distanceTo(P[P.length - 1]); if (L > .1) { P.push(b); cut.push(cut[cut.length - 1] + L); } mark.push(cut[cut.length - 1]); }
-    const segs = [], ball = new THREE.SphereGeometry(1, 12, 10); for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], L = a.distanceTo(b), seg = { y: Math.min(a.y, b.y), y1: Math.max(a.y, b.y), m: [] }; for (const [r, c, o] of [[r0, '#ffffff', 20], [r1, '#7d3fb0', 21]]) { const m = new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, fog: false }), g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 10), m); g.position.copy(a).add(b).multiplyScalar(.5); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); g.renderOrder = o; path.add(g); for (const q of [a, b]) { const e = new THREE.Mesh(ball, m); e.scale.setScalar(r); e.position.copy(q); e.renderOrder = o; path.add(e); } seg.m.push(m); } segs.push(seg); }
-    const L = cut[cut.length - 1]; path.userData = { len: L, mark, segs, h: null, pts: P, at: d => { let i = 1; while (i < cut.length - 1 && cut[i] < d) i++; return P[i - 1].clone().lerp(P[i], Math.max(0, Math.min(1, (d - cut[i - 1]) / (cut[i] - cut[i - 1] || 1)))); } };
-    for (let i = 0; i < Math.max(3, Math.round(L / 14)); i++) { const o = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: '#f2cf1c', depthTest: false, transparent: true, fog: false })); o.scale.setScalar(thin ? .5 : .85); o.renderOrder = 23; path.add(o); dots.push(o); }
+    const at = k => new THREE.Vector3(k.x, lvl(A().bld(k.building), k.floor) + .9, k.y), P = [at(n(steps[0].from))], cut = [0], mark = [], lv = [], [r0, r1] = thin ? [.92, .58] : [1.55, 1];
+    const add = (b, f) => { const L = b.distanceTo(P[P.length - 1]); if (L > .1) { P.push(b); cut.push(cut[cut.length - 1] + L); lv.push(f); } };
+    for (const s of steps) { // เลขชั้นเปลี่ยนกลางทางได้ (ทางเชื่อมสองตึกที่นับชั้นไม่ตรงกัน) จึงแบ่งสีตรงจุดนั้น
+      let k = n(s.from); for (const e of s.edges || []) { const q = n(e.from === k.id ? e.to : e.from); if (q.floor !== k.floor) { const a = at(k), b = at(q); if (e.distance_m > 6) add(a.clone().lerp(b, .5), k.floor); else add(a, k.floor); k = { ...q, floor: q.floor }; } else k = q; }
+      add(at(n(s.to)), n(s.to).floor); mark.push(cut[cut.length - 1]); }
+    const segs = [], ball = new THREE.SphereGeometry(1, 12, 10); for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], L = a.distanceTo(b), seg = { y: Math.min(a.y, b.y), y1: Math.max(a.y, b.y), m: [] }; for (const [r, c, o] of [[r0, '#ffffff', 20], [r1, A().ftone(lv[i - 1]), 21]]) { const m = new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, fog: false }), g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 10), m); g.position.copy(a).add(b).multiplyScalar(.5); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); g.renderOrder = o; path.add(g); for (const q of [a, b]) { const e = new THREE.Mesh(ball, m); e.scale.setScalar(r); e.position.copy(q); e.renderOrder = o; path.add(e); } seg.m.push(m); } segs.push(seg); }
+    const L = cut[cut.length - 1]; path.userData = { len: L, mark, lv, cut, segs, h: null, pts: P, at: d => { let i = 1; while (i < cut.length - 1 && cut[i] < d) i++; return P[i - 1].clone().lerp(P[i], Math.max(0, Math.min(1, (d - cut[i - 1]) / (cut[i] - cut[i - 1] || 1)))); } };
+    for (let i = 0; i < Math.max(3, Math.round(L / 14)); i++) { const o = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true, fog: false })); o.scale.setScalar(thin ? .5 : .85); o.renderOrder = 23; path.add(o); dots.push(o); }
     return P;
   }
   function tint(h) { path.userData.h = h == null ? null : h + .9; for (const s of path.userData.segs || []) { const on = h == null || s.y - .9 < h + 1.2 && s.y1 - .9 > h - 1.2; const up = s.y1 - s.y > 1, k = !C.nav || h == null ? on ? 1 : .22 : up ? C.nav.st[C.nav.i]?.kind === 'walk' ? 0 : .75 : on ? 1 : 0; s.m.forEach(m => { m.opacity = k; m.visible = k > 0; }); } } // เส้นของชั้นอื่นจางลง
@@ -237,16 +244,23 @@ const Campus = (() => {
     const N = C.nav, can = !dead && !C.b && (N || C.pick && !C.find), on = N ? N.inside : C.inside; $('cLeft').hidden = !can; if (!can) return;
     $('cOutM').setAttribute('aria-pressed', !on); $('cInM').setAttribute('aria-pressed', !!on);
     const F = N && on ? focus() : null, list = !on ? [] : N ? F.b ? A().floorsOf(F.b) : [] : Array.from({ length: Math.max(...real().map(b => b.floors)) }, (_, i) => i + 1), at = N ? F?.f : C.F;
-    $('cLvl').hidden = list.length < 2; $('cLvl').innerHTML = `<small>${L('ชั้น', 'Floor')}</small>` + list.reverse().map(f => `<button data-l="${f}" aria-pressed="${f === at}" aria-label="${A().fl(f)}">${f}</button>`).join('');
+    $('cLvl').hidden = list.length < 2; $('cLvl').innerHTML = `<small>${L('ชั้น', 'Floor')}</small>` + list.reverse().map(f => `<button data-l="${f}" style="--f:${A().ftone(f)}" aria-pressed="${f === at}" aria-label="${A().fl(f)}">${f}</button>`).join('');
   }
   // ชื่อห้องของชั้นที่เปิดดูอยู่ near = แสดงเมื่อซูมใกล้พอ
   const spots = (b, f) => { const seen = new Set(); return A().map.nodes.filter(k => k.building === b.id && k.floor === f && !k.gone && !k.hub && (!k.up || k.up === f) && ['poi', 'lift', 'stairs', 'entry'].includes(k.type) && !(C.pick === 'to' && k.type !== 'poi') && !seen.has(A().sh(k)) && seen.add(A().sh(k))); };
   function names(b, f, near, tap) { const y = lvl(b, f) + 2.2; for (const k of spots(b, f)) { const [x, z] = Floors.inset(k), go = tap && !(C.pick === 'to' && k.type !== 'poi'); Object.assign(tag(`${A().ic(k.icon || k.type)}<b>${esc(A().sh(k))}</b>`, new THREE.Vector3(x, y, z), 'rm', go ? () => choose(k.id) : null), { rank: k.type === 'poi' ? 2.5 : 2.7, near }); } }
+  // ป้ายเลขชั้นบนเส้นทาง สีเดียวกับเส้น หนึ่งป้ายต่อหนึ่งช่วงชั้น วางกลางท่อนที่ยาวที่สุด
+  function floorTags() {
+    const { pts: P, lv, cut } = path.userData; if (new Set(lv).size < 2) return;
+    for (let i = 0; i < lv.length;) { let j = i; const len = k => (Math.abs(P[k].y - P[k + 1].y) < 1 ? 1e3 : 0) + cut[k + 1] - cut[k], seg = []; while (j < lv.length && lv[j] === lv[i]) seg.push(j++); seg.sort((a, b) => len(b) - len(a));
+      const g = tag(`<em class="lv" style="--f:${A().ftone(lv[i])}">${L('ชั้น', 'Floor')} ${lv[i]}</em>`, P[seg[0]], 'floor', null); g.rank = .1; g.alts = [0, -5, 6, -9].flatMap(up => seg.flatMap(k => [.5, .3, .7, .1, .9].map(t => { const p = P[k].clone().lerp(P[k + 1], t); return p.setY(p.y + up); }))); i = j; }
+  }
   function labels() { // ป้ายชื่อทั้งหมดบนแผนที่ มีแค่ชื่อตึกกับชื่อห้อง ไม่มีประตู
     tags = []; $('c3tags').replaceChildren(); const N = C.nav, on = opened(), F = on && (N || C.b || mode() === 'route') ? focus() : null, set = C.pick && C[other()] && n(C[other()]), way = N || mode() === 'route' ? onWay() : null, P = path.userData.pts;
     if (set) { const b = A().bld(set.building), p = new THREE.Vector3(set.x, b.walkway ? 1 : roofOf(b), set.y); C.pick === 'from' ? flagAt(set.id, p) : meAt(p, L('คุณอยู่ที่นี่', 'You are here')); }
     if (N) { flagAt(C.to, P[P.length - 1].clone(), true); N.me = meAt(path.userData.at(N.d)); }
     else if (way && P) { meAt(P[0].clone(), A().sh(n(C.from))); flagAt(C.to, P[P.length - 1].clone()); }
+    if (way && P && !F) floorTags();
     for (const b of real()) { if (b.id === set?.building || F && b === F.b || N && !on && !N.over && way.has(b.id)) continue; // ไม่ให้ชื่อตึกทับเส้นทาง
       const [x, z, w, d] = b.plates['*'][0], c = cuts.get(b.id), y = c && c.to < tall(b) ? c.to + 4 : tall(b) + 9; tag(`<b>${esc(A().sh(b))}</b>${way ? '' : `<small>${esc(what(b))}</small>`}`, new THREE.Vector3(x + w / 2, y, z + d / 2), 'bld', way && !N ? null : () => N ? peek(b) : enter(b.id)).rank = way ? way.has(b.id) ? 2 : 5 : b.frame === false ? 3 : 1; }
     if (!way) for (const b of A().map.buildings.filter(b => b.context && !b.future && !b.quiet)) { const [x, z, w, d] = b.plates['*'][0]; tag(`<b>${esc(A().sh(b))}</b>`, new THREE.Vector3(x + w / 2, tall(b) + 2, z + d / 2), 'far', null).rank = 6; }
@@ -284,7 +298,7 @@ const Campus = (() => {
   function popup() {
     const b = A().bld(C.b), list = inside(b), who = C.pick === 'from', has = $('campus').dataset.pop === b.id + C.pick; $('campus').dataset.pop = b.id + C.pick;
     $('cPopT').textContent = A().sh(b); $('cPopS').textContent = who ? L('คุณอยู่ใกล้ห้องไหน', 'Which room are you near?') : L('จะไปห้องไหน', 'Which room?');
-    $('cFr').hidden = list.length < 2; $('cFloors').innerHTML = list.map(([f]) => `<button data-f="${f}" aria-pressed="${f === C.f}" aria-label="${A().fl(f)}">${f}</button>`).join('');
+    $('cFr').hidden = list.length < 2; $('cFloors').innerHTML = list.map(([f]) => `<button data-f="${f}" style="--f:${A().ftone(f)}" aria-pressed="${f === C.f}" aria-label="${A().fl(f)}">${f}</button>`).join('');
     if (!has) $('cRooms').innerHTML = list.length ? list.map(([f, r]) => `<section data-f="${f}">${list.length > 1 || b.floors > 1 ? `<h3>${A().fl(f)}${C.from && n(C.from).building === b.id && n(C.from).floor === f && !who ? ` <small>${L('คุณอยู่ชั้นนี้', 'You are on this floor')}</small>` : ''}</h3>` : ''}<div class="rows">${r.map(k => `<button data-pick="${k.id}">${A().ic(k.icon || k.type)}<b>${esc(A().nm(k))}</b></button>`).join('')}</div></section>`).join('') : `<p class="say">${L('ยังไม่มีห้องของตึกนี้ในแอป', 'No rooms in this building yet')}</p>`;
     $('cPlan').setAttribute('aria-pressed', C.plan); $('cPlan').innerHTML = `${A().ic(C.plan ? 'list' : 'layers')}<span>${C.plan ? L('รายชื่อ', 'List') : dead ? L('ผัง', 'Plan') : L('ดูห้อง 3 มิติ', '3D rooms')}</span>`; $('cRooms').hidden = C.plan; $('cpMap').hidden = !C.plan || !dead; $('cPop').classList.toggle('slim', C.plan && !dead);
     if (C.plan && dead) A().maps($('cpMap'), [{ b: C.b, f: C.f }], { at: C.from && !who ? C.from : null, dest: C.to, tap: true });
@@ -326,6 +340,7 @@ const Campus = (() => {
   function hud() {
     const N = C.nav, s = N.st[N.i], end = n(C.to), last = N.i === N.st.length - 1, up = end.up && end.up !== end.floor;
     $('nTurn').innerHTML = A().ic(s ? s.turn : 'check'); $('nSay').textContent = s ? s.title : L(`ถึง${end.name_th}แล้ว`, `Arrived at ${A().nm(end)}`); $('nSub').textContent = s ? s.sub : up ? A().climb(end) ? L(`อยู่ชั้น\u00a0${end.up} ขึ้นบันไดในตึกต่อ`, `It is on Floor\u00a0${end.up}, by stairs`) : L(`อยู่ชั้น\u00a0${end.up} ของตึกนี้`, `It is on Floor\u00a0${end.up} of this building`) : A().full(end);
+    { const f = s ? n(s.to).floor : end.floor; $('nSub').insertAdjacentHTML('afterbegin', `<em class="lv" style="--f:${A().ftone(f)}">${L('ชั้น', 'Floor')} ${f}</em> `); }
     $('nBar').innerHTML = N.st.map((_, i) => `<i class="${i < N.i ? 'on' : i === N.i ? 'now' : ''}"></i>`).join(''); $('nCount').textContent = s ? `${N.i + 1}/${N.st.length}` : '';
     $('nPrev').disabled = !N.i; $('nNextT').textContent = !s ? L('เสร็จสิ้น', 'Done') : s.kind !== 'walk' ? L(`ถึงชั้น\u00a0${n(s.to).floor} แล้ว`, `I am on Floor\u00a0${n(s.to).floor}`) : last ? L('ถึงแล้ว', 'I am here') : L('ถัดไป', 'Next'); $('nAr').hidden = !s;
   }
