@@ -14,8 +14,37 @@ const Route = (() => {
   }
 
   // closed = ชุด id ของเส้นที่ปิดเพิ่มเติม (ใช้ในเดโม) นอกเหนือจาก edge.closed ใน map.json
-  function find(g, start, dest, { wheel = false, closed = new Set() } = {}) {
-    const goal = g.nodes[dest], est = id => Math.hypot(g.nodes[id].x - goal.x, g.nodes[id].y - goal.y);
+  // กติกาเลือกเส้นทาง (เจ้าของแผนที่กำหนด 31 ธ.ค. 2569) ลองทีละข้อ ข้อแรกที่มีทางคือคำตอบ
+  // 1) ไม่ต้องขึ้นลงเลย  2) อยู่ตึกเดียวกัน: ลิฟต์ของตึก ไม่มีจึงใช้บันได
+  // 3) เริ่มจากชั้น 1: ใกล้ลิฟต์ให้ขึ้นก่อนแล้วเดินบนชั้นเป้าหมาย ไม่ใกล้ให้เดินไปลิฟต์ที่ใกล้จุดหมายที่สุด
+  // 4) อื่นๆ: ขึ้นลงน้อยครั้งที่สุด ลิฟต์ก่อนบันได และข้ามตึกที่ชั้น 2 ก่อน เพราะไปได้หลายตึกที่สุด
+  const RIDE = 150, STAIR = 60, LINK2 = .6, NEAR = 50, EXTRA = 60; // เมตร: ขึ้นลงหนึ่งครั้งเทียบเท่าเดิน, บันไดเสียเปรียบลิฟต์, ทางเชื่อมชั้น 2 คิด 60% ตอนเลือก (ระยะที่แสดงเป็นระยะจริง), ใกล้ลิฟต์, ยอมเดินเพิ่มได้
+  function find(g, start, dest, opt = {}) {
+    const a = g.nodes[start], b = g.nodes[dest], go = o => search(g, start, dest, { ...opt, ...o }); if (!a || !b) return null;
+    return go({ kinds: ['walk'] })
+      || a.building === b.building && (go({ kinds: ['walk', 'lift'], only: a.building }) || go({ only: a.building }))
+      || a.floor === 1 && !a.gone && liftFirst(g, start, dest, opt) || go({});
+  }
+  // เลือกลิฟต์หนึ่งตัวสำหรับคนที่เริ่มจากชั้น 1
+  function liftFirst(g, start, dest, opt) {
+    const near = field(g, start, opt), far = field(g, dest, opt), pick = [];
+    for (const id in near) for (const { e, to } of g.adj[id]) if (e.kind === 'lift' && g.nodes[id].floor === 1 && far[to] != null && usable(e, opt)) pick.push({ id, to, e, up: near[id], left: far[to] });
+    if (!pick.length) return null;
+    const sum = p => p.up + p.left, least = Math.min(...pick.map(sum)), close = pick.filter(p => p.up <= NEAR && sum(p) <= least + EXTRA); // ลิฟต์ใกล้ตัวที่พาอ้อมไกลเกินไปไม่นับ
+    const best = (close.length ? close.sort((p, q) => sum(p) - sum(q)) : pick.sort((p, q) => Math.abs(p.left - q.left) > 5 ? p.left - q.left : p.up - q.up))[0], walk = { ...opt, kinds: ['walk'] };
+    return [...best.id === start ? [] : search(g, start, best.id, walk), { from: best.id, to: best.to, e: best.e, h: null }, ...best.to === dest ? [] : search(g, best.to, dest, walk)];
+  }
+  const usable = (e, { wheel, closed }) => !e.closed && !e.staff && !closed?.has(e.id) && !(wheel && !e.wheelchair_ok);
+  const walkCost = e => e.cost_m > e.distance_m ? e.cost_m + 3 * RIDE : e.distance_m; // ตั้ง cost_m สูงไว้ = หน้าหอผู้ป่วย ไม่ให้ใครเดินตัดผ่านเพื่อเลี่ยงลิฟต์
+  function field(g, from, opt) { // ระยะเดินชั้นเดียวจากจุดหนึ่งไปทุกจุด
+    const cost = { [from]: 0 }, open = new Set([from]), done = {};
+    while (open.size) { let at = null; for (const id of open) if (at == null || cost[id] < cost[at]) at = id; open.delete(at); done[at] = cost[at]; for (const { e, to } of g.adj[at]) if (e.kind === 'walk' && done[to] == null && usable(e, opt)) { const c = cost[at] + walkCost(e); if (cost[to] == null || c < cost[to]) { cost[to] = c; open.add(to); } } }
+    return done;
+  }
+  function search(g, start, dest, { wheel = false, closed = new Set(), kinds, only }) {
+    const goal = g.nodes[dest], est = id => LINK2 * Math.hypot(g.nodes[id].x - goal.x, g.nodes[id].y - goal.y);
+    const out = n => { const b = g.blds[n.building]; return b?.walkway || b?.hidden; }, link2 = (p, q) => p.floor === 2 && q.floor === 2 && (p.building !== q.building || out(p));
+    const price = (e, p, q) => e.kind !== 'walk' ? RIDE + (e.kind === 'stairs' ? STAIR : 0) + (e.cost_m ?? e.distance_m) : walkCost(e) * (link2(p, q) ? LINK2 : 1);
     const inside = g.nodes[start]?.gone; // เริ่มจากป้ายในเขตที่ปิดแล้ว ให้เดินออกมาได้ แต่ไม่พาใครเข้าไป
     const cost = { [start]: 0 }, prev = {}, open = [start], done = new Set();
     while (open.length) {
@@ -29,8 +58,8 @@ const Route = (() => {
       }
       done.add(at);
       for (const { e, to, h } of g.adj[at]) {
-        if (done.has(to) || e.closed && !(inside && e.leave) || e.staff || closed.has(e.id) || (wheel && !e.wheelchair_ok)) continue;
-        const c = cost[at] + (e.cost_m ?? e.distance_m);
+        if (done.has(to) || e.closed && !(inside && e.leave) || e.staff || kinds && !kinds.includes(e.kind) || only && g.nodes[to].building !== only || closed.has(e.id) || (wheel && !e.wheelchair_ok)) continue;
+        const c = cost[at] + price(e, g.nodes[at], g.nodes[to]);
         if (cost[to] == null || c < cost[to]) {
           cost[to] = c; prev[to] = { from: at, to, e, h };
           if (!open.includes(to)) open.push(to);
