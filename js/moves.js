@@ -23,7 +23,7 @@ const Moves = (() => {
     const resolve = id => byId[id] ? id : old[id]?.svc ? live.find(m => m.svc === old[id].svc)?.id || null : null;
     for (const n of nodes) { if (n.gone) n.to = resolve(n.id); if (n.next) n.next = [...new Set(n.next.map(resolve).filter(Boolean))]; }
     const edges = src.edges.map(e => e.shut && hit(e.shut) ? { ...e, closed: true, leave: true } : e);
-    return { ...src, nodes, edges, hot: [...new Set(src.hot.map(resolve).filter(Boolean))], ask: src.ask?.map(([w, ids]) => [w, [...new Set(ids.map(resolve).filter(Boolean))]]), resolve, day, preview: all, lost: Object.fromEntries(gone.filter(n => n.svc && !resolve(n.id)).map(n => [n.id, n])) };
+    return { ...src, nodes, edges, hot: [...new Set(src.hot.map(resolve).filter(Boolean))], ask: src.ask?.map(([w, ids]) => [w, [...new Set(ids.map(resolve).filter(Boolean))]]), resolve, day, preview: all, lost: Object.fromEntries([...gone.filter(n => n.svc && !resolve(n.id)), ...(src.away || [])].map(n => [n.id, n])) /* away = ย้ายออกไปนอกโรงพยาบาลนี้แล้ว บอกที่ใหม่เป็นข้อความ */ };
   }
   const show = d => new Date(d + 'T12:00:00+07:00').toLocaleDateString(Lang.en ? 'en-GB' : 'th-TH-u-ca-buddhist', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: 'numeric' });
   const view = () => apply(raw, today(), false);
