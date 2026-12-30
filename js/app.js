@@ -23,7 +23,7 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } cat
 
 let map, g, S = { start: null, dest: null, wheel: false, steps: [], idx: 0, view: 'home', off: new Set(), voice: true, showMap: false, known: false, manual: false, auto: false, real: false }, perm = null, autoT = 0;
 const node = id => g.nodes[id], bld = id => map.buildings.find(b => b.id === id), zone = n => ({ b: n.building, f: n.floor }), inZ = (n, z) => n.building === z.b && n.floor === z.f, fl = f => L(`ชั้น ${f}`, `Floor ${f}`),
-  full = n => { const b = bld(n.building); return b.walkway || b.hidden ? sh(b) : L(`${b.short_th} ชั้น ${up(n)}`, `${b.short_en}, Floor ${up(n)}`) + (n.note_th ? L(` (${n.note_th})`, ` (${n.note_en || n.note_th})`) : ''); }, nm = Lang.name, sh = Lang.short, rough = st => st.some(s => s.edges?.some(e => e.check)), up = n => n.up || n.floor; // up = ชั้นจริงของหน่วยที่ยังนำทางได้แค่ถึงประตูตึก
+  full = n => { const b = bld(n.building); return b.walkway || b.hidden ? sh(b) : L(`${b.short_th} ชั้น ${up(n)}`, `${b.short_en}, Floor ${up(n)}`) + (n.note_th ? L(` (${n.note_th})`, ` (${n.note_en || n.note_th})`) : ''); }, nm = Lang.name, sh = Lang.short, rough = st => st.some(s => s.edges?.some(e => e.check)), up = n => n.up || n.floor, hasLift = b => map.nodes.some(n => n.type === 'lift' && n.building === b); // up = ชั้นจริงของหน่วยที่ยังนำทางได้แค่ถึงประตูตึก
 const floorsOf = b => Array.from({ length: b.floors }, (_, i) => i + 1).filter(f => b.walkway || map.nodes.some(n => n.building === b.id && up(n) === f)); // แสดงเฉพาะชั้นที่มีข้อมูลแล้ว
 const closed = () => new Set([...S.off].flatMap(k => CLOSE[k])), speedOf = w => w ? map.wheel_mps : map.walk_mps, speed = () => speedOf(S.wheel);
 const pl = id => id && (g.nodes[id]?.at || id); // ห้อง -> จุดในตึกที่ห้องนั้นอยู่ตอนนี้
@@ -179,7 +179,7 @@ function arrive() {
   if (d.room_th && !d.lobby) $('doneSub').textContent = L(d.room_th, d.room_en || `Thai sign: ${d.name_th}`);
   if (d.at && d.lobby) { $('doneTitle').textContent = L(`ถึงชั้น\u00a0${d.floor} แล้ว`, `You are on Floor\u00a0${d.floor}`); $('doneSub').textContent = L(`${d.name_th}อยู่ชั้นนี้ ${d.room_th || ''} ดูป้ายหรือถามเจ้าหน้าที่`, `${nm(d)} is on this floor. ${d.room_en || ''} Follow the signs or ask staff.`); }
   $('nextStops').innerHTML = (d.next || []).map(id => `<button data-go="${id}">${ic(node(id).icon)}<span>${L('ไป', 'Go to ')}${esc(nm(node(id)))}</span></button>`).join('');
-  const rise = d.up && d.up !== d.floor; if (rise) { const b = bld(d.building); $('doneTitle').textContent = L(`ถึง${b.name_th}แล้ว`, `Arrived at ${b.name_en}`).replace(/([\d\w])แล้ว/, '$1 แล้ว'); $('doneSub').textContent = L(`ขึ้นลิฟต์ไปชั้น\u00a0${d.up} ${d.name_th}อยู่ชั้นนั้น ${d.room_th || ''}`, `Take the lift to Floor\u00a0${d.up} for ${nm(d)}. ${d.room_en || ''}`).trim(); }
+  const rise = d.up && d.up !== d.floor; if (rise) { const b = bld(d.building); $('doneTitle').textContent = L(`ถึง${b.name_th}แล้ว`, `Arrived at ${b.name_en}`).replace(/([\d\w])แล้ว/, '$1 แล้ว'); $('doneSub').textContent = (hasLift(d.building) ? L(`ขึ้นลิฟต์ไปชั้น\u00a0${d.up} ${d.name_th}อยู่ชั้นนั้น ${d.room_th || ''}`, `Take the lift to Floor\u00a0${d.up} for ${nm(d)}. ${d.room_en || ''}`) : L(`${d.name_th}อยู่ชั้น\u00a0${d.up} ของตึกนี้ ${d.room_th || ''}`, `${nm(d)} is on Floor\u00a0${d.up} of this building. ${d.room_en || ''}`)).trim(); }
   speak(rise ? `${$('doneTitle').textContent} ${$('doneSub').textContent}` : L(`ถึง${d.name_th}แล้ว`, `You have arrived at ${nm(d)}`)); show('done');
 }
 function navMap() {
