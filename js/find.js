@@ -1,7 +1,7 @@
 // ค้นหาห้อง: พิมพ์หรือพูด จับคู่ชื่อในเครื่อง ไม่เก็บและไม่ส่งข้อความไปที่ไหน
 // เสียงถอดเป็นข้อความด้วยระบบของเบราว์เซอร์หรือของเครื่อง แอปนี้ไม่เก็บเสียง
 import { understand, WORDS, clean, learn } from './words.js';
-const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), Rec = window.SpeechRecognition || window.webkitSpeechRecognition, TEL = '054-719000';
+const $ = id => document.getElementById(id), Rec = window.SpeechRecognition || window.webkitSpeechRecognition, TEL = '054-719000';
 const call = `<a class="alt" href="tel:${TEL.replace(/\D/g, '')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 3.500h3l1.500 4-2 1.500a11 11 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A16.500 16.500 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/></svg>${L('โทรถามประชาสัมพันธ์', 'Call information')} <b>${TEL}</b></a>`;
 
 // ห้องที่ตรงกับคำค้น: ห้องที่เข้าใจจากประโยคมาก่อน ตามด้วยชื่อหรือคำเรียกที่มีคำนั้นอยู่
@@ -13,26 +13,11 @@ function match(text, staff) { // staff = เจ้าหน้าที่ค้
   ids.push(...[...app.map.nodes, ...Object.values(gone)].filter(n => ['poi', 'entry'].includes(n.type) && !n.hub && !ids.includes(n.id)).map(n => [rank(n), n.id]).filter(x => x[0] < 9).sort((x, y) => x[0] - y[0]).map(x => x[1]));
   return { ...r, ...split(ids) };
 }
-function show(text, said) {
-  const t = text.trim(), on = !!t; $('home').classList.toggle('finding', on); $('found').hidden = !on; $('qClear').hidden = !on; if (!on) { $('found').replaceChildren(); return null; }
-  const r = match(t); if (r.wheel && said && !app.S.wheel) { app.S.wheel = true; for (const [id, v] of [['mWalk', false], ['mWheel', true]]) $(id).setAttribute('aria-pressed', v); }
-  if (r.kind === 'urgent') $('found').innerHTML = `<div id="urgent" role="alert"><b>${L('บอกเจ้าหน้าที่ใกล้ที่สุดทันที', 'Tell the nearest staff member now')}</b><p>${L('เรียกคนข้าง ๆ ให้ช่วยได้เลย<br>ถ้าอยู่คนเดียว โทร', 'Ask anyone beside you for help.<br>If you are alone, call')} <a href="tel:1669">1669</a></p></div>`;
-  else {
-    const here = app.S.known && r.ids.includes(app.S.start), ids = r.ids.filter(id => !here || id !== app.S.start);
-    $('found').innerHTML = (r.wheel && app.S.wheel && ids.length ? `<p class="say">${L('เลือกทางที่ไม่มีบันไดให้แล้ว', 'Showing routes with no stairs')}</p>` : '') + (here ? `<p class="say">${L('คุณอยู่ที่', 'You are already at ')}${esc(Lang.name(app.node(app.S.start)))}${L('แล้ว', '')}</p>` : '') + (r.lost?.length && !ids.length ? `<p class="say"><b>${esc(Lang.name(r.lost[0]))} ${r.lost[0].shut_only ? L('ปิดใช้ชั่วคราว', 'is closed for now') : L('ย้ายแล้ว', 'has moved')}</b> ${r.lost[0].shut_only ? '' : L('ยังไม่มีที่ใหม่ในแผนที่ โทรถามได้', 'The new place is not on the map yet. Please call.')}</p>${call}` : '') + (ids.length ? ids.map(app.room).join('') : here || r.lost?.length ? '' : `<p class="say">${L('ไม่พบห้องนี้ ลองคำอื่น หรือโทรถาม', 'No room found. Try another word, or call us.')}</p>${call}`);
-  }
-  return r;
-}
-const q = $('q'); q.addEventListener('input', () => show(q.value));
-q.addEventListener('focus', () => { $('home').scrollTo({ top: $('pick').offsetTop - 12, behavior: 'smooth' }); });
-$('fFind').addEventListener('submit', e => { e.preventDefault(); q.blur(); show(q.value); });
-$('qClear').addEventListener('click', () => { q.value = ''; show(''); q.focus(); });
-
 /* ---------- พูดชื่อห้อง ---------- */
 // บน Android เสียงถูกถอดโดยบริการของเครื่อง (Google หรือยี่ห้อเครื่อง) ซึ่งบางเครื่องไม่ตอบ จึงต้อง
 // เริ่มฟังทันทีที่แตะ ไม่ถามเรื่องถอดเสียงในเครื่องก่อน, จับเวลา, ลองใหม่ให้เองหนึ่งครั้ง และมีไมค์บนแป้นพิมพ์เป็นทางสำรอง
 const UA = navigator.userAgent, inApp = /; wv\)|\bLine\/|FBAN|FBAV|Instagram/i.test(UA), phone = /Android|iPhone|iPad/i.test(UA);
-let on = null, aim = null; $('bMic').hidden = !Rec && !phone; document.body.classList.toggle('nomic', !Rec && !phone); // aim = ช่องที่รับเสียงอยู่ { q: ช่องพิมพ์, ask: คำชวนพูด, done(ข้อความ) คืนผลค้นหา }
+let on = null, aim = null; document.body.classList.toggle('nomic', !Rec && !phone); // aim = ช่องที่รับเสียงอยู่ { ask: คำชวนพูด, done(ข้อความ) คืนผลค้นหา, type() เปิดช่องพิมพ์แทน }
 const say = (t, note) => { $('micSay').textContent = t; if (note != null) $('micNote').textContent = note; };
 // broken = ฟังไม่ได้จริง ให้ไมค์บนแป้นพิมพ์เป็นปุ่มหลัก ไม่ใช่ให้พูดซ้ำแล้วไม่ได้ผลอีก
 function fail(t, note, { broken = true, code = '' } = {}) {
@@ -75,8 +60,8 @@ function attempt(n) {
   // ครั้งแรกต้องเผื่อเวลาให้กดอนุญาต ถ้าอนุญาตไว้แล้วแต่ไม่เริ่มใน 5 วินาที แปลว่าบริการของเครื่องไม่ตอบ
   wait(25000, stuck); navigator.permissions?.query({ name: 'microphone' }).then(p => { if (p.state === 'granted' && stage === 'wait' && !done && on === r) wait(5000, stuck); }).catch(() => {});
 }
-const HOME = { q, done(t) { q.value = t; const m = show(t, true); $('home').scrollTo({ top: $('pick').offsetTop - 12 }); return m; } };
-$('bMic').addEventListener('click', () => listen(HOME)); $('micAgain').addEventListener('click', () => listen(aim || HOME));
-$('micType').addEventListener('click', () => { $('dMic').close(); (aim || HOME).q.focus(); });
+
+$('micAgain').addEventListener('click', () => aim && listen(aim));
+$('micType').addEventListener('click', () => { $('dMic').close(); aim?.type(); });
 $('dMic').addEventListener('close', () => { const r = on; on = null; $('dMic').classList.remove('hear'); try { r?.abort(); } catch {} });
-window.roomSearch = { reset() { q.value = ''; show(''); }, match, listen };
+window.roomSearch = { match, listen, call };

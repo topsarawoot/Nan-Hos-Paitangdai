@@ -140,7 +140,7 @@ const Stroll = (() => {
   $('skPlay').onclick = () => { if (W.d >= W.len) { W.d = 0; W.said = 0; W.cut = false; W.yaw = Math.atan2(W.S[2][0] - W.S[0][0], W.S[2][1] - W.S[0][1]) + Math.PI; W.go = true; } else W.go = !W.go; buttons(); };
   $('skView').onclick = () => { W.above = !W.above; W.off = 0; W.tilt = 0; buttons(); }; $('skVoice').onclick = () => { A().S.voice = !A().S.voice; if (!A().S.voice) window.speechSynthesis?.cancel(); buttons(); };
   $('skExit').onclick = () => { close(); Campus.back(); };
-  $('skAr').onclick = () => { const id = here(), to = W.to, S = A().S; close(); S.start = id; S.known = true; S.manual = true; if (A().pl(to) === id) return A().home(); A().go(to); };
+  $('skAr').onclick = () => { const id = here(), to = W.to, S = A().S; close(); if (A().pl(to) === id) { S.start = id; S.known = true; return A().home(); } A().launch(id, to); };
   return { start, close, run, at(d) { if (W) W.d = clamp(d, 0, W.len); }, get state() { return W && { d: W.d, len: W.len, go: W.go, zoom: W.zoom, above: !!W.above, inside: W.inside?.id }; } };
 })();
 window.Stroll = Stroll;

@@ -54,10 +54,10 @@ const Moves = (() => {
   }
   function start(src, use) {
     raw = src; api.use = use; if (!raw.events?.length) return;
-    $('mvBack').onclick = use; $('mvSave').onclick = save;
+    $('mvBack').onclick = () => window.app.home(); $('mvSave').onclick = save;
     $('mvList').addEventListener('change', e => { const k = e.target.dataset.date; if (!k) return; const v = raw.events.find(x => x.id === k); v.on = e.target.value || null; if (!v.on) v.ok = false; draw(); });
     $('mvList').addEventListener('click', e => { const ok = e.target.closest('[data-ok]'); if (ok) { const v = raw.events.find(x => x.id === ok.dataset.ok); v.ok = !v.ok; draw(); } });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && window.app.map.day !== today() && /^(home|desk|pass)$/.test(window.app.S.view)) use(); }); // เปิดค้างข้ามคืน
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && window.app.map.day !== today() && (Campus.idle || /^(desk|pass)$/.test(window.app.S.view))) use(); }); // เปิดค้างข้ามคืน
   }
   const api = { fresh() { if (raw && window.app.map.day && window.app.map.day !== today()) api.use?.(); }, apply, start, view, show, open, today };
   return api;
