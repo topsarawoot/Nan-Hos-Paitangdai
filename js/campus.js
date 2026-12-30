@@ -1,9 +1,11 @@
-// ระบบที่ 2: แผนที่ทั้งโรงพยาบาล ภายนอกเป็น 3 มิติ แตะตึกแล้วเป็นผัง 2 มิติทีละชั้น เลือกต้นทางและปลายทางเองได้ ไม่ต้องสแกน
+// ระบบที่ 2: แผนที่ทั้งโรงพยาบาล ภายนอกเป็น 3 มิติ เลือกต้นทางและปลายทางเองได้ ไม่ต้องสแกน
+// เลือกได้สองทาง: พิมพ์หรือพูดในช่องด้านบน หรือแตะตึกแล้วเลือกจากป๊อปอัป (มีผัง 2 มิติทีละชั้น)
 // ตัวตึกสร้างจาก buildings ใน map.json เพิ่มหรือย้ายตึกได้โดยไม่ต้องแก้โค้ด
 const Campus = (() => {
   const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), H = 4.4, still = matchMedia('(prefers-reduced-motion: reduce)');
-  const C = { from: null, to: null, pick: 'from', b: null, f: 1 }, A = () => window.app, n = id => A().node(id);
-  let ren = null, scene, cam, root, path, dots = [], tags = [], night = null, dead = false, loop = 0, orbit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, d: 200 }, goal = null, pts = [], drive = null; // drive = โหมดเดินบนแผนที่ (stroll.js) คุมกล้องแทน
+  const C = { from: null, to: null, pick: 'from', b: null, f: 1, find: false, plan: false, turn: false, moved: false, prev: null }, // find = ช่องพิมพ์เปิดอยู่ turn = ลากแล้วหมุน moved = ผู้ใช้ขยับภาพเอง prev = มุมก่อนเปิดป๊อปอัป
+    ZOOM = [50, 950], A = () => window.app, n = id => A().node(id);
+  let ren = null, scene, cam, root, path, dots = [], tags = [], night = null, dead = false, loop = 0, orbit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, d: 200, ox: 0, oy: 0 }, goal = null, pts = [], drive = null; // drive = โหมดเดินบนแผนที่ (stroll.js) คุมกล้องแทน
 
   // ระดับพื้นชั้น f (เมตร) ใช้ levels จริงของตึกถ้ามี ทางเชื่อมที่ต่อชั้น 4 กับชั้น 5 จึงอยู่ระดับเดียวกันในภาพ
   const lvl = (b, f) => b.levels ? b.levels[f - 1] ?? b.levels[b.levels.length - 1] + 4 : (f - 1) * H, tall = b => lvl(b, b.floors + 1), real = () => A().map.buildings.filter(b => !b.walkway && !b.context && !b.hidden);
@@ -86,44 +88,57 @@ const Campus = (() => {
   }
 
   /* ---------- กล้อง ---------- */
-  const place = o => { const c = Math.cos(o.pitch); cam.position.set(o.x + Math.sin(o.yaw) * c * o.d, o.y + Math.sin(o.pitch) * o.d, o.z + Math.cos(o.yaw) * c * o.d); cam.lookAt(o.x, o.y, o.z); cam.updateMatrixWorld(); };
+  // ox, oy = เลื่อนกลางภาพให้พ้นแผ่นบนกับป๊อปอัป เก็บไว้กับมุมกล้องจึงเลื่อนนุ่มไปพร้อมกัน
+  const place = o => { const el = $('c3'), w = el.clientWidth, h = el.clientHeight, c = Math.cos(o.pitch); cam.aspect = w / h; cam.setViewOffset(w, h, o.ox, o.oy, w, h); cam.position.set(o.x + Math.sin(o.yaw) * c * o.d, o.y + Math.sin(o.pitch) * o.d, o.z + Math.cos(o.yaw) * c * o.d); cam.lookAt(o.x, o.y, o.z); cam.updateMatrixWorld(); };
   // ถอยกล้องให้เห็นจุดที่กำหนดครบ ในพื้นที่ว่างระหว่างแผ่นบนกับแผ่นล่าง
+  const topH = () => $('cEnds').offsetHeight + 16, botH = () => $('cPop').offsetHeight || $('cSheet').offsetHeight || $('cFoot').offsetHeight + ($('cFoot').offsetHeight ? 40 : 14);
   function frameOn(list, yaw, pitch, side = 0) {
-    const c = $('c3'), w = c.clientWidth, h = c.clientHeight, wide = innerWidth >= 860, top = wide ? 40 : $('cTop').offsetHeight + 30, bot = wide ? 40 : $('cSheet').offsetHeight + 34, free = Math.max(160, h - top - bot), left = wide ? $('cTop').offsetWidth + 60 : 14, room = w - left - (wide ? 40 : 14) - side;
-    cam.aspect = w / h; cam.setViewOffset(w, h, wide ? -(left - 40) / 2 : 0, -(top - bot) / 2, w, h); const mid = new THREE.Box3().setFromPoints(list).getCenter(new THREE.Vector3()), o = { x: mid.x, y: mid.y * .6, z: mid.z, yaw, pitch, d: 60 }, v = new THREE.Vector3();
+    const c = $('c3'), w = c.clientWidth, h = c.clientHeight, wide = innerWidth >= 860, top = wide ? 40 : topH() + (C.b ? 18 : 30), bot = wide ? 40 : botH() + 34, free = Math.max(160, h - top - bot), left = wide ? $('cTop').offsetWidth + 60 : 14, room = w - left - (wide ? 40 : 14) - side;
+    const mid = new THREE.Box3().setFromPoints(list).getCenter(new THREE.Vector3()), o = { x: mid.x, y: mid.y * .6, z: mid.z, yaw, pitch, d: 60, ox: wide ? -(left - 40) / 2 : 0, oy: -(top - bot) / 2 }, v = new THREE.Vector3();
     for (; o.d < 900; o.d *= 1.05) { place(o); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const p of list) { v.copy(p).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } if ((x1 - x0) * w / 2 < room && (y1 - y0) * h / 2 < free) { const dx = (x0 + x1) / 2 * w / 2 - (wide ? (left - 40) / 2 : 0), dy = (y0 + y1) / 2 * h / 2 - (bot - top) / 2; const r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), u = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), k = 2 * o.d * Math.tan(cam.fov * Math.PI / 360) / h; o.x += r.x * dx * k + u.x * dy * k; o.y += u.y * dy * k; o.z += r.z * dx * k + u.z * dy * k; break; } }
     return o;
   }
   const baseYaw = () => innerWidth >= 860 ? -.42 : site().yaw ?? -1.32;
-  function fly(o, now) { const d = Math.atan2(Math.sin(o.yaw - orbit.yaw), Math.cos(o.yaw - orbit.yaw)); o.yaw = orbit.yaw + d; if (now || still.matches) { orbit = { ...o }; goal = null; } else goal = { a: { ...orbit }, b: o, k: 0 }; }
-  function gestures() {
-    const el = $('c3'), P = new Map(); let moved = 0, gap = 0, mid = null;
+  function fly(o, now, ms = 520) { const d = Math.atan2(Math.sin(o.yaw - orbit.yaw), Math.cos(o.yaw - orbit.yaw)); o.yaw = orbit.yaw + d; if (now || still.matches) { orbit = { ...o }; goal = null; } else goal = { a: { ...orbit }, b: o, k: 0, ms, t0: 0 }; }
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+  function pan(dx, dy) { // เลื่อนตามนิ้วบนระนาบพื้น จุดที่แตะจึงอยู่ใต้นิ้วตลอด
+    const k = 2 * orbit.d * Math.tan(cam.fov * Math.PI / 360) / $('c3').clientHeight, my = dy * k / Math.max(.45, Math.sin(orbit.pitch)), mx = dx * k, R = site().range;
+    orbit.x = lim(orbit.x - Math.cos(orbit.yaw) * mx - Math.sin(orbit.yaw) * my, R[0], R[1]); orbit.z = lim(orbit.z + Math.sin(orbit.yaw) * mx - Math.cos(orbit.yaw) * my, R[2], R[3]);
+  }
+  const touched = () => { goal = null; if (!C.moved) { C.moved = true; controls(); } };
+  const zoomBy = k => { const o = { ...(goal?.b || orbit) }; o.d = lim(o.d * k, ...ZOOM); C.moved = true; fly(o, false, 240); controls(o.d); wake(); };
+  function controls(d = orbit.d) { $('cFitBox').hidden = !C.moved; $('cPan').setAttribute('aria-pressed', !C.turn); $('cTurn').setAttribute('aria-pressed', C.turn); $('cIn').disabled = d <= ZOOM[0] + 1; $('cOut').disabled = d >= ZOOM[1] - 1; }
+  function gestures() { // นิ้วเดียว = เลื่อนหรือหมุนตามปุ่ม สองนิ้ว = ซูม เลื่อน และบิดเพื่อหมุน
+    const el = $('c3'), P = new Map(); let moved = 0, gap = 0, mid = null, ang = 0;
     el.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); if (P.size === 1) moved = 0; gap = 0; mid = null; });
     el.addEventListener('pointermove', e => {
-      const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); P.set(e.pointerId, [e.clientX, e.clientY]); if (moved > 8) goal = null;
+      const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); P.set(e.pointerId, [e.clientX, e.clientY]); if (moved > 8 && !drive) touched();
       if (drive) { if (P.size === 1) return drive.turn(dx, dy); const [a, b] = [...P.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) drive.zoom(gap / g); gap = g; return; }
-      if (P.size === 1) { orbit.yaw -= dx * .006; orbit.pitch = Math.max(.28, Math.min(1.45, orbit.pitch + dy * .005)); }
-      else { const [a, b] = [...P.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (gap) { orbit.d = Math.max(50, Math.min(700, orbit.d * gap / g)); const k = orbit.d * .0011, mx = (m[0] - mid[0]) * k, my = (m[1] - mid[1]) * k; orbit.x = Math.max(site().range[0], Math.min(site().range[1], orbit.x - Math.cos(orbit.yaw) * mx - Math.sin(orbit.yaw) * my)); orbit.z = Math.max(site().range[2], Math.min(site().range[3], orbit.z + Math.sin(orbit.yaw) * mx - Math.cos(orbit.yaw) * my)); } gap = g; mid = m; }
+      if (P.size === 1) { if (C.turn) { orbit.yaw -= dx * .006; orbit.pitch = lim(orbit.pitch + dy * .005, .28, 1.45); } else pan(dx, dy); }
+      else { const [a, b] = [...P.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], t = Math.atan2(b[1] - a[1], b[0] - a[0]); if (gap) { orbit.d = lim(orbit.d * gap / g, ...ZOOM); orbit.yaw += Math.atan2(Math.sin(t - ang), Math.cos(t - ang)); pan(m[0] - mid[0], m[1] - mid[1]); } gap = g; mid = m; ang = t; }
     });
-    const up = e => { const tap = P.size === 1 && moved < 9 && e.type === 'pointerup'; P.delete(e.pointerId); gap = 0; if (tap && !drive) pick(e); };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('wheel', e => { e.preventDefault(); goal = null; if (drive) return drive.zoom(Math.exp(e.deltaY * .001)); orbit.d = Math.max(50, Math.min(700, orbit.d * Math.exp(e.deltaY * .001))); }, { passive: false });
+    const up = e => { const tap = P.size === 1 && moved < 9 && e.type === 'pointerup'; P.delete(e.pointerId); gap = 0; if (!drive) controls(); if (tap && !drive) pick(e); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('wheel', e => { e.preventDefault(); goal = null; if (drive) return drive.zoom(Math.exp(e.deltaY * .001)); touched(); orbit.d = lim(orbit.d * Math.exp(e.deltaY * .001), ...ZOOM); controls(); }, { passive: false });
   }
   const ray = typeof THREE === 'undefined' ? null : new THREE.Raycaster();
-  function pick(e) { const r = $('c3').getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam); const hit = ray.intersectObjects(root.children, false).find(h => h.object.userData.b); if (!hit) return; const b = A().bld(hit.object.userData.b); b.context ? A().tip(L(`${b.short_th} ยังไม่มีแผนที่ในแอป`, `No map of ${b.short_en} yet`), 2600) : enter(b.id); }
+  function pick(e) { if (C.find) return shutFind(true); if (mode() === 'route') return;
+    const on = tags.find(g => g.e.onclick && g.e.style.visibility !== 'hidden' && (q => e.clientX >= q.left && e.clientX <= q.right && e.clientY >= q.top && e.clientY <= q.bottom)(g.e.getBoundingClientRect())); if (on) return on.e.click(); // ป้ายไม่รับนิ้วเอง ลากผ่านป้ายจึงเลื่อนแผนที่ได้
+    const r = $('c3').getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam); const hit = ray.intersectObjects(root.children, false).find(h => h.object.userData.b); if (!hit) { if (C.b) leave(); return; } const b = A().bld(hit.object.userData.b); b.context ? A().tip(L(`${b.short_th} ยังไม่มีแผนที่ในแอป`, `No map of ${b.short_en} yet`), 2600) : enter(b.id); }
 
   /* ---------- วาดทุกเฟรมเฉพาะตอนเห็น ---------- */
   let last = '';
   function frame(t) {
     loop = 0; const c = $('c3'); if ($('campus').hidden || c.hidden) return; const w = c.clientWidth, h = c.clientHeight, pr = ren.getPixelRatio();
-    if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { ren.setSize(w, h, false); if (!drive) view(true); }
+    if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { ren.setSize(w, h, false); if (!drive && !C.moved && !C.find) view(true); }
     if (drive) { drive.tick(t, w, h); ren.render(scene, cam); } else {
-    if (goal) { goal.k = Math.min(1, goal.k + .032); const k = 1 - Math.pow(1 - goal.k, 3); for (const q in orbit) orbit[q] = goal.a[q] + (goal.b[q] - goal.a[q]) * k; if (goal.k === 1) goal = null; }
+    if (goal) { goal.t0 ||= t; goal.k = Math.min(1, (t - goal.t0 + 8) / goal.ms); const k = 1 - Math.pow(1 - goal.k, 3); for (const q in orbit) orbit[q] = goal.a[q] + (goal.b[q] - goal.a[q]) * k; if (goal.k === 1) goal = null; }
     place(orbit); if (dots.length) { const L = path.userData.len, S = path.userData.at; dots.forEach((o, i) => o.position.copy(S(((still.matches ? 0 : t * .014) + i * L / dots.length) % L))); } const now = Object.values(orbit).map(v => v.toFixed(4)).join() + w + h + night; if (now === last && !dots.length) return void (loop = requestAnimationFrame(frame)); last = now; ren.render(scene, cam); } // นิ่งแล้วไม่วาดซ้ำ ประหยัดแบตเตอรี่
-    const v = new THREE.Vector3(), used = [], box0 = c.getBoundingClientRect(); for (const id of ['cHint', 'cTop', 'cSheet', 'skTop', 'skChip', 'skFoot']) if (!$(id).hidden && $(id).offsetWidth) { const q = $(id).getBoundingClientRect(); used.push([q.left - box0.left, q.top - box0.top, q.right - box0.left, q.bottom - box0.top]); }
+    const v = new THREE.Vector3(), used = [], box0 = c.getBoundingClientRect(); for (const id of ['cTop', 'cSheet', 'cPop', 'cCtl', 'cFoot', 'skTop', 'skChip', 'skFoot']) if (!$(id).hidden && $(id).offsetWidth) { const q = $(id).getBoundingClientRect(); used.push([q.left - box0.left, q.top - box0.top, q.right - box0.left, q.bottom - box0.top]); }
     for (const g of tags) {
       const gone = drive && (g.p.distanceTo(cam.position) > (g.end ? 400 : 190) || v.copy(g.p).applyMatrix4(cam.matrixWorldInverse).z > -4); if (gone) { g.e.style.visibility = 'hidden'; continue; }
-      v.copy(g.p).project(cam); const half = (g.w ||= g.e.offsetWidth) / 2, th = g.h ||= g.e.offsetHeight; let gx = (v.x + 1) / 2 * w; let gy = (1 - v.y) / 2 * h; if (drive && g.end) gy = Math.max(gy, $('skTop').offsetTop + $('skTop').offsetHeight + th + 8); if (g.end) gx = Math.max(half + 8, Math.min(w - half - 8, gx));
-      const r = [gx - half - 2, gy - th - 2, gx + half + 2, gy + 2], hit = g.far && (r[0] < 2 || r[2] > w - 2) || g.far && used.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]); g.e.style.visibility = hit ? 'hidden' : ''; if (!hit) used.push(r);
+      v.copy(g.p).project(cam); const half = (g.w ||= g.e.offsetWidth) / 2, th = g.h ||= g.e.offsetHeight; let gx = (v.x + 1) / 2 * w; let gy = (1 - v.y) / 2 * h; if (drive && g.end) gy = Math.max(gy, $('skTop').offsetTop + $('skTop').offsetHeight + th + 8); if (g.end || !drive && gx > -half && gx < w + half) gx = lim(gx, half + 8, w - half - 8); // ป้ายริมจอขยับเข้ามาให้อ่านครบ
+      const at = y => [gx - half - 2, y - th - 2, gx + half + 2, y + 2], bad = r => r[0] < 2 || r[2] > w - 2 || used.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]); let r = at(gy), hit = !g.end && (g.far || !drive) && bad(r); if (hit && g.gate) { gy += th + 10; r = at(gy); hit = bad(r); } // ป้ายประตูชนป้ายอื่น ลองห้อยลงด้านล่างแทน
+      g.e.style.visibility = hit ? 'hidden' : ''; if (!hit) used.push(r);
       g.e.style.transform = `translate(${gx.toFixed(1)}px,${gy.toFixed(1)}px) translate(-50%,-100%)`;
     }
     loop = requestAnimationFrame(frame);
@@ -142,7 +157,7 @@ const Campus = (() => {
     for (const [p, c] of [[P[0], '#1f7fd6'], [P[P.length - 1], '#f2cf1c']]) { const o = new THREE.Mesh(new THREE.SphereGeometry(2.3, 20, 14), new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, fog: false })), w = new THREE.Mesh(new THREE.SphereGeometry(2.9, 20, 14), new THREE.MeshBasicMaterial({ color: '#fff', depthTest: false, transparent: true, fog: false })); o.position.copy(p); w.position.copy(p); w.renderOrder = 24; o.renderOrder = 25; path.add(w, o); }
     return P;
   }
-  function tag(html, p, cls, click) { const e = document.createElement(click ? 'button' : 'div'); e.className = 'tag3 ' + cls; e.innerHTML = html; if (click) e.onclick = click; $('c3tags').append(e); tags.push({ e, p, end: cls.startsWith('end'), far: cls === 'far' }); }
+  function tag(html, p, cls, click) { const e = document.createElement(click ? 'button' : 'div'); e.className = 'tag3 ' + cls; e.innerHTML = html; if (click) e.onclick = click; $('c3tags').append(e); tags.push({ e, p, end: cls.startsWith('end'), far: cls === 'far', rank: 0 }); return tags[tags.length - 1]; }
 
   /* ---------- หน้าจอ ---------- */
   const steps = () => C.from && C.to ? A().route(C.from, C.to) : null, outside = s => new Set(s.flatMap(x => (x.edges || []).flatMap(e => [n(e.from).building, n(e.to).building]))).size > 1;
@@ -150,55 +165,102 @@ const Campus = (() => {
   const what = b => L(b.note_th, b.note_en) || A().nm(b).replace(/^(อาคาร|Building) \S+?,? /, '');
   const label = id => { const k = n(id); return `${esc(A().nm(k))}<small>${esc(A().full(k))}</small>`; };
   function view(now) { // จัดมุมกล้องตามโหมด
-    if (!ren || $('c3').hidden) return; if (mode() === 'route' && path.userData.pts) { const P = path.userData.pts; fly(frameOn([...P, ...P.map(p => p.clone().setY(p.y + 10))], innerWidth >= 860 ? -.42 : -.98, .8, 130), now); } else fly(frameOn(pts, baseYaw(), innerWidth >= 860 ? .72 : .74), now);
+    if (!ren || $('c3').hidden) return; C.moved = false; if (C.b) { const b = A().bld(C.b), [x, z, w, d] = b.plates['*'][0], g = 5; return fly(frameOn([[x - g, z - g], [x + w + g, z - g], [x - g, z + d + g], [x + w + g, z + d + g]].flatMap(([a, c]) => [0, tall(b) + 9].map(y => new THREE.Vector3(a, y, c))), orbit.yaw, .8), now); }
+    if (mode() === 'route' && path.userData.pts) { const P = path.userData.pts; fly(frameOn([...P, ...P.map(p => p.clone().setY(p.y + 10))], innerWidth >= 860 ? -.42 : -.98, .8, 130), now); } else fly(frameOn(pts, baseYaw(), innerWidth >= 860 ? .72 : .88), now);
   }
-  function render(now) {
-    const m = mode(), S = A().S, st = m === 'route' ? steps() : null, out = st && outside(st), flat = m === 'floor' || m === 'route' && !out;
-    for (const [k, el, ask] of [['from', 'cFrom', L('แตะเลือกจุดที่คุณอยู่', 'Where are you?')], ['to', 'cTo', L('แตะเลือกห้องที่จะไป', 'Which room?')]]) { $(el).setAttribute('aria-pressed', C.pick === k); $(el + 'T').innerHTML = C[k] ? label(C[k]) : `<em>${ask}</em>`; }
+  // หน้าเลือก: แผนที่เต็มจอ ด้านบนเป็นช่อง จาก/ไป ที่พิมพ์และพูดได้ ไม่มีแผ่นล่าง (มีเฉพาะเครื่องที่เปิดแผนที่ 3 มิติไม่ได้)
+  function render(now, keep) {
+    const m = mode(), S = A().S, st = m === 'route' ? steps() : null, out = st && outside(st), flat = m === 'route' && !out;
+    for (const [k, el] of [['from', 'cFrom'], ['to', 'cTo']]) {
+      const typing = C.find && C.pick === k, q = $('cq' + el.slice(1)), ask = k === 'from' ? L('คุณอยู่ที่ไหน', 'Where are you?') : L('จะไปห้องไหน', 'Which room?'), was = C[k] && A().nm(n(C[k]));
+      $(el).classList.toggle('on', C.pick === k); $(el).classList.toggle('typing', typing); $(el).classList.toggle('has', !!C[k]); $(el).classList.toggle('text', !!q.value); $(el + 'T').innerHTML = C[k] ? label(C[k]) : '';
+      q.placeholder = typing && was ? was : ask; q.setAttribute('aria-label', was ? `${ask} ${was}` : ask);
+    }
     if (!flat && !dead) { init(); if (!dead && night !== isDark()) build(); }
-    $('c3').hidden = $('c3tags').hidden = flat || dead; $('c2').hidden = !flat; $('cHint').hidden = m !== 'all' || dead; $('cFind').hidden = m !== 'all'; $('cAll').hidden = m !== 'floor'; $('cStroll').hidden = !(m === 'route' && st && !dead && Stroll.run(st)); $('cScan').hidden = !(m === 'all' && C.pick === 'from' && C.to); $('cFloors').hidden = m !== 'floor'; $('cGo').hidden = $('cWheel').hidden = m !== 'route' || !st;
-    $('campus').dataset.mode = m; $('cList').className = m === 'all' ? 'cards' : 'rows'; tags = []; $('c3tags').replaceChildren();
-    const B = real(), who = C.pick === 'from';
-    if (m === 'all') {
-      $('cTitle').textContent = who ? L('ตอนนี้คุณอยู่ตึกไหน', 'Which building are you in?') : L('จะไปตึกไหน', 'Which building are you going to?');
-      $('cList').innerHTML = B.map(b => `<button data-b="${b.id}"><i>${b.icon ? A().ic(b.icon) : esc(b.id)}</i><b>${esc(b.icon ? A().sh(b) : what(b))}</b><small>${b.icon ? esc(what(b)) : L(`${b.floors} ชั้น`, b.floors > 1 ? `${b.floors} floors` : '1 floor')}</small></button>`).join('') + A().map.nodes.filter(k => k.type === 'entry' && (A().bld(k.building).walkway || k.gate)).map(k => `<button data-pick="${k.id}">${A().ic(k.icon)}<b>${esc(A().nm(k))}</b><small>${L('ด้านนอก', 'Outside')}</small></button>`).join('');
-      if (!dead) { drawPath(null); for (const b of B) { const [x, z, w, d] = b.plates['*'][0]; tag(`<b>${esc(A().sh(b))}</b><small>${esc(what(b))}</small>`, new THREE.Vector3(x + w / 2, tall(b) + 3, z + d / 2), 'bld', () => enter(b.id)); tags[tags.length - 1].far = b.frame === false; } for (const b of A().map.buildings.filter(b => b.context && !b.future && !b.quiet)) { const [x, z, w, d] = b.plates['*'][0]; tag(`<b>${esc(A().sh(b))}</b>`, new THREE.Vector3(x + w / 2, tall(b) + 2, z + d / 2), 'far', null); } for (const k of A().map.nodes.filter(k => k.type === 'entry' && (A().bld(k.building).walkway || k.gate))) tag(`${A().ic(k.icon)}<b>${esc(A().sh(k))}</b>`, new THREE.Vector3(k.x + 6, 2, k.y + 9), 'spot', () => choose(k.id)); }
-    } else if (m === 'floor') {
-      const b = A().bld(C.b), z = { b: C.b, f: C.f }; A().maps($('c2'), [z], { at: C.from && C.pick !== 'from' ? C.from : null, dest: C.to, tap: true });
-      $('cFloors').innerHTML = A().floorsOf(b).reverse().map(f => `<button data-f="${f}" aria-pressed="${f === C.f}" aria-label="${A().fl(f)}"><small>${L('ชั้น', 'Fl.')}</small>${f}</button>`).join(''); $('cFloors').hidden = A().floorsOf(b).length < 2;
-      const keep = t => `<span style="white-space:nowrap">${esc(t)}</span>`; $('cTitle').innerHTML = who ? L(`คุณอยู่ใกล้ห้องไหน ${keep('ใน' + b.short_th)}`, `Which room are you near in ${keep(b.short_en)}?`) : L(`จะไปห้องไหน ${keep('ใน' + b.short_th)}`, `Which room in ${keep(b.short_en)}?`);
-      $('cList').innerHTML = A().map.nodes.filter(k => k.building === C.b && (k.up || k.floor) === C.f && !k.gone && (k.type === 'poi' && !k.hub || who && ['entry', 'lift', 'stairs'].includes(k.type))).map(k => `<button data-pick="${k.id}">${A().ic(k.icon || k.type)}<b>${esc(A().nm(k))}</b></button>`).join('');
+    const sheet = m === 'route' || dead && m === 'all';
+    $('campus').classList.toggle('flat', flat || dead); $('campus').classList.toggle('finding', C.find); $('c3').hidden = $('c3tags').hidden = flat || dead; $('c2').hidden = !flat; $('cSheet').hidden = !sheet; $('cPop').hidden = m !== 'floor'; $('cFoot').hidden = m !== 'all' || dead; $('cHint').hidden = !!C.hinted;
+    $('cStroll').hidden = !(m === 'route' && st && !dead && Stroll.run(st)); $('cScan').hidden = !(m === 'all' && C.pick === 'from' && C.to); $('cGo').hidden = $('cWheel').hidden = m !== 'route' || !st;
+    $('campus').dataset.mode = m; $('cList').className = m === 'route' ? 'rows' : 'cards'; tags = []; $('c3tags').replaceChildren();
+    const B = real(), who = C.pick === 'from', gates = A().map.nodes.filter(k => k.type === 'entry' && (A().bld(k.building).walkway || k.gate));
+    if (m !== 'route') {
+      if (dead) { $('cTitle').textContent = who ? L('ตอนนี้คุณอยู่ตึกไหน', 'Which building are you in?') : L('จะไปตึกไหน', 'Which building are you going to?');
+        $('cList').innerHTML = B.map(b => `<button data-b="${b.id}"><i>${b.icon ? A().ic(b.icon) : esc(b.id)}</i><b>${esc(b.icon ? A().sh(b) : what(b))}</b><small>${b.icon ? esc(what(b)) : L(`${b.floors} ชั้น`, b.floors > 1 ? `${b.floors} floors` : '1 floor')}</small></button>`).join('') + gates.map(k => `<button data-pick="${k.id}">${A().ic(k.icon)}<b>${esc(A().nm(k))}</b><small>${L('ด้านนอก', 'Outside')}</small></button>`).join(''); }
+      else { drawPath(null); glow();
+        for (const b of B) { const [x, z, w, d] = b.plates['*'][0], on = b.id === C.b, t = tag(`<b>${esc(A().sh(b))}</b><small>${esc(what(b))}</small>`, new THREE.Vector3(x + w / 2, tall(b) + 3, z + d / 2), on ? 'bld on' : 'bld', () => enter(b.id)); t.rank = on ? 0 : b.frame === false ? 3 : 1; }
+        for (const k of gates) Object.assign(tag(`${A().ic(k.icon)}<b>${esc(A().sh(k))}</b>`, new THREE.Vector3(k.x + 6, 2, k.y + 9), 'spot', () => choose(k.id)), { rank: 2, gate: true });
+        for (const b of A().map.buildings.filter(b => b.context && !b.future && !b.quiet)) { const [x, z, w, d] = b.plates['*'][0]; tag(`<b>${esc(A().sh(b))}</b>`, new THREE.Vector3(x + w / 2, tall(b) + 2, z + d / 2), 'far', null).rank = 4; } tags.sort((a, b) => a.rank - b.rank); } // ป้ายสำคัญจองที่ก่อน ที่เหลือโผล่เมื่อซูมเข้า
+      if (m === 'floor') popup();
     } else {
-      $('cList').innerHTML = ''; if (!st) { $('cTitle').textContent = L('ยังไม่มีทางไป ทางปิดอยู่ โทรถาม 054-719000', 'No route right now. Call 054-719000.'); if (!dead) drawPath(null); }
+      glow(); $('cList').innerHTML = ''; if (!st) { $('cTitle').textContent = L('ยังไม่มีทางไป ทางปิดอยู่ โทรถาม 054-719000', 'No route right now. Call 054-719000.'); if (!dead) drawPath(null); }
       else {
         $('cTitle').innerHTML = `<b>${Route.minutes(st, A().speed())}</b> ${L('นาที', 'min')} <span>${Route.total(st)} ${L('เมตร', 'm')}${st.some(s => s.kind === 'stairs' || s.step) ? L(' มีบันได', ', with stairs') : A().climb(n(C.to)) ? L(' แล้วขึ้นบันไดในตึก', ', then stairs inside') : A().rough(st) ? '' : L(' ไม่ผ่านบันได', ', no stairs')}</span>`; $('cWheel').setAttribute('aria-checked', S.wheel);
         if (out && !dead) { const P = drawPath(st); path.userData.pts = P; tag(`<b>${esc(A().sh(n(C.from)))}</b><small>${esc(A().fl(n(C.from).floor))}</small>`, P[0].clone().setY(P[0].y + 4), 'end', null); tag(`<b>${esc(A().sh(n(C.to)))}</b><small>${esc(A().full(n(C.to)))}</small>`, P[P.length - 1].clone().setY(P[P.length - 1].y + 4), 'end to', null); }
         else A().maps($('c2'), A().routeZones(st), { steps: st, at: C.from, dest: C.to });
       }
     }
-    requestAnimationFrame(() => { document.documentElement.style.setProperty('--ctop', `${$('cTop').offsetHeight}px`); document.documentElement.style.setProperty('--csheet', `${$('cSheet').offsetHeight}px`); if (!$('c3').hidden) { view(now); wake(); } });
+    requestAnimationFrame(() => { const st = document.documentElement.style; st.setProperty('--ctop', `${topH()}px`); st.setProperty('--csheet', `${$('cSheet').offsetHeight}px`); st.setProperty('--cbot', `${sheet ? $('cSheet').offsetHeight + 26 : 14}px`); fitFound(); if (!$('c3').hidden) { if (!keep) view(now); controls(goal?.b.d); wake(); } });
   }
-  function enter(b) { C.b = b; const o = C[C.pick]; C.f = o && n(o).building === b ? n(o).up || n(o).floor : A().floorsOf(A().bld(b))[0]; if (b && A().bld(b).walkway) return choose(o); render(); }
+  // ย้อมสีตึกที่เลือกอยู่ ให้รู้ว่าป๊อปอัปเป็นของตึกไหน
+  function glow() { root?.traverse(o => { if (o.userData.b && o.material) for (const m of [].concat(o.material)) m.emissive?.set(o.userData.b === C.b ? '#4b1c66' : '#000000'); }); }
+
+  /* ---------- ป๊อปอัปของตึก ---------- */
+  const inside = b => { const who = C.pick === 'from', order = { entry: 0, poi: 1, lift: 2, stairs: 3 }; return A().floorsOf(b).map(f => [f, A().map.nodes.filter(k => k.building === b.id && (k.up || k.floor) === f && !k.gone && (k.type === 'poi' && !k.hub || who && k.type in order && k.type !== 'poi')).sort((x, y) => order[x.type] - order[y.type])]).filter(x => x[1].length); };
+  function popup() {
+    const b = A().bld(C.b), list = inside(b), who = C.pick === 'from', has = $('campus').dataset.pop === b.id + C.pick; $('campus').dataset.pop = b.id + C.pick;
+    $('cPopT').textContent = A().sh(b); $('cPopS').textContent = who ? L('คุณอยู่ใกล้ห้องไหน', 'Which room are you near?') : L('จะไปห้องไหน', 'Which room?');
+    if (!list.some(x => x[0] === C.f)) C.f = list[0]?.[0] ?? 1;
+    $('cFr').hidden = list.length < 2; $('cFloors').innerHTML = list.map(([f]) => `<button data-f="${f}" aria-pressed="${f === C.f}" aria-label="${A().fl(f)}">${f}</button>`).join('');
+    if (!has) $('cRooms').innerHTML = list.length ? list.map(([f, r]) => `<section data-f="${f}">${list.length > 1 || b.floors > 1 ? `<h3>${A().fl(f)}</h3>` : ''}<div class="rows">${r.map(k => `<button data-pick="${k.id}">${A().ic(k.icon || k.type)}<b>${esc(A().nm(k))}</b></button>`).join('')}</div></section>`).join('') : `<p class="say">${L('ยังไม่มีห้องของตึกนี้ในแอป', 'No rooms in this building yet')}</p>`;
+    $('cPlan').setAttribute('aria-pressed', C.plan); $('cPlan').innerHTML = `${A().ic(C.plan ? 'desk' : 'map')}<span>${C.plan ? L('รายชื่อ', 'List') : L('ผัง', 'Plan')}</span>`; $('cRooms').hidden = C.plan; $('cpMap').hidden = !C.plan;
+    if (C.plan) A().maps($('cpMap'), [{ b: C.b, f: C.f }], { at: C.from && !who ? C.from : null, dest: C.to, tap: true });
+    if (!has) $('cRooms').scrollTop = 0;
+  }
+  const mark = () => { for (const b of $('cFloors').querySelectorAll('button')) { const on = +b.dataset.f === C.f; if (on && b.getAttribute('aria-pressed') !== 'true') b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); b.setAttribute('aria-pressed', on); } };
+  let hold = 0; // กดเลขชั้นแล้วรายการกำลังเลื่อน อย่าเพิ่งเปลี่ยนเลขตาม
+  function toFloor(f) { C.f = f; if (C.plan) return popup(); mark(); const s = $('cRooms').querySelector(`[data-f="${f}"]`); if (s) { hold = Date.now() + 600; $('cRooms').scrollTo({ top: s.offsetTop, behavior: still.matches ? 'auto' : 'smooth' }); } }
+
+  const blur = () => document.activeElement?.closest?.('#cEnds') && document.activeElement.blur(), wipe = () => { $('cqFrom').value = $('cqTo').value = ''; $('cFound').hidden = true; $('cFound').replaceChildren(); };
+  function enter(b) { if (A().bld(b).walkway) return; const o = C[C.pick]; if (!C.b && !goal) C.prev = { ...orbit }; else if (!C.b) C.prev = { ...goal.b }; C.b = b; C.plan = false; C.hinted = true; C.find = false; wipe(); blur(); $('campus').dataset.pop = ''; C.f = o && n(o).building === b ? n(o).up || n(o).floor : 0; const f = C.f; render(); if (f) toFloor(f); }
+  function leave() { C.b = null; const o = C.prev; C.prev = null; render(false, !!o); if (o) { C.moved = true; fly(o); } }
   function choose(id) {
     const other = C.pick === 'from' ? 'to' : 'from'; if (A().pl(id) === A().pl(C[other])) return A().tip(L('ต้นทางกับปลายทางเป็นที่เดียวกัน เลือกใหม่อีกครั้ง', 'Start and end are the same place. Choose again.'), 3500);
-    C[C.pick] = id; C.b = null; C.pick = C[other] ? null : other; $('cq').value = ''; search(''); render();
+    const o = C.b && C[other] == null ? C.prev : null; C[C.pick] = id; C.b = null; C.prev = null; C.find = false; C.pick = C[other] ? null : other; wipe(); blur(); render(false, !!o); if (o) { C.moved = true; fly(o); }
   }
-  function search(t) { const on = !!t.trim(); $('campus').classList.toggle('finding', on); $('cFound').hidden = !on; if (!on) return $('cFound').replaceChildren(); const r = roomSearch.match(t), lost = r.lost || [], who = C.pick === 'from', q = t.trim().toLowerCase(), more = who ? A().map.nodes.filter(k => ['lift', 'stairs'].includes(k.type) && (k.name_th.includes(q) || k.name_en.toLowerCase().includes(q))).map(k => k.id) : []; const ids = [...new Set([...r.ids, ...more])];
-    $('cFound').innerHTML = r.kind === 'urgent' ? `<p class="say"><b>${L('บอกเจ้าหน้าที่ใกล้ที่สุดทันที หรือโทร 1669', 'Tell the nearest staff member now, or call 1669')}</b></p>` : ids.length ? ids.map(id => `<button data-pick="${id}">${A().ic(n(id).icon || n(id).type)}<b>${esc(A().nm(n(id)))}</b><small>${esc(A().full(n(id)))}</small></button>`).join('') : `<p class="say">${lost.length ? esc(L(`${lost[0].name_th} ย้ายแล้ว ยังไม่มีที่ใหม่ในแผนที่ โทรถาม 054-719000`, `${A().nm(lost[0])} has moved. Please call 054-719000.`)) : L('ไม่พบห้องนี้ ลองคำอื่น', 'No room found. Try another word.')}</p>`; }
-  function open({ from, to } = {}) { Stroll.close(); const S = A().S; C.from = from ?? (S.known ? S.start : null); C.to = to ?? null; if (C.from === C.to) C.to = null; C.b = null; C.pick = !C.from ? 'from' : !C.to ? 'to' : null; A().show('campus'); $('cq').value = ''; search(''); render(true); }
 
-  $('cBack').onclick = () => { if (C.b) { C.b = null; return render(); } A().home(); };
+  /* ---------- พิมพ์หรือพูดในช่อง จาก/ไป ---------- */
+  function openFind(k) { if (C.find && C.pick === k) return; C.pick = k; C.b = null; C.prev = null; C.find = true; wipe(); render(); search(''); }
+  function shutFind(map) { C.find = false; wipe(); blur(); if (!map && C.from && C.to) C.pick = null; render(); } // map = แตะแผนที่เพื่อเลือกเองต่อ
+  function fitFound() { if ($('cFound').hidden) return; const v = window.visualViewport, end = Math.min(v ? v.offsetTop + v.height : innerHeight, $('campus').getBoundingClientRect().bottom); $('cFound').style.maxHeight = `${Math.max(140, end - $('cFound').getBoundingClientRect().top - 22)}px`; }
+  const line = (id, cls = '') => `<button data-pick="${id}"${cls}>${A().ic(n(id).icon || n(id).type)}<b>${esc(A().nm(n(id)))}</b><small>${esc(A().full(n(id)))}</small></button>`;
+  function search(t) {
+    const on = !!t.trim(), who = C.pick === 'from'; $(who ? 'cFrom' : 'cTo').classList.toggle('text', !!t); $('cFound').hidden = !C.find; $('cFound').scrollTop = 0; let r = null;
+    if (!on) { const other = A().pl(C[who ? 'to' : 'from']), ids = who ? A().map.nodes.filter(k => k.type === 'entry').map(k => k.id) : [...new Set([...A().recent().map(x => x.id), ...A().map.hot])]; // ยังไม่พิมพ์ มีทางลัดให้แตะ
+      $('cFound').innerHTML = `<div class="quick">${who ? `<button data-scan>${A().ic('scan')}<b>${L('สแกนป้าย QR', 'Scan a QR sign')}</b></button>` : ''}<button data-map>${A().ic('map')}<b>${L('แตะบนแผนที่', 'Tap on the map')}</b></button></div>` + ids.filter(id => A().pl(id) !== other).map(id => line(id)).join(''); }
+    else { r = roomSearch.match(t); const lost = r.lost || [], q = t.trim().toLowerCase(), more = who ? A().map.nodes.filter(k => ['lift', 'stairs'].includes(k.type) && (k.name_th.includes(q) || k.name_en.toLowerCase().includes(q))).map(k => k.id) : [], ids = r.ids = [...new Set([...r.ids, ...more])];
+      $('cFound').innerHTML = r.kind === 'urgent' ? `<p class="say"><b>${L('บอกเจ้าหน้าที่ใกล้ที่สุดทันที หรือโทร', 'Tell the nearest staff member now, or call')} <a href="tel:1669">1669</a></b></p>` : ids.length ? ids.map(id => line(id)).join('') : `<p class="say">${lost.length ? esc(L(`${lost[0].name_th} ย้ายแล้ว ยังไม่มีที่ใหม่ในแผนที่ โทรถาม 054-719000`, `${A().nm(lost[0])} has moved. Please call 054-719000.`)) : L('ไม่พบห้องนี้ ลองคำอื่น หรือแตะที่แผนที่', 'No room found. Try another word, or tap the map.')}</p>`; }
+    fitFound(); return r;
+  }
+  function open({ from, to } = {}) { Stroll.close(); const S = A().S; C.from = from ?? (S.known ? S.start : null); C.to = to ?? null; if (C.from === C.to) C.to = null; C.b = C.prev = null; C.find = false; C.pick = !C.from ? 'from' : !C.to ? 'to' : null; A().show('campus'); wipe(); render(true); }
+
+  $('cBack').onclick = () => { if (C.find) return shutFind(); if (C.b) return leave(); if (C.pick && C.from && C.to) { C.pick = null; return render(); } A().home(); };
   $('cStroll').onclick = () => { Stroll.start(C.from, C.to); };
   $('cScan').onclick = () => A().scanSign(false, C.to);
-  $('cAll').onclick = () => { C.b = null; render(); };
-  for (const [el, k] of [['cFrom', 'from'], ['cTo', 'to']]) $(el).onclick = () => { C.pick = k; C.b = null; render(); };
-  $('cSwap').onclick = () => { [C.from, C.to] = [C.to, C.from]; C.b = null; C.pick = !C.from ? 'from' : !C.to ? 'to' : null; render(); };
-  $('cSheet').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.b) enter(b.dataset.b); else if (b.dataset.pick) choose(b.dataset.pick); });
-  $('c2').addEventListener('click', e => { const h = e.target.closest('[data-room]'); if (h && mode() === 'floor') { const k = n(h.dataset.room); if (C.pick === 'to' && ['lift', 'stairs', 'entry'].includes(k.type)) return A().tip(L('จุดนี้เป็นทางผ่าน แตะที่ห้องแทน', 'That is a passage. Tap a room instead.'), 2600); choose(k.id); } });
-  $('cFloors').onclick = e => { const b = e.target.closest('button'); if (b) { C.f = +b.dataset.f; render(); } };
+  $('cAll').onclick = leave; $('cPlan').onclick = () => { C.plan = !C.plan; popup(); if (!C.plan) toFloor(C.f); };
+  $('cFloors').onclick = e => { const b = e.target.closest('button'); if (b) toFloor(+b.dataset.f); };
+  $('cRooms').addEventListener('scroll', () => { if (Date.now() < hold) return; const el = $('cRooms'), all = [...el.querySelectorAll('section')], end = el.scrollTop + el.clientHeight >= el.scrollHeight - 4, s = end && el.scrollTop > 4 ? all[all.length - 1] : all.filter(x => x.offsetTop <= el.scrollTop + 40).pop(); if (s && +s.dataset.f !== C.f) { C.f = +s.dataset.f; mark(); } }, { passive: true });
+  for (const [K, k] of [['From', 'from'], ['To', 'to']]) {
+    const q = $('cq' + K); q.addEventListener('focus', () => openFind(k)); q.addEventListener('input', () => { const t = q.value; openFind(k); q.value = t; search(t); });
+    $('c' + K).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return q.focus(); if (b.dataset.clear) { q.value = ''; q.focus(); return search(''); } if (b.dataset.mic) roomSearch.listen({ q, ask: () => k === 'from' ? L('พูดชื่อที่ที่คุณอยู่', 'Say where you are') : L('พูดชื่อห้องที่จะไป', 'Say the room you want'), done(t) { openFind(k); q.value = t; const r = search(t); if (r?.wheel) A().S.wheel = true; return r; } }); });
+  }
+  $('cEnds').addEventListener('submit', e => { e.preventDefault(); blur(); });
+  window.visualViewport?.addEventListener('resize', fitFound); addEventListener('resize', fitFound);
+  $('cSwap').onclick = () => { [C.from, C.to] = [C.to, C.from]; C.b = C.prev = null; C.find = false; wipe(); blur(); C.pick = !C.from ? 'from' : !C.to ? 'to' : null; render(); };
+  for (const id of ['cFound', 'cRooms', 'cSheet']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.b) enter(b.dataset.b); else if (b.dataset.pick) choose(b.dataset.pick); else if ('map' in b.dataset) shutFind(true); else if ('scan' in b.dataset) { C.find = false; wipe(); blur(); A().scanSign(false, C.to); } });
+  $('cpMap').addEventListener('click', e => { const h = e.target.closest('[data-room]'); if (h) { const k = n(h.dataset.room); if (C.pick === 'to' && ['lift', 'stairs', 'entry'].includes(k.type)) return A().tip(L('จุดนี้เป็นทางผ่าน แตะที่ห้องแทน', 'That is a passage. Tap a room instead.'), 2600); choose(k.id); } });
+  $('cIn').onclick = () => zoomBy(.68); $('cOut').onclick = () => zoomBy(1 / .68); $('cFit').onclick = () => { view(); controls(goal?.b.d); wake(); };
+  $('cPan').onclick = $('cTurn').onclick = e => { C.turn = e.currentTarget.id === 'cTurn'; controls(); A().tip(C.turn ? L('ลากเพื่อหมุนภาพ', 'Drag to turn the map') : L('ลากเพื่อเลื่อนภาพ', 'Drag to move the map'), 1800); };
   $('cWheel').onclick = () => { A().S.wheel = !A().S.wheel; render(); };
   $('cGo').onclick = () => { const S = A().S; S.start = A().pl(C.from); S.known = true; S.manual = true; A().plan(C.to); };
-  $('cq').addEventListener('input', () => search($('cq').value)); $('fcFind').addEventListener('submit', e => { e.preventDefault(); $('cq').blur(); });
   const stage = { get ren() { return ren; }, get scene() { return scene; }, get cam() { return cam; }, get root() { return root; }, get night() { return night; }, ready: () => ren && !dead && !$('c3').hidden, wake, get drive() { return drive; },
     set drive(f) { drive = f; if (f) path.visible = false; else { path.visible = true; cam.fov = 32; cam.near = 1; cam.far = 1600; } },
     names(end) { tags = []; $('c3tags').replaceChildren(); for (const b of A().map.buildings.filter(b => !b.hidden && !b.walkway && !b.future && !b.quiet && b.id !== end.building)) { const [x, z, w, d] = b.plates['*'][0]; tag(`<b>${esc(A().sh(b))}</b>`, new THREE.Vector3(x + w / 2, Math.min(tall(b), 13), z + d / 2), 'far', null); } tag(`<b>${esc(A().sh(end))}</b>`, new THREE.Vector3(end.x, 7.6, end.y), 'end to', null); } };
