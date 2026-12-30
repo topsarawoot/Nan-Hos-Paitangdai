@@ -107,6 +107,9 @@ function home() {
   $('resume').hidden = !ok || !S.known; if (ok) $('resumeText').textContent = L(`กำลังไป${node(t.dest).name_th} ต่อจากป้ายนี้ได้เลย`, `Going to ${nm(node(t.dest))}. Continue from this sign.`); else if (t) store.set('trip', null);
   show('home'); $('home').scrollTop = 0;
 }
+// เวลาเปิด: open = ["16:30", "20:00"] คืนข้อความเตือนเมื่อตอนนี้อยู่นอกเวลา
+const clock = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+function shutNow(d) { if (!d.open) return ''; const [a, b] = d.open, t = clock(), th = x => x.replace(':', '.'); return t >= a && t < b ? '' : L(`${d.name_th} เปิด ${th(a)}–${th(b)} น. ${t < a ? 'ตอนนี้ยังไม่เปิด' : 'วันนี้ปิดแล้ว'}`, `${nm(d)} is open ${a}–${b}. ${t < a ? 'It is not open yet.' : 'It is closed for today.'}`); }
 function plan(id) {
   if (pl(id) === pl(S.start)) { S.dest = id; S.steps = []; return arrive(); } // อยู่ตรงนั้นแล้ว
   S.dest = id; S.steps = route(S.start, id) || []; S.idx = 0;
@@ -117,6 +120,8 @@ function plan(id) {
     const free = Route.find(g, pl(S.start), pl(id), { wheel: S.wheel }), used = S.steps.map(s => s.from + s.to).join(), was = Route.steps(g, free).map(s => s.from + s.to).join();
     $('note').hidden = used === was; $('note').textContent = L('มีทางบางช่วงปิดอยู่ ระบบเลือกทางอ้อมให้แล้ว', 'Part of the way is closed. This route goes around it.');
     if (d.soon) { const t = d.soon.to; $('note').hidden = false; $('note').textContent = L(`ตั้งแต่ ${Moves.show(d.soon.on)} ${d.name_th} ย้าย${t ? `ไป${full(t)}` : ' ยังไม่ประกาศที่ใหม่ โทรถามก่อนมา'}`, `From ${Moves.show(d.soon.on)}, ${nm(d)} ${t ? `moves to ${full(t)}` : 'moves. The new place is not announced yet'}`); }
+    const off = shutNow(d); if (off) { $('note').textContent = $('note').hidden ? off : `${off} ${$('note').textContent}`; $('note').hidden = false; }
+    S.warn = !!(d.soon || off); // มีเรื่องต้องอ่านก่อน ไม่ข้ามไปเปิดกล้องทันที
   } else { $('sum').innerHTML = `<b>${L('ยังไม่มีทางไป', 'No route right now')}</b>`; $('list').innerHTML = ''; $('note').hidden = false; $('note').textContent = L('ทางที่ใช้ได้ปิดอยู่ทั้งหมด กรุณาสอบถามเจ้าหน้าที่ใกล้ตัว', 'Every route is closed. Please ask the nearest staff member.'); }
   maps($('planMap'), ok ? routeZones(S.steps) : [zone(node(S.start)), ...(inZ(d, zone(node(S.start))) ? [] : [zone(d)])], { steps: S.steps, at: S.start, dest: id }); show('plan');
 }
@@ -131,7 +136,7 @@ let tipT = 0; function tip(t, ms = 5200) { $('tip').textContent = t; $('tip').hi
 // มือถือ: เลือกห้องแล้วเปิดกล้อง AR ทันที (จอกว้าง หรือคนที่เลือกทางเดินจำลองไว้ จะเห็นหน้าดูเส้นทางก่อน)
 function go(id) {
   if (!S.known) return Campus.open({ to: id }); // ยังไม่รู้ว่ายืนตรงไหน ให้เลือกต้นทางก่อน
-  plan(id); if (!S.steps.length || S.sim || !phone()) return;
+  plan(id); if (!S.steps.length || S.sim || S.warn || !phone()) return;
   begin(); if (S.view === 'nav') startCam(); else S.ar = 'cam';
 }
 function begin(face) {
