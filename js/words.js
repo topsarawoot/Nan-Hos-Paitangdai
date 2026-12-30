@@ -17,14 +17,14 @@ export const WORDS = {
 // คำที่ชี้ได้หลายที่ ให้คนเลือกเอง ระบบไม่เดาแทน
 const ASK = [[['ตรวจปัสสาวะ', 'ตรวจฉี่', 'เก็บปัสสาวะ', 'เก็บฉี่', 'ส่งปัสสาวะ', 'ส่งฉี่', 'urine'], ['F2-LAB', 'F1-WC', 'F2-URO']], [['ปัสสาวะ'], ['F2-URO', 'F1-WC', 'F2-LAB']]];
 // อาการฉุกเฉิน: ไม่นำทาง ให้เรียกคนทันที
-const URGENT = ['หายใจไม่ออก', 'หายใจไม่ทัน', 'หายใจลำบาก', 'เจ็บหน้าอก', 'เจ็บอก', 'แน่นหน้าอก', 'หมดสติ', 'เป็นลม', 'จะเป็นลม', 'ชักเกร็ง', 'กำลังชัก', 'เลือดไหลไม่หยุด', 'ปากเบี้ยว', 'หน้าเบี้ยว', 'แขนขาอ่อนแรง', 'แขนอ่อนแรง', 'ฉุกเฉิน', 'ช่วยด้วย', 'emergency', 'chest pain', 'cannot breathe', "can't breathe", 'short of breath', 'stroke', 'unconscious', 'fainted', 'bleeding', 'help me'];
+const URGENT = ['หายใจไม่ออก', 'หายใจไม่ทัน', 'หายใจลำบาก', 'เจ็บหน้าอก', 'เจ็บอก', 'แน่นหน้าอก', 'หมดสติ', 'เป็นลม', 'จะเป็นลม', 'ชักเกร็ง', 'กำลังชัก', 'เลือดไหลไม่หยุด', 'ปากเบี้ยว', 'หน้าเบี้ยว', 'แขนขาอ่อนแรง', 'แขนอ่อนแรง', 'ฉุกเฉิน', 'ช่วยด้วย', 'เจ็บท้องคลอด', 'จะคลอด', 'น้ำเดิน', 'emergency', 'chest pain', 'cannot breathe', "can't breathe", 'short of breath', 'stroke', 'unconscious', 'fainted', 'bleeding', 'help me'];
 // คำเรียกในแผนที่จริง: ใส่ say ที่จุด และ ask ระดับบนใน map.json ห้องที่ไม่มีในแผนที่จะไม่ถูกพูดถึง
 let known = null; const BASE = JSON.stringify([WORDS, ASK]);
 export function learn(map) {
   if (known === map) return; known = map; const [W, A] = JSON.parse(BASE), lost = Object.values(map.lost || {}), ids = new Set([...map.nodes.filter(n => !n.gone), ...lost].map(n => n.id));
   for (const id of Object.keys(WORDS)) delete WORDS[id];
   for (const id of Object.keys(W)) if (ids.has(id)) WORDS[id] = W[id];
-  for (const n of [...map.nodes, ...lost]) if (n.say) WORDS[n.id] = [...(WORDS[n.id] || []), ...n.say];
+  for (const n of [...map.nodes, ...lost]) if (n.say) WORDS[n.id] = [...new Set([...(WORDS[n.id] || []), ...n.say, ...(n.up ? [n.name_th] : [])])]; // ชื่อเต็มของหอผู้ป่วยต้องชนะคำสั้นข้างใน เช่น หอผู้ป่วยเด็ก กับ เด็ก
   ASK.splice(0, ASK.length, ...(map.ask || A).map(([w, l]) => [w, l.filter(id => ids.has(id))]));
 }
 const WHEEL = ['รถเข็น', 'วีลแชร์', 'วิลแชร์', 'เดินไม่ไหว', 'เดินไม่ได้', 'ขึ้นบันไดไม่ไหว', 'ขึ้นบันไดไม่ได้', 'wheelchair', 'cannot walk', "can't walk"];
@@ -36,11 +36,11 @@ function near(text, w) { if (w.length < 6) return false; let p = new Array(text.
 export function understand(said) {
   const t = clean(said), has = l => l.some(w => t.includes(clean(w))), wheel = has(WHEEL); if (!t) return { kind: 'none', ids: [], wheel };
   if (has(URGENT)) return { kind: 'urgent', ids: [], wheel };
-  for (const [w, ids] of ASK.slice(0, 1)) if (ids.length && has(w)) return { kind: 'ask', ids, wheel };
+  for (const [w, ids] of ASK.slice(0, -1)) if (ids.length && (has(w) || w.includes('=' + t))) return { kind: 'ask', ids, wheel }; // คำที่ขึ้นต้นด้วย = ต้องตรงทั้งประโยค
   const hit = {}; let rest = t; const all = Object.entries(WORDS).flatMap(([id, l]) => l.map(w => [id, clean(w)])).sort((a, b) => b[1].length - a[1].length);
   for (const [id, w] of all) { const at = rest.indexOf(w); if (at < 0) continue; hit[id] ??= t.indexOf(w); rest = rest.replace(w, '|'); } // ตัดคำที่จับได้แล้ว คำสั้นข้างในจะไม่ถูกนับซ้ำ
   let ids = Object.keys(hit).sort((a, b) => hit[a] - hit[b]);
-  if (!ids.length && ASK[1]?.[1].length && has(ASK[1][0])) return { kind: 'ask', ids: ASK[1][1], wheel };
+  const last = ASK[ASK.length - 1]; if (!ids.length && last?.[1].length && has(last[0])) return { kind: 'ask', ids: last[1], wheel }; // ข้อสุดท้ายเป็นคำกว้าง ใช้เมื่อไม่ตรงห้องไหนเลย
   if (!ids.length) ids = [...new Set(all.filter(([, w]) => near(t, w)).map(([id]) => id))];
   return { kind: !ids.length ? 'none' : ids.length === 1 ? 'go' : 'ask', ids: ids.slice(0, 3), wheel };
 }
