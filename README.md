@@ -2,7 +2,7 @@
 
 เว็บนำทางในโรงพยาบาลด้วย QR และลูกศร AR
 
-เปิดใช้: https://topsarawoot.github.io/Nan-Hos-Paitangdai/
+เปิดใช้: https://topsarawoot.github.io/Nan-Hos-WhichWay/
 
 ผู้ใช้ไม่ต้อง Login และไม่ต้องโหลดแอป ไม่มีเซิร์ฟเวอร์ ไม่มีฐานข้อมูล ผังในชุดนี้เป็นผังสมมติ
 

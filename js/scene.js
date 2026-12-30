@@ -59,7 +59,7 @@ const Scene = (() => {
     x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = C.red; x.fillRect(0, 0, w, 128);
     x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = font(46); x.fillText('หลงทาง?', 26, 44); x.font = font(34, 600); x.fillText('สแกนนำทาง', 26, 94);
     x.beginPath(); x.arc(w - 70, 64, 52, 0, 7); x.fill(); x.fillStyle = C.deep; x.textAlign = 'center'; x.font = font(62); x.fillText(n.mark || '', w - 70, 68);
-    const q = qrcode(0, 'M'); q.addData('https://topsarawoot.github.io/Nan-Hos-Paitangdai/#' + n.id); q.make(); const k = q.getModuleCount(), m = 340 / k;
+    const q = qrcode(0, 'M'); q.addData('https://topsarawoot.github.io/Nan-Hos-WhichWay/#' + n.id); q.make(); const k = q.getModuleCount(), m = 340 / k;
     for (let r = 0; r < k; r++) for (let c = 0; c < k; c++) if (q.isDark(r, c)) x.fillRect(40 + c * m, 154 + r * m, m + .5, m + .5);
     fit(x, n.name_th, w - 40, 40); x.fillText(n.name_th, w / 2, 546);
   });
