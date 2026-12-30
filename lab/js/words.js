@@ -1,0 +1,33 @@
+// เข้าใจคำพูดในเครื่อง: จับคู่คำที่คนพูดจริงกับห้องในแผนที่ ไม่ส่งข้อความไปที่ไหน
+// เพิ่มห้องหรือคำเรียกใหม่ได้ที่นี่ คำยาวกว่าชนะคำสั้นกว่า
+export const WORDS = {
+  'F2-LAB': ['เจาะเลือด', 'ตรวจเลือด', 'เอาเลือด', 'ห้องเลือด', 'ห้องแล็บ', 'ห้องแลบ', 'แล็บ', 'แลบ', 'lab', 'ห้องปฏิบัติการ', 'ส่งเลือด'],
+  'F2-XRAY': ['เอกซเรย์', 'เอ็กซเรย์', 'เอกซ์เรย์', 'เอ็กซ์เรย์', 'xray', 'x-ray', 'ฉายแสง', 'ฉายเอกซ', 'ถ่ายฟิล์ม', 'ฟิล์มปอด', 'รังสี'],
+  'F1-FIN': ['การเงิน', 'จ่ายเงิน', 'ชำระเงิน', 'จ่ายตังค์', 'จ่ายตัง', 'จ่ายสตางค์', 'จ่ายค่ายา', 'ค่ารักษา', 'ใบเสร็จ', 'แคชเชียร์', 'cashier'],
+  'F1-PHARM': ['ห้องยา', 'รับยา', 'เอายา', 'จ่ายยา', 'ห้องจ่ายยา', 'เภสัช', 'ซื้อยา', 'pharmacy'],
+  'F2-URO': ['คลินิกระบบปัสสาวะ', 'คลินิกปัสสาวะ', 'ทางเดินปัสสาวะ', 'ระบบปัสสาวะ', 'ศัลยกรรมทางเดินปัสสาวะ', 'ศัลย์ยูโร', 'ยูโร', 'uro', 'หมอนิ่ว', 'หมอไต', 'ต่อมลูกหมาก'],
+  'F1-WC': ['ห้องน้ำ', 'ห้องสุขา', 'สุขา', 'ส้วม', 'เข้าห้องน้ำ', 'ปวดฉี่', 'ปวดเยี่ยว', 'ปวดท้องฉี่', 'ฉี่', 'เยี่ยว', 'toilet'],
+  'F1-OPD': ['จุดคัดกรอง', 'คัดกรอง', 'โอพีดี', 'opd', 'ผู้ป่วยนอก', 'ซักประวัติ', 'วัดความดัน'],
+  'F1-ENTRY': ['ทางเข้า', 'ทางออก', 'ประตูหน้า', 'กลับบ้าน', 'หน้าโรงพยาบาล'],
+};
+// คำที่ชี้ได้หลายที่ ให้คนเลือกเอง ระบบไม่เดาแทน
+const ASK = [[['ตรวจปัสสาวะ', 'ตรวจฉี่', 'เก็บปัสสาวะ', 'เก็บฉี่', 'ส่งปัสสาวะ', 'ส่งฉี่'], ['F2-LAB', 'F1-WC', 'F2-URO']], [['ปัสสาวะ'], ['F2-URO', 'F1-WC', 'F2-LAB']]];
+// อาการฉุกเฉิน: ไม่นำทาง ให้เรียกคนทันที
+const URGENT = ['หายใจไม่ออก', 'หายใจไม่ทัน', 'หายใจลำบาก', 'เจ็บหน้าอก', 'เจ็บอก', 'แน่นหน้าอก', 'หมดสติ', 'เป็นลม', 'จะเป็นลม', 'ชักเกร็ง', 'กำลังชัก', 'เลือดไหลไม่หยุด', 'ปากเบี้ยว', 'หน้าเบี้ยว', 'แขนขาอ่อนแรง', 'แขนอ่อนแรง', 'ฉุกเฉิน', 'ช่วยด้วย', 'emergency'];
+const WHEEL = ['รถเข็น', 'วีลแชร์', 'วิลแชร์', 'เดินไม่ไหว', 'เดินไม่ได้', 'ขึ้นบันไดไม่ไหว', 'ขึ้นบันไดไม่ได้', 'wheelchair'];
+const clean = t => t.toLowerCase().normalize('NFC').replace(/\u0e4d([\u0e48-\u0e4b]?)\u0e32/g, '$1\u0e33').replace(/[\s"'“”.,!?ๆฯ\u200b\u2060]/g, '');
+// ระยะแก้คำแบบเลื่อนหน้าต่าง: ทนคำที่ระบบถอดเสียงฟังเพี้ยนหนึ่งตัวอักษร
+function near(text, w) { if (w.length < 6) return false; let p = new Array(text.length + 1).fill(0); for (let i = 1; i <= w.length; i++) { const q = [i]; for (let j = 1; j <= text.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (w[i - 1] !== text[j - 1])); p = q; } return Math.min(...p) <= (w.length > 9 ? 2 : 1); }
+
+// คืน { kind: 'go' | 'ask' | 'urgent' | 'none', ids, wheel }
+export function understand(said) {
+  const t = clean(said), has = l => l.some(w => t.includes(clean(w))), wheel = has(WHEEL); if (!t) return { kind: 'none', ids: [], wheel };
+  if (has(URGENT)) return { kind: 'urgent', ids: [], wheel };
+  for (const [w, ids] of ASK.slice(0, 1)) if (has(w)) return { kind: 'ask', ids, wheel };
+  const hit = {}; let rest = t; const all = Object.entries(WORDS).flatMap(([id, l]) => l.map(w => [id, clean(w)])).sort((a, b) => b[1].length - a[1].length);
+  for (const [id, w] of all) { const at = rest.indexOf(w); if (at < 0) continue; hit[id] ??= t.indexOf(w); rest = rest.replace(w, '|'); } // ตัดคำที่จับได้แล้ว คำสั้นข้างในจะไม่ถูกนับซ้ำ
+  let ids = Object.keys(hit).sort((a, b) => hit[a] - hit[b]);
+  if (!ids.length && has(ASK[1][0])) return { kind: 'ask', ids: ASK[1][1], wheel };
+  if (!ids.length) ids = [...new Set(all.filter(([, w]) => near(t, w)).map(([id]) => id))];
+  return { kind: !ids.length ? 'none' : ids.length === 1 ? 'go' : 'ask', ids: ids.slice(0, 3), wheel };
+}

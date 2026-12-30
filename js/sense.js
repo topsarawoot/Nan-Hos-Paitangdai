@@ -29,7 +29,7 @@ const Sense = (() => {
     if (det === undefined) { det = null; try { if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('qr_code')) det = new BarcodeDetector({ formats: ['qr_code'] }); } catch {} }
     if (det) { try { const r = (await det.detect(video))[0]; return r ? { text: r.rawValue, at: r.cornerPoints.map(p => [p.x / video.videoWidth, p.y / video.videoHeight]) } : null; } catch { det = null; } }
     if (!window.jsQR) { loading ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/jsQR.js'; s.onload = ok; s.onerror = no; document.head.append(s); }); try { await loading; } catch { loading = null; return null; } }
-    const k = 640 / Math.max(video.videoWidth, video.videoHeight); if (!isFinite(k)) return null;
+    const k = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight)); if (!video.videoWidth) return null; // QR บนป้ายละเอียด ย่อเล็กกว่านี้แล้วอ่านไม่ออก
     cv.width = video.videoWidth * k; cv.height = video.videoHeight * k; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(video, 0, 0, cv.width, cv.height);
     const r = jsQR(x.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' }), l = r?.location;
     return r?.data ? { text: r.data, at: [l.topLeftCorner, l.topRightCorner, l.bottomRightCorner, l.bottomLeftCorner].map(p => [p.x / cv.width, p.y / cv.height]) } : null;

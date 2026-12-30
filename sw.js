@@ -1,7 +1,7 @@
 // ใช้งานต่อได้เมื่อเน็ตหลุด หลังเปิดครั้งแรกสำเร็จ
 // map.json ดึงของใหม่ก่อนเสมอ (ทางปิดหรือลิฟต์เสียต้องเห็นทันที) เน็ตไม่มีค่อยใช้ที่เก็บไว้
 // เปลี่ยน VERSION ทุกครั้งที่แก้โค้ดหรือรูป
-const VERSION = 'nav-7';
+const VERSION = 'nav-8';
 const FILES = ['./', 'index.html', 'map.json', 'manifest.json', 'js/route.js', 'js/sense.js', 'js/scene.js', 'vendor/jsQR.js', 'js/app.js', 'vendor/three.min.js', 'vendor/qrcode.js', 'icons/icon-192.png', 'icons/logo.png',
   ...['plex-thai-600', 'plex-thai-700', 'plex-latin-600', 'plex-latin-700', 'looped-thai-400', 'looped-thai-600', 'looped-latin-400', 'looped-latin-600'].map(f => `fonts/${f}.woff2`)];
 
@@ -23,7 +23,7 @@ async function freshFirst(req, key) {
   catch { return (await c.match(key)) || Response.error(); } finally { clearTimeout(t); }
 }
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/lab/')) return; // หน้าทดลองดึงจากเน็ตเสมอ
   if (u.pathname.endsWith('/map.json')) return e.respondWith(freshFirst('map.json', 'map.json'));
   // ทุกป้ายมี ?start= ต่างกัน แต่เป็นหน้าเดียวกัน จึงตอบด้วย index.html ที่เก็บไว้
   if (e.request.mode === 'navigate' && !/signs\.html$/.test(u.pathname)) return e.respondWith(caches.match('index.html').then(r => r || fetch(e.request)));

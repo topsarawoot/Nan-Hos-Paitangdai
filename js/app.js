@@ -200,7 +200,7 @@ async function startCam(again) {
   try {
     const motion = askMotion();
     if (perm?.request) await Promise.race([perm.request(['camera', 'motion']), new Promise(r => setTimeout(r, 30000))]).catch(() => {});
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); await motion; store.set('back', null);
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); await motion; store.set('back', null);
     $('cam').srcObject = stream; $('cam').hidden = false; await $('cam').play(); S.real = true; addEventListener('deviceorientation', onTilt); addEventListener('devicemotion', onMotion); watch(); if (Scene.ok) Scene.real(true); step(); askTilt();
   } catch { stopCam(); setTimeout(() => { if (S.view === 'nav' && !S.real) $('dAr').showModal(); }, 900); }
 }
@@ -253,11 +253,11 @@ async function boot() {
   map = await (await fetch('map.json')).json(); g = Route.index(map);
   try { await Promise.race([Promise.all(['700 20px "Plex Thai"', '600 20px "Plex Thai"'].map(f => document.fonts.load(f, 'กA'))), new Promise(r => setTimeout(r, 2500))]); } catch {}
   try { Scene.init($('gl'), map, g); Scene.ok = true; Scene.onWay = onWay; } catch { Scene.ok = false; S.showMap = true; }
-  const q = new URLSearchParams(location.search), id = q.get('start') || decodeURIComponent(location.hash.slice(1)); const bk = store.get('back'), back = bk && Date.now() - bk.at < 90000 ? bk : null; store.set('back', null);
+  const q = new URLSearchParams(location.search), [tag, tagTo, tagWheel] = decodeURIComponent(location.hash.slice(1)).split('/'), id = q.get('start') || tag; /* #จุดเริ่ม/ปลายทาง/w ส่วนหลัง # ไม่ถูกส่งไปเซิร์ฟเวอร์ */ const bk = store.get('back'), back = bk && Date.now() - bk.at < 90000 ? bk : null; store.set('back', null);
   S.start = node(id) ? id : map.default_start; $('homeTools').hidden = !map.demo;
   $('signs').innerHTML = map.nodes.filter(n => n.qr).map(n => `<button data-sign="${n.id}">${esc(n.name_th)}<small>ชั้น ${n.floor}</small></button>`).join('');
-  home(); const to = q.get('dest'); if (back && node(back.start) && node(back.dest)) { S.start = back.start; S.wheel = back.wheel; S.off = new Set(back.off); plan(back.dest); begin(); startCam(true); } else if (node(to) && to !== S.start) plan(to);
-  addEventListener('hashchange', () => { const h = location.hash.slice(1); if (node(h)) { S.start = h; home(); } });
+  if (tagWheel === 'w') S.wheel = true; home(); const to = q.get('dest') || tagTo; if (back && node(back.start) && node(back.dest)) { S.start = back.start; S.wheel = back.wheel; S.off = new Set(back.off); plan(back.dest); begin(); startCam(true); } else if (node(to) && to !== S.start) plan(to);
+  addEventListener('hashchange', () => { const [h, to] = decodeURIComponent(location.hash.slice(1)).split('/'); if (node(h)) { S.start = h; home(); if (node(to) && to !== h) plan(to); } });
 }
 if (window.claude?.use) claude.use('permissions').then(async p => { perm = p; try { if (await p?.state?.('camera') === 'unavailable') noCam = true; } catch {} }).catch(() => {});
 window.app = { mapSvg, S, plan, begin, advance, home, toggleClose, Scene, Route };
