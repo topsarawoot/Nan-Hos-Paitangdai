@@ -153,7 +153,7 @@ const Campus = (() => {
     const m = mode(), S = A().S, st = m === 'route' ? steps() : null, out = st && outside(st), flat = m === 'floor' || m === 'route' && !out;
     for (const [k, el, ask] of [['from', 'cFrom', L('แตะเลือกจุดที่คุณอยู่', 'Where are you?')], ['to', 'cTo', L('แตะเลือกห้องที่จะไป', 'Which room?')]]) { $(el).setAttribute('aria-pressed', C.pick === k); $(el + 'T').innerHTML = C[k] ? label(C[k]) : `<em>${ask}</em>`; }
     if (!flat && !dead) { init(); if (!dead && night !== isDark()) build(); }
-    $('c3').hidden = $('c3tags').hidden = flat || dead; $('c2').hidden = !flat; $('cHint').hidden = m !== 'all' || dead; $('cFind').hidden = m !== 'all'; $('cAll').hidden = m !== 'floor'; $('cFloors').hidden = m !== 'floor'; $('cGo').hidden = $('cWheel').hidden = m !== 'route' || !st;
+    $('c3').hidden = $('c3tags').hidden = flat || dead; $('c2').hidden = !flat; $('cHint').hidden = m !== 'all' || dead; $('cFind').hidden = m !== 'all'; $('cAll').hidden = m !== 'floor'; $('cScan').hidden = !(m === 'all' && C.pick === 'from' && C.to); $('cFloors').hidden = m !== 'floor'; $('cGo').hidden = $('cWheel').hidden = m !== 'route' || !st;
     $('campus').dataset.mode = m; $('cList').className = m === 'all' ? 'cards' : 'rows'; tags = []; $('c3tags').replaceChildren();
     const B = real(), who = C.pick === 'from';
     if (m === 'all') {
@@ -185,6 +185,7 @@ const Campus = (() => {
   function open({ from, to } = {}) { const S = A().S; C.from = from ?? (S.known ? S.start : null); C.to = to ?? null; if (C.from === C.to) C.to = null; C.b = null; C.pick = !C.from ? 'from' : !C.to ? 'to' : null; A().show('campus'); $('cq').value = ''; search(''); render(true); }
 
   $('cBack').onclick = () => { if (C.b) { C.b = null; return render(); } A().home(); };
+  $('cScan').onclick = () => A().scanSign(false, C.to);
   $('cAll').onclick = () => { C.b = null; render(); };
   for (const [el, k] of [['cFrom', 'from'], ['cTo', 'to']]) $(el).onclick = () => { C.pick = k; C.b = null; render(); };
   $('cSwap').onclick = () => { [C.from, C.to] = [C.to, C.from]; C.b = null; C.pick = !C.from ? 'from' : !C.to ? 'to' : null; render(); };

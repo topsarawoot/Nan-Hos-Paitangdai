@@ -207,20 +207,21 @@ function reached(auto) { const s = onWalk(); if (!s) return; if (auto) leg.clean
 const toIn = text => { const k = map.resolve(text.split('#')[1]?.split('/')[1]); return node(k) ? k : null; }; // ปลายทางจาก QR ที่เจ้าหน้าที่โชว์
 const idIn = text => [text.split('#')[1]?.split('/')[0], (text.match(/[?&]start=([\w-]+)/) || [])[1]].find(k => k && node(k));
 /* ---------- ระบบที่ 1: สแกนป้ายจากในแอป ---------- */
-let peek = null, waitLift = false; const cvP = document.createElement('canvas');
+let peek = null, waitLift = false, wantTo = null; // wantTo = รู้ปลายทางแล้ว เหลือสแกนป้ายบอกจุดเริ่ม
+ const cvP = document.createElement('canvas');
 function stopPeek() { peek?.getTracks().forEach(t => t.stop()); peek = null; $('eye').srcObject = null; }
 const scanSay = (t, bad) => { $('scanSay').textContent = t; $('scan').classList.toggle('bad', !!bad); };
-async function scanSign(forLift) {
-  waitLift = forLift === true; show('scan'); scanSay(L('ส่องกล้องไปที่ป้าย QR ใกล้ตัว', 'Point the camera at the nearest QR sign'));
+async function scanSign(forLift, to) {
+  waitLift = forLift === true; wantTo = node(to) ? to : null; show('scan'); scanSay(L('ส่องกล้องไปที่ป้าย QR ใกล้ตัว', 'Point the camera at the nearest QR sign'));
   const no = () => { stopPeek(); scanSay(L('เปิดกล้องไม่ได้ ใช้แอปกล้องของเครื่องสแกนแทน หรือเลือกจากแผนที่', 'The camera did not open. Use your phone camera app, or choose on the map.'), true); }; if (noCam) return no();
   try {
     if (perm?.request) await Promise.race([perm.request(['camera']), new Promise(r => setTimeout(r, 30000))]).catch(() => {});
     const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false }); if (S.view !== 'scan') return st.getTracks().forEach(t => t.stop());
     peek = st; $('eye').srcObject = st; await $('eye').play();
-    while (peek === st) { const r = $('eye').videoWidth ? await Sense.readQr($('eye'), cvP).catch(() => null) : null; if (peek !== st) return; if (r) { const id = idIn(r.text), to = toIn(r.text); if (id || to) { if (/\/w$/.test(r.text)) S.wheel = true; return id ? found(id, to) : (chime(), stopPeek(), S.known ? plan(to) : Campus.open({ to })); } scanSay(L('QR นี้ไม่ใช่ป้ายนำทาง ลองป้ายที่เขียนว่า หลงทาง?', 'This QR is not a wayfinding sign. Look for the purple sign.')); } await new Promise(k => setTimeout(k, 250)); }
+    while (peek === st) { const r = $('eye').videoWidth ? await Sense.readQr($('eye'), cvP).catch(() => null) : null; if (peek !== st) return; if (r) { const id = idIn(r.text), to = toIn(r.text); if (id || to) { if (/\/w$/.test(r.text)) S.wheel = true; return id ? found(id, to || undefined) : (chime(), stopPeek(), S.known ? plan(to) : Campus.open({ to })); } scanSay(L('QR นี้ไม่ใช่ป้ายนำทาง ลองป้ายที่เขียนว่า หลงทาง?', 'This QR is not a wayfinding sign. Look for the purple sign.')); } await new Promise(k => setTimeout(k, 250)); }
   } catch { if (S.view === 'scan') no(); }
 }
-function found(id, to) { chime(); S.start = id; S.known = true; S.manual = false; if (waitLift && S.dest && !to) return onFloor(); home(); if (to && to !== id) plan(to); }
+function found(id, to = wantTo) { chime(); wantTo = null; S.start = id; S.known = true; S.manual = false; if (waitLift && S.dest && !to) return onFloor(); home(); if (to && to !== id) plan(to); }
 // กล้องเห็นป้ายจุดไหน ก็ย้ายตำแหน่งไปจุดนั้น
 function onSign(text, at) {
   const id = idIn(text), n = id && node(id); if (!n) return;
@@ -315,7 +316,7 @@ const paintTheme = () => { const d = dark(); $('bTheme').innerHTML = ic(d ? 'sun
 $('bTheme').onclick = () => { const v = dark() ? 'light' : 'dark'; document.documentElement.dataset.theme = v; try { localStorage.setItem('ui.theme', v); } catch {} paintTheme(); }; paintTheme(); matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', paintTheme);
 $('recentClear').onclick = () => { store.set('recent', null); home(); };
 $('doneHome').onclick = home; $('liftSkip').onclick = onFloor; $('liftGo').onclick = () => map.demo ? onFloor() : scanSign(true);
-$('wayScan').onclick = () => scanSign(); $('wayMap').onclick = $('openMap').onclick = $('hubMap').onclick = () => Campus.open({}); $('scanMap').onclick = () => Campus.open(waitLift ? { to: S.dest } : {}); $('scanBack').onclick = () => waitLift ? show('lift') : home();
+$('wayScan').onclick = () => scanSign(); $('wayMap').onclick = $('openMap').onclick = $('hubMap').onclick = () => Campus.open({}); $('scanMap').onclick = () => Campus.open(waitLift ? { to: S.dest } : wantTo ? { to: wantTo } : {}); $('scanBack').onclick = () => waitLift ? show('lift') : wantTo ? Campus.open({ to: wantTo }) : home();
 $('bMap').onclick = () => { S.showMap = !S.showMap; navMap(); }; $('bVoice').onclick = () => { S.voice = !S.voice; if (!S.voice) synth?.cancel(); navMap(); if (S.voice) { const s = S.steps[S.idx]; speak(`${s.title} ${s.sub}`); if (synth && !L(thai, eng) && synth.getVoices().length) tip(L('เครื่องนี้ยังไม่มีเสียงภาษาไทย ติดตั้งได้ในการตั้งค่าเครื่อง', 'This phone has no English voice. You can add one in its settings.')); } };
 $('bCam').onclick = () => { S.sim = S.real; if (S.real) { stopCam(); step(); } else startCam(); };
 $('auto').onclick = () => { if (S.photo) return $('file').click(); if (S.real) return askTilt(); S.auto = !S.auto; navMap(); if (S.auto) advance(); else clearTimeout(autoT); };
