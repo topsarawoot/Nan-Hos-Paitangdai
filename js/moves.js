@@ -4,7 +4,7 @@
 const Moves = (() => {
   const iso = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d), today = () => iso(new Date()), SOON = 45, FRESH = 60;
   const gap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
-  let raw = null, sel = null; // sel = วันที่ที่ผู้ดูแลเลือกดูล่วงหน้า (null = วันนี้จริง)
+  let raw = null;
 
   function apply(src, day, all) {
     const ev = Object.fromEntries((src.events || []).map(e => [e.id, e])), date = k => { const e = ev[k]; return e?.on && (all || e.ok) ? e.on : null; };
@@ -26,9 +26,9 @@ const Moves = (() => {
     return { ...src, nodes, edges, hot: [...new Set(src.hot.map(resolve).filter(Boolean))], ask: src.ask?.map(([w, ids]) => [w, [...new Set(ids.map(resolve).filter(Boolean))]]), resolve, day, preview: all, lost: Object.fromEntries(gone.filter(n => n.svc && !resolve(n.id)).map(n => [n.id, n])) };
   }
   const show = d => new Date(d + 'T12:00:00+07:00').toLocaleDateString(Lang.en ? 'en-GB' : 'th-TH-u-ca-buddhist', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: 'numeric' });
-  const view = () => sel ? apply(raw, sel, true) : apply(raw, today(), false);
+  const view = () => apply(raw, today(), false);
 
-  /* ---------- หน้าตารางย้ายสำหรับผู้ดูแล: แก้วัน ยืนยัน ดูล่วงหน้า บันทึกไฟล์ ---------- */
+  /* ---------- หน้าตารางย้ายสำหรับผู้ดูแล: แก้วัน ยืนยัน บันทึกไฟล์ (เปิดด้วย #staff เท่านั้น คนไข้ไม่เห็น) ---------- */
   const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const where = n => { const p = n.at ? raw.nodes.find(x => x.id === n.at) : n, b = raw.buildings.find(x => x.id === p.building); return `${L(b.short_th, b.short_en)} ${L('ชั้น', 'Floor')}\u00a0${n.up || p.floor}${n.room_th ? ` ${L(n.room_th, n.room_en || n.room_th)}` : ''}`; };
   function rows(e) { // ห้องที่ย้ายออกในรอบนี้ และที่ใหม่
@@ -43,7 +43,7 @@ const Moves = (() => {
         <ul>${r.map(({ n, to }) => `<li class="${to ? '' : 'miss'}"><b>${esc(Lang.name(n))}</b><span>${esc(where(n))}</span><span>${to ? `${L('ไป', 'to')} ${esc(where(to))}` : L('ยังไม่มีที่ใหม่ ต้องระบุก่อนย้าย', 'No new place yet')}</span></li>`).join('')}</ul>
         ${shut ? `<p>${L('ปิดทางเดินในสิริเวชรักษ์ ชั้น 1 วันเดียวกัน เหลือโถงลิฟต์ไว้', 'Floor 1 corridors close the same day. The lift lobby stays open.')}</p>` : ''}${signs.size ? `<p>${L(`ป้าย QR ที่ต้องพร้อมก่อนวันนี้ ${signs.size} จุด`, `${signs.size} QR signs must be up before this date`)}</p>` : ''}${e.note_th ? `<p class="warn">${esc(L(e.note_th, e.note_en || e.note_th))}</p>` : ''}
         <button class="sw" role="switch" aria-checked="${!!e.ok}" data-ok="${e.id}" ${e.on ? '' : 'disabled'}><span>${L('ยืนยันแล้ว', 'Confirmed')}<small>${e.ok ? L('ถึงวันนี้แอปเปลี่ยนเอง', 'The app switches by itself') : L('ยังไม่ยืนยัน แอปใช้ที่เดิม', 'Not confirmed. The app keeps the old place')}</small></span></button>
-        ${e.on ? `<button class="alt" data-see="${e.on}">${L('ดูแผนที่ของวันนั้น', 'See the map on that day')}</button>` : ''}${miss.length && e.ok ? `<p class="warn">${L(`ยืนยันแล้ว แต่ยังขาดที่ใหม่ ${miss.length} จุด คนไข้จะเห็นข้อความให้โทรถาม`, `${miss.length} places still missing. Patients will be told to call.`)}</p>` : ''}</article>`;
+        ${miss.length && e.ok ? `<p class="warn">${L(`ยืนยันแล้ว แต่ยังขาดที่ใหม่ ${miss.length} จุด คนไข้จะเห็นข้อความให้โทรถาม`, `${miss.length} places still missing. Patients will be told to call.`)}</p>` : ''}</article>`;
     }).join('');
   }
   function open() { draw(); $('mvSay').textContent = L('แก้วันแล้วกดบันทึก ได้ไฟล์ map.json ไปวางแทนไฟล์เดิม ป้าย QR ใช้ของเดิมทั้งหมด', 'Change a date, save, then replace map.json. All QR signs stay the same.'); window.app.show('moves'); $('moves').scrollTop = 0; }
@@ -53,16 +53,13 @@ const Moves = (() => {
     catch { $('mvSay').textContent = L('ยังไม่ได้บันทึก ลองกดอีกครั้ง', 'Not saved. Try again.'); }
   }
   function start(src, use) {
-    raw = src; api.use = use; const bar = $('dayBar'); if (!raw.events?.length) { bar.hidden = true; return; }
-    const pick = d => { sel = d; use(); chips(); };
-    function chips() { bar.hidden = !raw.draft; const days = [...new Set(raw.events.map(e => e.on).filter(Boolean))].sort(); $('dayPick').innerHTML = [`<button data-day="" aria-pressed="${!sel}">${L('วันนี้', 'Today')}</button>`, ...days.map(d => `<button data-day="${d}" aria-pressed="${sel === d}">${show(d).replace(/ \S+$/, '')}</button>`)].join(''); }
-    api.chips = chips; chips(); $('dayPick').onclick = e => { const b = e.target.closest('[data-day]'); if (b) pick(b.dataset.day || null); };
-    $('openMoves').onclick = open; $('mvBack').onclick = () => { use(); chips(); }; $('mvSave').onclick = save;
+    raw = src; api.use = use; if (!raw.events?.length) return;
+    $('mvBack').onclick = use; $('mvSave').onclick = save;
     $('mvList').addEventListener('change', e => { const k = e.target.dataset.date; if (!k) return; const v = raw.events.find(x => x.id === k); v.on = e.target.value || null; if (!v.on) v.ok = false; draw(); });
-    $('mvList').addEventListener('click', e => { const ok = e.target.closest('[data-ok]'), see = e.target.closest('[data-see]'); if (ok) { const v = raw.events.find(x => x.id === ok.dataset.ok); v.ok = !v.ok; draw(); } else if (see) pick(see.dataset.see); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !sel && window.app.map.day !== today() && /^(home|desk|pass)$/.test(window.app.S.view)) use(); }); // เปิดค้างข้ามคืน
+    $('mvList').addEventListener('click', e => { const ok = e.target.closest('[data-ok]'); if (ok) { const v = raw.events.find(x => x.id === ok.dataset.ok); v.ok = !v.ok; draw(); } });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && window.app.map.day !== today() && /^(home|desk|pass)$/.test(window.app.S.view)) use(); }); // เปิดค้างข้ามคืน
   }
-  const api = { fresh() { if (raw && !sel && window.app.map.day && window.app.map.day !== today()) api.use?.(); }, apply, start, view, show, open, today, chips() {}, get day() { return sel; } };
+  const api = { fresh() { if (raw && window.app.map.day && window.app.map.day !== today()) api.use?.(); }, apply, start, view, show, open, today };
   return api;
 })();
 if (typeof module !== 'undefined') module.exports = Moves;
