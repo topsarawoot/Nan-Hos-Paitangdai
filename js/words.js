@@ -19,13 +19,13 @@ const ASK = [[['ตรวจปัสสาวะ', 'ตรวจฉี่', '�
 // อาการฉุกเฉิน: ไม่นำทาง ให้เรียกคนทันที
 const URGENT = ['หายใจไม่ออก', 'หายใจไม่ทัน', 'หายใจลำบาก', 'เจ็บหน้าอก', 'เจ็บอก', 'แน่นหน้าอก', 'หมดสติ', 'เป็นลม', 'จะเป็นลม', 'ชักเกร็ง', 'กำลังชัก', 'เลือดไหลไม่หยุด', 'ปากเบี้ยว', 'หน้าเบี้ยว', 'แขนขาอ่อนแรง', 'แขนอ่อนแรง', 'ฉุกเฉิน', 'ช่วยด้วย', 'emergency', 'chest pain', 'cannot breathe', "can't breathe", 'short of breath', 'stroke', 'unconscious', 'fainted', 'bleeding', 'help me'];
 // คำเรียกในแผนที่จริง: ใส่ say ที่จุด และ ask ระดับบนใน map.json ห้องที่ไม่มีในแผนที่จะไม่ถูกพูดถึง
-let known = null;
+let known = null; const BASE = JSON.stringify([WORDS, ASK]);
 export function learn(map) {
-  if (known === map) return; known = map; const ids = new Set(map.nodes.map(n => n.id));
-  for (const id of Object.keys(WORDS)) if (!ids.has(id)) delete WORDS[id];
-  for (const n of map.nodes) if (n.say) WORDS[n.id] = [...(WORDS[n.id] || []), ...n.say];
-  if (map.ask) ASK.splice(0, ASK.length, ...map.ask);
-  for (const a of ASK) a[1] = a[1].filter(id => ids.has(id));
+  if (known === map) return; known = map; const [W, A] = JSON.parse(BASE), lost = Object.values(map.lost || {}), ids = new Set([...map.nodes.filter(n => !n.gone), ...lost].map(n => n.id));
+  for (const id of Object.keys(WORDS)) delete WORDS[id];
+  for (const id of Object.keys(W)) if (ids.has(id)) WORDS[id] = W[id];
+  for (const n of [...map.nodes, ...lost]) if (n.say) WORDS[n.id] = [...(WORDS[n.id] || []), ...n.say];
+  ASK.splice(0, ASK.length, ...(map.ask || A).map(([w, l]) => [w, l.filter(id => ids.has(id))]));
 }
 const WHEEL = ['รถเข็น', 'วีลแชร์', 'วิลแชร์', 'เดินไม่ไหว', 'เดินไม่ได้', 'ขึ้นบันไดไม่ไหว', 'ขึ้นบันไดไม่ได้', 'wheelchair', 'cannot walk', "can't walk"];
 export const clean = t => t.toLowerCase().normalize('NFC').replace(/\u0e4d([\u0e48-\u0e4b]?)\u0e32/g, '$1\u0e33').replace(/[\s"'“”‘’.,!?ๆฯ\u200b\u2060]/g, '');

@@ -6,11 +6,12 @@ const call = `<a class="alt" href="tel:${TEL.replace(/\D/g, '')}"><svg class="i"
 
 // ห้องที่ตรงกับคำค้น: ห้องที่เข้าใจจากประโยคมาก่อน ตามด้วยชื่อหรือคำเรียกที่มีคำนั้นอยู่
 function match(text) {
-  learn(app.map); const q = clean(text), r = understand(text), ids = [...r.ids]; if (r.kind === 'urgent' || !q) return { ...r, ids };
+  learn(app.map); const gone = app.map.lost || {}, split = l => ({ ids: l.filter(id => !gone[id]), lost: l.filter(id => gone[id]).map(id => gone[id]) }); // lost = ย้ายแล้วแต่ยังไม่มีที่ใหม่
+  const q = clean(text), r = understand(text), ids = [...r.ids]; if (r.kind === 'urgent' || !q) return { ...r, ...split(ids) };
   // เรียงตามความตรง: 0 ชื่อห้อง, 1 ขึ้นต้นหรือลงท้ายคำเรียก, 2 อยู่กลางคำเรียก (คำสั้นไม่นับ กัน "ยา" ไปเจอ "พยาบาล")
   const rank = n => Math.min(...[n.name_th, n.short_th, n.name_en || ''].map(w => { const c = clean(w); return q.length < 2 || /^[a-z0-9]{2}$/.test(q) ? (c.startsWith(q) ? 0 : 9) : c.includes(q) ? 0 : 9; }), ...(WORDS[n.id] || []).map(w => { const c = clean(w); return c.startsWith(q) || q.length > 1 && c.endsWith(q) ? 1 : q.length > 2 && c.includes(q) ? 2 : 9; }));
-  ids.push(...app.map.nodes.filter(n => ['poi', 'entry'].includes(n.type) && !ids.includes(n.id)).map(n => [rank(n), n.id]).filter(x => x[0] < 9).sort((x, y) => x[0] - y[0]).map(x => x[1]));
-  return { ...r, ids };
+  ids.push(...[...app.map.nodes, ...Object.values(gone)].filter(n => ['poi', 'entry'].includes(n.type) && !n.hub && !ids.includes(n.id)).map(n => [rank(n), n.id]).filter(x => x[0] < 9).sort((x, y) => x[0] - y[0]).map(x => x[1]));
+  return { ...r, ...split(ids) };
 }
 function show(text, said) {
   const t = text.trim(), on = !!t; $('home').classList.toggle('finding', on); $('found').hidden = !on; $('qClear').hidden = !on; if (!on) { $('found').replaceChildren(); return null; }
@@ -18,7 +19,7 @@ function show(text, said) {
   if (r.kind === 'urgent') $('found').innerHTML = `<div id="urgent" role="alert"><b>${L('บอกเจ้าหน้าที่ใกล้ที่สุดทันที', 'Tell the nearest staff member now')}</b><p>${L('เรียกคนข้าง ๆ ให้ช่วยได้เลย<br>ถ้าอยู่คนเดียว โทร', 'Ask anyone beside you for help.<br>If you are alone, call')} <a href="tel:1669">1669</a></p></div>`;
   else {
     const here = app.S.known && r.ids.includes(app.S.start), ids = r.ids.filter(id => !here || id !== app.S.start);
-    $('found').innerHTML = (r.wheel && app.S.wheel && ids.length ? `<p class="say">${L('เลือกทางที่ไม่มีบันไดให้แล้ว', 'Showing routes with no stairs')}</p>` : '') + (here ? `<p class="say">${L('คุณอยู่ที่', 'You are already at ')}${esc(Lang.name(app.node(app.S.start)))}${L('แล้ว', '')}</p>` : '') + (ids.length ? ids.map(app.room).join('') : here ? '' : `<p class="say">${L('ไม่พบห้องนี้ ลองคำอื่น หรือโทรถาม', 'No room found. Try another word, or call us.')}</p>${call}`);
+    $('found').innerHTML = (r.wheel && app.S.wheel && ids.length ? `<p class="say">${L('เลือกทางที่ไม่มีบันไดให้แล้ว', 'Showing routes with no stairs')}</p>` : '') + (here ? `<p class="say">${L('คุณอยู่ที่', 'You are already at ')}${esc(Lang.name(app.node(app.S.start)))}${L('แล้ว', '')}</p>` : '') + (r.lost?.length ? `<p class="say"><b>${esc(Lang.name(r.lost[0]))} ${r.lost[0].shut_only ? L('ปิดใช้ชั่วคราว', 'is closed for now') : L('ย้ายแล้ว', 'has moved')}</b> ${r.lost[0].shut_only ? '' : L('ยังไม่มีที่ใหม่ในแผนที่ โทรถามได้', 'The new place is not on the map yet. Please call.')}</p>${call}` : '') + (ids.length ? ids.map(app.room).join('') : here || r.lost?.length ? '' : `<p class="say">${L('ไม่พบห้องนี้ ลองคำอื่น หรือโทรถาม', 'No room found. Try another word, or call us.')}</p>${call}`);
   }
   return r;
 }

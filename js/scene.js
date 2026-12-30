@@ -100,7 +100,7 @@ const Scene = (() => {
     inst(sq, mat(T.floor), list.map(([x, z]) => [x, 0, z, -Math.PI / 2, 0]));
     inst(sq, mat(T.ceil), list.map(([x, z]) => [x, TALL, z, Math.PI / 2, 0]));
     const wall = [], rail = [], open = new Set(); // ช่องประตูไม่มีราวจับพาดผ่าน
-    for (const n of map.nodes) if (mine(n) && n.door_heading != null) { const [dx, dz] = dir(n.door_heading).map(Math.round); for (const k of [-1, 0, 1]) open.add(key(n.x + dx - dz * k, n.y + dz + dx * k) + ',' + n.door_heading); }
+    for (const n of map.nodes) if (mine(n) && !n.at && n.door_heading != null) { const [dx, dz] = dir(n.door_heading).map(Math.round); for (const k of [-1, 0, 1]) open.add(key(n.x + dx - dz * k, n.y + dz + dx * k) + ',' + n.door_heading); }
     for (const [x, z] of list) for (const h of [0, 90, 180, 270]) {
       const [dx, dz] = dir(h).map(Math.round); if (cells.has(key(x + dx, z + dz)) || next.has(key(x + dx, z + dz)) || next.has(key(x, z))) continue;
       const tint = h % 180 ? '#efe9f2' : '#ffffff';
@@ -113,7 +113,7 @@ const Scene = (() => {
     inst(new THREE.PlaneGeometry(1.7, 3), mat(T.glow, { transparent: true, depthWrite: false }), L.map(([x, z, r]) => [x, .012, z, -Math.PI / 2, r ? Math.PI / 2 : 0]));
 
     for (const n of map.nodes) {
-      if (!mine(n)) continue;
+      if (!mine(n) || n.at) continue;
       if (n.door_heading != null) {
         const lift = n.type === 'lift', st = n.type === 'stairs';
         G.add(onWall(new THREE.PlaneGeometry(st ? 2.6 : 2.1, st ? 2.4 : 2.15), mat(doorTex(lift ? 'lift' : st ? 'stairs' : n.type)), n, n.door_heading, st ? 1.2 : 1.075, .03));
@@ -216,7 +216,7 @@ const Scene = (() => {
   // โซนที่ต้องเห็น: จุดที่ยืน และทุกโซนที่ช่วงเดินนี้ผ่าน
   let spotZ = '', near = new Set(); const zk = n => n.building + ':' + n.floor, need = k => { floors[k] ||= buildFloor(...k.split(':').map((v, i) => i ? +v : v)); return k; };
   const api = {
-    init, get pose() { return { ...pose, h: Route.mod(pose.h + look.h), floor: floorNow }; },
+    init, swap(m, g2) { map = m; g = g2; for (const k in floors) { world.remove(floors[k]); floors[k].traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(x => x.dispose()); }); } floors = {}; spotZ = ''; near = new Set(); tween = null; }, get pose() { return { ...pose, h: Route.mod(pose.h + look.h), floor: floorNow }; },
     stand(n, h) { floorNow = n.floor; spotZ = need(zk(n)); near = new Set(); pose = { x: n.x, z: n.y, h, p: 0 }; look = { h: 0, p: 0 }; tween = null; },
     aim(h, at, left, goal) { target = h; pin.at = at || null; pin.goal = !!goal; legLeft = left ?? 99; },
     // เส้นนำทาง AR บนพื้นจากช่วงปัจจุบันไปจนสุดชั้น: [{a, b, h, line}]

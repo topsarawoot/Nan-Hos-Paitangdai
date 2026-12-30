@@ -6,7 +6,7 @@ const Campus = (() => {
   let ren = null, scene, cam, root, path, dots = [], tags = [], night = null, dead = false, loop = 0, orbit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, d: 200 }, goal = null, pts = [];
 
   // ระดับพื้นชั้น f (เมตร) ใช้ levels จริงของตึกถ้ามี ทางเชื่อมที่ต่อชั้น 4 กับชั้น 5 จึงอยู่ระดับเดียวกันในภาพ
-  const lvl = (b, f) => b.levels ? b.levels[f - 1] ?? b.levels[b.levels.length - 1] + 4 : (f - 1) * H, tall = b => lvl(b, b.floors + 1), real = () => A().map.buildings.filter(b => !b.walkway && !b.context);
+  const lvl = (b, f) => b.levels ? b.levels[f - 1] ?? b.levels[b.levels.length - 1] + 4 : (f - 1) * H, tall = b => lvl(b, b.floors + 1), real = () => A().map.buildings.filter(b => !b.walkway && !b.context && !b.hidden);
   const DEMO = { ground: [60, 46, 210], pave: [[-12, -6, 150, 108]], lawns: [[48.5, 30, 20, 13], [-3, 35.5, 24, 8], [56, 56, 12, 34], [-8, 56, 13, 34]], range: [-20, 140, -20, 110], parking: true,
     trees: [[52, 34], [57, 38], [64, 33], [53, 40], [0, 39], [6, 38], [12, 40], [17, 38], [59, 60], [64, 66], [58, 73], [64, 80], [59, 87], [-4, 60], [1, 68], [-4, 77], [1, 86], [66, 4], [67, 14], [66, 23], [118, 12], [119, 24], [118, 66], [119, 78], [-8, 12], [-8, 24]] };
   const site = () => A().map.site || DEMO;
@@ -55,7 +55,7 @@ const Campus = (() => {
         continue;
       }
       // blocks = [x, y, กว้าง, ลึก, จากชั้น, ถึงชั้น] ใช้เมื่อชั้นบนเล็กกว่าชั้นล่าง ไม่ใส่ก็เป็นกล่องเดียวตาม plates
-      if (b.future) continue; // ตึกในอนาคตเก็บข้อมูลไว้ ยังไม่แสดงให้คนไข้เห็น
+      if (b.future || b.hidden) continue; // ตึกในอนาคตเก็บข้อมูลไว้ ยังไม่แสดงให้คนไข้เห็น
       const [x, z, w, d] = b.plates['*'][0], h = tall(b), roof = lam({ color: b.skin ? '#f0ebf3' : '#e9dcf0' }), own = o => { o.userData.b = b.id; return o; };
       for (const [bx, bz, bw, bd, f0, f1, face, trim] of b.blocks || [[x, z, w, d, 0, b.floors]]) {
         const y0 = lvl(b, f0 + 1), y1 = lvl(b, f1 + 1), v = f1 - f0, sideX = side(Math.max(1, Math.round(bd / 6)), v, face || b.skin), sideZ = side(Math.max(1, Math.round(bw / 6)), v, face || b.skin);
@@ -68,10 +68,10 @@ const Campus = (() => {
       if (!b.blocks) for (const q of (b.plates[1] || []).slice(1)) own(box(q[2], H, q[3], q[0] + q[2] / 2, H / 2, q[1] + q[3] / 2, [side(2, 1), side(2, 1), roof, roof, side(3, 1), side(3, 1)]));
       const en = !b.blocks && M.nodes.find(k => k.building === b.id && k.type === 'entry'); if (en) own(box(9, .5, 6, en.x, 3.7, en.y, lam({ color: '#f2cf1c' })));
       for (const [px, pz, pw, pd, p0, ph, c] of b.parts || []) own(box(pw, ph, pd, px + pw / 2, p0 + ph / 2, pz + pd / 2, c.startsWith('skin:') ? (m => [m, m, roof, roof, m, m])(side(Math.max(1, Math.round(Math.max(pw, pd) / 6)), Math.max(1, Math.round(ph / 5)), c.slice(5))) : c === 'chevron' ? lam({ map: skins.chev ||= chevron() }) : c.startsWith('text:') ? lam({ map: words(c.slice(5), Math.max(pw, pd), ph) }) : lam({ color: c }))); // ชิ้นส่วนเด่นของตึก เช่น กันสาด แผงไม้
-      if (!b.context || b.frame) pts.push(...[0, 1].flatMap(i => [0, 1].flatMap(j => [0, h + 6].map(y => new THREE.Vector3(x + w * i, y, z + d * j)))));
+      if (b.frame ?? !b.context) pts.push(...[0, 1].flatMap(i => [0, 1].flatMap(j => [0, h + 6].map(y => new THREE.Vector3(x + w * i, y, z + d * j)))));
     }
     // ทางเชื่อมระหว่างตึก: [x, y, กว้าง, ลึก, [ระดับพื้นแต่ละชั้น]]
-    for (const [lx, lz, lw, ld, ys] of M.links || []) { const long = lw > ld, m = lam({ color: '#cbb4d6' }); for (const y of ys) { box(lw, .4, ld, lx + lw / 2, y, lz + ld / 2, lam({ color: '#efe6f4' })); for (const s of [0, 1]) box(long ? lw : .2, 1.1, long ? .2 : ld, lx + (long ? lw / 2 : s * lw), y + .75, lz + (long ? s * ld : ld / 2), lam({ color: '#fbf8fd' })); } const topY = Math.max(...ys) + 3.6; box(lw, .4, ld + .6, lx + lw / 2, topY, lz + ld / 2, lam({ color: '#9a63b8' })); const L = long ? lw : ld, k = Math.max(1, Math.round(L / 9)); for (let q = 0; q <= k; q++) for (const s of [.06, .94]) { const a = (1.5 + (L - 3) * q / k) / L; box(.45, topY, .45, lx + lw * (long ? a : s), topY / 2, lz + ld * (long ? s : a), m); } }
+    for (const [lx, lz, lw, ld, ys, staff] of M.links || []) { const long = lw > ld, m = lam({ color: '#cbb4d6' }); for (const y of ys) { box(lw, .4, ld, lx + lw / 2, y, lz + ld / 2, lam({ color: '#efe6f4' })); for (const s of [0, 1]) box(long ? lw : .2, 1.1, long ? .2 : ld, lx + (long ? lw / 2 : s * lw), y + .75, lz + (long ? s * ld : ld / 2), lam({ color: '#fbf8fd' })); } const topY = Math.max(...ys) + 3.6; box(lw, .4, ld + .6, lx + lw / 2, topY, lz + ld / 2, lam({ color: staff ? '#c3bdc9' : '#9a63b8' })); /* สีเทา = ทางเฉพาะเจ้าหน้าที่ */ const L = long ? lw : ld, k = Math.max(1, Math.round(L / 9)); for (let q = 0; q <= k; q++) for (const s of [.06, .94]) { const a = (1.5 + (L - 3) * q / k) / L; box(.45, topY, .45, lx + lw * (long ? a : s), topY / 2, lz + ld * (long ? s : a), m); } }
     // ต้นไม้และรถ
     const spots = site().trees;
     const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(.35, .5, 2.4, 6), lam({ color: '#8a6a56' }), spots.length), lf = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.5, 1), lam({ color: night ? '#6a9a68' : '#8fbf78', flatShading: true }), spots.length), m4 = new THREE.Matrix4();
@@ -164,7 +164,7 @@ const Campus = (() => {
       const b = A().bld(C.b), z = { b: C.b, f: C.f }; A().maps($('c2'), [z], { at: C.from && C.pick !== 'from' ? C.from : null, dest: C.to, tap: true });
       $('cFloors').innerHTML = A().floorsOf(b).reverse().map(f => `<button data-f="${f}" aria-pressed="${f === C.f}" aria-label="${A().fl(f)}"><small>${L('ชั้น', 'Fl.')}</small>${f}</button>`).join(''); $('cFloors').hidden = A().floorsOf(b).length < 2;
       const keep = t => `<span style="white-space:nowrap">${esc(t)}</span>`; $('cTitle').innerHTML = who ? L(`คุณอยู่ใกล้ห้องไหน ${keep('ใน' + b.short_th)}`, `Which room are you near in ${keep(b.short_en)}?`) : L(`จะไปห้องไหน ${keep('ใน' + b.short_th)}`, `Which room in ${keep(b.short_en)}?`);
-      $('cList').innerHTML = A().map.nodes.filter(k => k.building === C.b && k.floor === C.f && (k.type === 'poi' || who && ['entry', 'lift', 'stairs'].includes(k.type))).map(k => `<button data-pick="${k.id}">${A().ic(k.icon || k.type)}<b>${esc(A().nm(k))}</b></button>`).join('');
+      $('cList').innerHTML = A().map.nodes.filter(k => k.building === C.b && k.floor === C.f && !k.gone && (k.type === 'poi' && !k.hub || who && ['entry', 'lift', 'stairs'].includes(k.type))).map(k => `<button data-pick="${k.id}">${A().ic(k.icon || k.type)}<b>${esc(A().nm(k))}</b></button>`).join('');
     } else {
       $('cList').innerHTML = ''; if (!st) { $('cTitle').textContent = L('ยังไม่มีทางไป ทางปิดอยู่ โทรถาม 054-719000', 'No route right now. Call 054-719000.'); if (!dead) drawPath(null); }
       else {
@@ -177,11 +177,11 @@ const Campus = (() => {
   }
   function enter(b) { C.b = b; const o = C[C.pick]; C.f = o && n(o).building === b ? n(o).floor : A().floorsOf(A().bld(b))[0]; if (b && A().bld(b).walkway) return choose(o); render(); }
   function choose(id) {
-    const other = C.pick === 'from' ? 'to' : 'from'; if (id === C[other]) return A().tip(L('ต้นทางกับปลายทางเป็นที่เดียวกัน เลือกใหม่อีกครั้ง', 'Start and end are the same place. Choose again.'), 3500);
+    const other = C.pick === 'from' ? 'to' : 'from'; if (A().pl(id) === A().pl(C[other])) return A().tip(L('ต้นทางกับปลายทางเป็นที่เดียวกัน เลือกใหม่อีกครั้ง', 'Start and end are the same place. Choose again.'), 3500);
     C[C.pick] = id; C.b = null; C.pick = C[other] ? null : other; $('cq').value = ''; search(''); render();
   }
-  function search(t) { const on = !!t.trim(); $('campus').classList.toggle('finding', on); $('cFound').hidden = !on; if (!on) return $('cFound').replaceChildren(); const r = roomSearch.match(t), who = C.pick === 'from', q = t.trim().toLowerCase(), more = who ? A().map.nodes.filter(k => ['lift', 'stairs'].includes(k.type) && (k.name_th.includes(q) || k.name_en.toLowerCase().includes(q))).map(k => k.id) : []; const ids = [...new Set([...r.ids, ...more])];
-    $('cFound').innerHTML = r.kind === 'urgent' ? `<p class="say"><b>${L('บอกเจ้าหน้าที่ใกล้ที่สุดทันที หรือโทร 1669', 'Tell the nearest staff member now, or call 1669')}</b></p>` : ids.length ? ids.map(id => `<button data-pick="${id}">${A().ic(n(id).icon || n(id).type)}<b>${esc(A().nm(n(id)))}</b><small>${esc(A().full(n(id)))}</small></button>`).join('') : `<p class="say">${L('ไม่พบห้องนี้ ลองคำอื่น', 'No room found. Try another word.')}</p>`; }
+  function search(t) { const on = !!t.trim(); $('campus').classList.toggle('finding', on); $('cFound').hidden = !on; if (!on) return $('cFound').replaceChildren(); const r = roomSearch.match(t), lost = r.lost || [], who = C.pick === 'from', q = t.trim().toLowerCase(), more = who ? A().map.nodes.filter(k => ['lift', 'stairs'].includes(k.type) && (k.name_th.includes(q) || k.name_en.toLowerCase().includes(q))).map(k => k.id) : []; const ids = [...new Set([...r.ids, ...more])];
+    $('cFound').innerHTML = r.kind === 'urgent' ? `<p class="say"><b>${L('บอกเจ้าหน้าที่ใกล้ที่สุดทันที หรือโทร 1669', 'Tell the nearest staff member now, or call 1669')}</b></p>` : ids.length ? ids.map(id => `<button data-pick="${id}">${A().ic(n(id).icon || n(id).type)}<b>${esc(A().nm(n(id)))}</b><small>${esc(A().full(n(id)))}</small></button>`).join('') : `<p class="say">${lost.length ? esc(L(`${lost[0].name_th} ย้ายแล้ว ยังไม่มีที่ใหม่ในแผนที่ โทรถาม 054-719000`, `${A().nm(lost[0])} has moved. Please call 054-719000.`)) : L('ไม่พบห้องนี้ ลองคำอื่น', 'No room found. Try another word.')}</p>`; }
   function open({ from, to } = {}) { const S = A().S; C.from = from ?? (S.known ? S.start : null); C.to = to ?? null; if (C.from === C.to) C.to = null; C.b = null; C.pick = !C.from ? 'from' : !C.to ? 'to' : null; A().show('campus'); $('cq').value = ''; search(''); render(true); }
 
   $('cBack').onclick = () => { if (C.b) { C.b = null; return render(); } A().home(); };
@@ -192,7 +192,7 @@ const Campus = (() => {
   $('c2').addEventListener('click', e => { const h = e.target.closest('[data-room]'); if (h && mode() === 'floor') { const k = n(h.dataset.room); if (C.pick === 'to' && ['lift', 'stairs', 'entry'].includes(k.type)) return A().tip(L('จุดนี้เป็นทางผ่าน แตะที่ห้องแทน', 'That is a passage. Tap a room instead.'), 2600); choose(k.id); } });
   $('cFloors').onclick = e => { const b = e.target.closest('button'); if (b) { C.f = +b.dataset.f; render(); } };
   $('cWheel').onclick = () => { A().S.wheel = !A().S.wheel; render(); };
-  $('cGo').onclick = () => { const S = A().S; S.start = C.from; S.known = true; S.manual = true; A().plan(C.to); };
+  $('cGo').onclick = () => { const S = A().S; S.start = A().pl(C.from); S.known = true; S.manual = true; A().plan(C.to); };
   $('cq').addEventListener('input', () => search($('cq').value)); $('fcFind').addEventListener('submit', e => { e.preventDefault(); $('cq').blur(); });
   return { open, get debug() { return { scene, cam }; }, get state() { return { ...C, mode: mode(), gl: !!ren }; } };
 })();
