@@ -44,15 +44,16 @@ const GameLevels = (() => {
   /* ---------- กติกา ---------- */
   // เงื่อนไขหนึ่งข้อ = { is, ... } ผิดหรือไม่ดูทีละช่วงที่เดิน คืนเลขเงื่อนไขที่ผิด หรือ -1
   const goods = L => L.rules.map((r, i) => ({ ...r, i })).filter(r => r.is === 'pick' || r.is === 'tell');
-  const hits = (r, e, G) => {
+  const hits = (r, e, G, got, i) => {
+    if (r.gate && !got?.has(i)) return r.gate === 'stairs' ? e.kind === 'stairs' : e.kind === 'walk' && r.dark.every(v => e.via.includes(v)); // ต้องรับของหรือคนก่อนจึงผ่านได้
     if (r.is === 'avoid' || r.is === 'shut') return e.via.some((v, i) => i && (r.at?.includes(v) || r.b?.includes(G.nodes[v].building) && (!r.f || r.f.includes(G.nodes[v].floor)))) || e.kind === 'walk' && r.b && e.via.some(v => r.b.includes(G.nodes[v].building) && (!r.f || r.f.includes(G.nodes[v].floor)) && v !== e.from);
-    if (r.is === 'flood') return e.kind === 'walk' && e.via.some((v, i) => i && G.nodes[v].floor === 1 && !(r.dry || []).includes(v));
+    if (r.is === 'flood') return r.all && G.nodes[e.to].floor === 1 || e.kind === 'walk' && e.via.some((v, i) => i && G.nodes[v].floor === 1 && !(r.dry || []).includes(v));
     if (r.is === 'nolift') return e.kind === 'lift' && (!r.k || r.k.includes(e.from[0]));
     if (r.is === 'nostairs') return e.kind === 'stairs' || !!e.step;
     if (r.is === 'dry') return e.kind === 'walk' && e.out;
     return false;
   };
-  const wrong = (B, L, e) => L.rules.findIndex(r => hits(r, e, B.G));
+  const wrong = (B, L, e, got) => L.rules.findIndex((r, i) => hits(r, e, B.G, got, i));
   // ของที่หยิบหรือคนที่ต้องแวะคุย นับเมื่อเดินถึงจุดนั้น ข้อที่มี after ต้องทำข้อก่อนหน้าให้เสร็จก่อน
   const collect = (L, id, got) => goods(L).filter(r => r.at === id && !got.has(r.i) && (r.after == null || got.has(r.after)));
   const wait = r => r.sec ?? (r.is === 'tell' ? 20 : PICK);
@@ -60,27 +61,27 @@ const GameLevels = (() => {
   // เดินตามเส้นที่วางไว้ทีละช่วง hops = [{to, kind}] คืนเวลารวม เหตุการณ์ และข้อที่ผิด (ถ้ามี)
   function run(B, L, hops) {
     let at = L.from, t = 0; const got = new Set(), log = []; const take = i => { for (const r of collect(L, at, got)) { got.add(r.i); t += wait(r); log.push({ i, rule: r.i, at, sec: wait(r) }); } }; take(-1);
-    for (let i = 0; i < hops.length; i++) { const e = edge(B, at, hops[i].to, hops[i].kind); if (!e) return { bad: true, t, log }; const w = wrong(B, L, e); if (w >= 0) return { t, log, got, fail: { i, rule: w, e } }; t += e.t; at = e.to; take(i);
+    for (let i = 0; i < hops.length; i++) { const e = edge(B, at, hops[i].to, hops[i].kind); if (!e) return { bad: true, t, log }; const w = wrong(B, L, e, got); if (w >= 0) return { t, log, got, fail: { i, rule: w, e } }; t += e.t; at = e.to; take(i);
       const lim = L.rules.findIndex(r => r.is === 'limit' && t > r.sec + .5); if (lim >= 0) return { t, log, got, fail: { i, rule: lim, e, late: true } }; }
-    const miss = goods(L).find(r => !got.has(r.i)); if (at !== L.to) return { t, log, got, fail: { i: hops.length - 1, rule: -1, short: true } }; if (miss) return { t, log, got, fail: { i: hops.length - 1, rule: miss.i, miss: true } };
+    const miss = goods(L).find(r => !r.opt && !got.has(r.i)); if (at !== L.to) return { t, log, got, fail: { i: hops.length - 1, rule: -1, short: true } }; if (miss) return { t, log, got, fail: { i: hops.length - 1, rule: miss.i, miss: true } };
     return { t, log, got, ok: true };
   }
   // หาเวลาที่น้อยที่สุดที่ทำได้จริง เริ่มจากเส้นที่วางไว้แล้วก็ได้ (ใช้กับคำใบ้)
   function solve(B, L, hops = []) {
     const G0 = goods(L), got = new Set(); let at = L.from, t0 = 0; const take = () => { let s = 0; for (const r of collect(L, at, got)) { got.add(r.i); s += wait(r); } return s; }; t0 += take();
-    for (const h of hops) { const e = edge(B, at, h.to, h.kind); if (!e || wrong(B, L, e) >= 0) return null; t0 += e.t; at = e.to; t0 += take(); }
-    const mask = s => G0.reduce((m, r, i) => m | (s.has(r.i) ? 1 << i : 0), 0), full = (1 << G0.length) - 1, key = (id, m) => id + '|' + m, k0 = key(at, mask(got)), D = { [k0]: t0 }, prev = {}, Q = [[t0, at, mask(got)]], lim = L.rules.find(x => x.is === 'limit');
+    for (const h of hops) { const e = edge(B, at, h.to, h.kind); if (!e || wrong(B, L, e, got) >= 0) return null; t0 += e.t; at = e.to; t0 += take(); }
+    const mask = s => G0.reduce((m, r, i) => m | (s.has(r.i) ? 1 << i : 0), 0), full = G0.reduce((m, r, i) => m | (r.opt ? 0 : 1 << i), 0), key = (id, m) => id + '|' + m, k0 = key(at, mask(got)), D = { [k0]: t0 }, prev = {}, Q = [[t0, at, mask(got)]], lim = L.rules.find(x => x.is === 'limit');
     while (Q.length) {
       let j = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[j][0]) j = i; const [t, id, m] = Q.splice(j, 1)[0], k = key(id, m); if (t > D[k]) continue;
-      if (id === L.to && m === full) { const out = []; for (let c = k; c !== k0; c = prev[c][0]) out.unshift({ to: prev[c][1].to, kind: prev[c][1].kind }); return lim && t > lim.sec + .5 ? null : { t, hops: out }; }
+      if (id === L.to && (m & full) === full) { const out = []; for (let c = k; c !== k0; c = prev[c][0]) out.unshift({ to: prev[c][1].to, kind: prev[c][1].kind }); return lim && t > lim.sec + .5 ? null : { t, hops: out }; }
       const have = new Set(G0.filter((_, i) => m >> i & 1).map(x => x.i));
-      for (const e of B.adj[id]) { if (wrong(B, L, e) >= 0) continue; const h2 = new Set(have); let t2 = t + e.t; for (const x of collect(L, e.to, h2)) { h2.add(x.i); t2 += wait(x); } const m2 = mask(h2), k2 = key(e.to, m2); if (D[k2] == null || t2 < D[k2] - 1e-6) { D[k2] = t2; prev[k2] = [k, e]; Q.push([t2, e.to, m2]); } }
+      for (const e of B.adj[id]) { if (wrong(B, L, e, have) >= 0) continue; const h2 = new Set(have); let t2 = t + e.t; for (const x of collect(L, e.to, h2)) { h2.add(x.i); t2 += wait(x); } const m2 = mask(h2), k2 = key(e.to, m2); if (D[k2] == null || t2 < D[k2] - 1e-6) { D[k2] = t2; prev[k2] = [k, e]; Q.push([t2, e.to, m2]); } }
     }
     return null;
   }
 
   /* ---------- คะแนน เต็ม 1000 ---------- */
-  const PAR = { easy: 30, normal: 60, hard: 100 }, FIRST = [100, 60, 30];
+  const PAR = { easy: 30, normal: 60, hard: 100, special: 130 }, FIRST = [100, 60, 30];
   function score(L, t, best, tries, think, hints) {
     const over = Math.max(0, t / best - 1), road = over < .004 ? 800 : Math.max(200, Math.round(800 * (1 - over * 1.6))), first = FIRST[tries - 1] || 0, par = PAR[L.level], quick = Math.round(100 * Math.max(0, Math.min(1, (3 * par - think) / (2 * par)))), cost = 50 * hints;
     const sum = Math.max(100, road + first + quick - cost); return { road, first, quick, cost, sum, stars: sum >= 900 ? 3 : sum >= 650 ? 2 : 1 };
@@ -96,7 +97,7 @@ const GameLevels = (() => {
   for (let f = 1; f < 8; f++) Object.assign(NAMES, { [`S${f}-LIFT`]: 'ลิฟต์สิริฯ', [`R${f}-LIFT`]: 'ลิฟต์รังสี', [`O${f}-LIFT`]: 'ลิฟต์ผ่าตัด', [`E${f}-LF`]: 'ลิฟต์ฉุกเฉิน', [`I${f}-LIFT`]: 'ลิฟต์อายุรกรรม', [`Y${f}-LIFT`]: 'ลิฟต์ 40 ปี', [`P${f}-LIFT`]: 'ลิฟต์ประชารักษ์', [`T${f}-LIFT`]: 'ลิฟต์นันทะ', [`V${f}-LIFT`]: 'ลิฟต์วันน่าน', [`O${f}-ST`]: 'บันไดผ่าตัด', [`P${f}-ES`]: 'บันไดประชารักษ์', [`Y${f}-ES`]: 'บันได 40 ปี', [`Y${f}-ST`]: 'บันได 40 ปี', [`P${f}-ST`]: 'บันไดประชารักษ์', [`V${f}-ST`]: 'บันไดวันน่าน', [`S${f}-ES`]: 'บันไดสิริฯ' });
 
   // จุดที่อยู่ชิดกันมาก ขยับภาพให้แตะง่าย (เวลาเดินไม่เปลี่ยน)
-  const MOVE = { 'O3-OR': [-6, -5], 'R4-DONOR': [0, -11], 'I5-M': [-8, 5], 'U3-PH': [6, 0], 'U3-PAY': [-7, 0], 'D2-DENT': [-8, 0], 'P1-DOOR': [0, 4] };
+  const MOVE = { 'O3-OR': [-6, -5], 'R4-DONOR': [0, -11], 'I5-M': [-8, 5], 'U3-PH': [6, 0], 'U3-PAY': [-7, 0], 'D2-DENT': [-8, 0], 'P1-DOOR': [0, 4], 'E2-NICU': [4, 5] };
 
   const LEVELS = [
     { id: 1, level: 'easy', from: 'O-GATE', to: 'S1-PHARM', at: ['O-GATE', 'O-LN', 'S1-DROP', 'S1-FW', 'S1-LIFT', 'S1-PHARM', 'S1-PE', 'S1-XA', 'S1-JC', 'S1-FX', 'S1-XB', 'N-LN'], rules: [{ is: 'shut', at: ['S1-W'] }] },
@@ -114,6 +115,8 @@ const GameLevels = (() => {
     { id: 13, level: 'hard', from: 'S2-PED', to: 'Y5-LIFT', at: ['S2-PED', 'S[123]-LIFT', 'S1-XA', 'S1-JC', 'N-LN', 'R1-JC', 'R1-XR', 'N-V', 'N-SHOP', 'O[123]-ST', 'N2-SC', 'N3-SC', 'N2-Y', 'N3-Y', 'N-Y', 'Y[12345]-LIFT', 'Y[12345]-ES', 'P[123]-LIFT', 'P[123]-ES'], rules: [{ is: 'pick', at: 'R1-XR' }, { is: 'pick', at: 'N-SHOP', after: 0 }, { is: 'tell', at: 'P3-LIFT' }, { is: 'nolift', k: ['Y'] }] },
     { id: 14, level: 'hard', from: 'C1-DOOR', to: 'S5-MED', at: ['C1-DOOR', 'W-X', 'W-RD', 'W-C', 'W2-C', 'W3-C', 'W4-C', 'W2-X', 'E[1234]-LF', 'R1-WC', 'R[134]-LIFT', 'R3-SCOPE', 'R4-JH', 'N-LN', 'S1-FW', 'S[12345]-LIFT', 'S5-MED', 'N-CAFE', 'N-V', 'S1-XA', 'S1-INFO', 'N2-SC', 'O2-ST'], rules: [{ is: 'nostairs' }, { is: 'pick', at: 'S1-INFO' }, { is: 'nolift', k: ['S'] }, { is: 'dry' }] },
     { id: 15, level: 'hard', from: 'T1-J', to: 'S5-MT5', at: ['T1-J', 'T[1234]-LIFT', 'T3-PRI', 'N3-W', 'N1-N', 'N1-W', 'N-DJ', 'G-T', 'G-L', 'G-M', 'G-R', 'P[1234]-LIFT', 'Y[1234]-LIFT', 'N3-Y', 'N2-Y', 'N-Y', 'N-SH1', 'N-XJ', 'N-O', 'N-CAFE', 'N-V', 'S[12345]-LIFT', 'S5-MT5', 'S1-RE', 'R[134]-LIFT', 'R4-MEET', 'R4-LAB', 'N3-SC', 'N2-SC'], rules: [{ is: 'pick', at: 'N-SH1' }, { is: 'pick', at: 'R4-MEET' }, { is: 'tell', at: 'Y3-LIFT' }, { is: 'nostairs' }, { is: 'shut', at: ['N3-SC'] }] },
+    { id: 16, level: 'special', from: 'V3-URO', to: 'E2-NICU', max: 95, at: ['V3-URO', 'V[23]-LIFT', 'V[23]-ST', 'N[23]-C', 'N[23]-AS', 'N[23]-R', 'Y[23]-LIFT', 'Y[23]-ST', 'P[23]-LIFT', 'P[23]-ES', 'N[23]-Y', 'D2-DENT', 'O[123]-ST', 'O3-OR', 'N2-LB', 'N[23]-SC', 'S[1234]-LIFT', 'S3-SUR', 'S2-PED', 'R3-SCOPE', 'W[23]-C', 'W[23]-N', 'W2-X', 'W-X', 'W-N', 'N-CAFE', 'I[123]-LIFT', 'E[23]-LF', 'E2-NICU'], names: { 'V3-URO': 'หอทางเดินปัสสาวะ', 'E2-NICU': 'จุดลงเรือ', 'N2-C': 'ที่นั่งพัก', 'N3-C': 'ที่นั่งพัก', 'N2-LB': 'หัวทางเชื่อมยาว', 'W2-X': 'ท้ายทางเชื่อมยาว' },
+      rules: [{ is: 'flood', all: true }, { is: 'nolift' }, { is: 'pick', at: 'P3-LIFT', gate: 'stairs', opt: true }, { is: 'pick', at: 'S3-SUR', gate: 'dark', dark: ['N2-LB', 'W2-X'], opt: true }, { is: 'pick', at: 'D2-DENT' }] },
   ];
 
   // เนื้อเรื่อง: who = คนฝากงาน, say = บทเปิด, carry = ของติดตัวตั้งแต่เริ่ม, buddy = คนที่ไปด้วย, goal/win = คนรอปลายทาง
@@ -149,6 +152,8 @@ const GameLevels = (() => {
       rules: [{ text: 'เข็นของหนัก ห้ามผ่านบันได', no: 'ครืดดด! แฟ้ม 300 เล่มไหลเป็นสไลเดอร์ สมศรีนั่งมาบนสุด' }, { text: 'รับป้ายคลินิกที่ประชาสัมพันธ์ หน้าตึกสิริฯ', get: 'ได้ป้ายแล้ว เขียนว่า "คลินิก" ส่วนที่เหลือให้เดาเอาเอง', item: 'sign', npc: 'auntie' }, { text: 'ลิฟต์สิริฯ ตู้เอกสารจองไว้ทั้งวัน', no: 'ในลิฟต์มีแต่ตู้เอกสารยืนเรียงกัน ไม่มีใครยอมขยับ' }, { text: 'ฝนตก แฟ้มห้ามเปียก ห้ามเดินทางสีฟ้า', no: 'ซ่าาา! ลายมือหมออ่านยากอยู่แล้ว ตอนนี้อ่านไม่ได้เลย' }] },
     15: { title: 'เคานต์ดาวน์ รพ.น่าน', sky: 'night', who: 'nurse', name: 'พี่พยาบาล', say: ['อีกไม่กี่นาทีปีใหม่แล้ว! พาต้นคริสต์มาสไปห้องประชุมใหญ่ที', 'ทุกเวรรอนับถอยหลังพร้อมกันที่สิริฯ ชั้น 5'], carry: 'tree', goal: ['doctor', 'ทุกเวร'], win: '5 4 3 2 1 สวัสดีปีใหม่! ขอบคุณคนทำงานทุกเวรเลยนะ',
       rules: [{ text: 'รับดอกไม้ที่ร้านหน้าวันน่าน', get: 'ได้ช่อดอกชมพูภูคา สวยจนไม่อยากให้ใคร', item: 'flower', npc: 'auntie' }, { text: 'ยืมไมค์ที่ห้องประชุมรังสี ชั้น 4', get: 'ฮัลโหล เทสต์! เสียงดังไปถึงอาคารจอดรถ', item: 'mic', npc: 'worker' }, { text: 'แวะชวนพี่เวรดึก ตึก 40 ปี ชั้น 3', get: 'พี่เวรดึกฝากนับถอยหลังเผื่อด้วยหนึ่งเสียง', npc: 'nurse', chat: ['ปีใหม่แล้วนะพี่!', 'อยู่เวรจ้า ฝากนับด้วย'] }, { text: 'แบกต้นคริสต์มาส ห้ามผ่านบันได', no: 'ตุ้บ! ลูกบอลสีทองกลิ้งลงบันไดไปเคานต์ดาวน์ก่อนแล้ว' }, { text: 'ทางเชื่อมชั้น 3 สิริฯ ไปผ่าตัด ปิดติดไฟ', no: 'แปล๊บ! ไฟกะพริบพันตัวเรา สวยกว่าต้นคริสต์มาสอีก', npc: 'worker' }] },
+    16: { title: 'น้ำท่วมใหญ่ รพ.น่าน', sky: 'storm', who: 'guard', name: 'ลุงยาม (เสียงจากวิทยุ)', say: ['คุณหมอ! น้ำท่วมชั้น 1 มิดแล้ว ไฟก็ดับทั้ง รพ. เหลือแต่วิทยุกับมาม่าสองซอง', 'ช่วยเข็นคุณตาจากวันน่านสันติสุข ชั้น 3 ไปลงเรือที่ตึกฉุกเฉิน ชั้น 2 ที!'], buddy: 'grandpa', coat: true, boat: [-9.5, 51], goal: ['rescue', 'ทีมเรือกู้ภัย'], win: 'ลงเรือครบทุกคน! คุณตาขอพายเอง บอกว่าสมัยหนุ่มๆ เป็นแชมป์แข่งเรือเมืองน่าน',
+      rules: [{ text: 'ชั้น 1 น้ำท่วมมิด ห้ามลงไป', no: 'บุ๋งๆๆ! ปลานิลว่ายสวนมา ยกครีบไหว้คุณหมอหนึ่งที' }, { text: 'ไฟดับ ลิฟต์หยุดทุกตัว', no: 'กดลิฟต์จนนิ้วล็อก ลิฟต์ก็ยังหลับสนิท ไฟดับอยู่นะคุณหมอ' }, { text: 'รถเข็นขึ้นลงบันไดต้องมีทีมเปล รออยู่ที่ประชารักษ์ ชั้น 3', no: 'รถเข็นมองบันได บันไดมองรถเข็น ยังไม่มีทีมเปล แล้วใครจะยก?', get: 'ทีมเปลมาแล้ว! กล้ามแน่นจนเสื้อขอลาพัก', crew: ['porter', 'porter'], npc: 'porter' }, { text: 'ทางเชื่อมยาวชั้น 2 มืดสนิท จะผ่านต้องมีไฟฉายจากศัลยกรรม สิริฯ ชั้น 3', no: 'มืดตึ๊ดตื๋อ! คุณหมอทักทายเสาไปสามต้น นึกว่าพี่เวร', get: 'ได้ไฟฉายแล้ว! สว่างจนเห็นลายมือหมอชัด แต่ก็ยังอ่านไม่ออก', item: 'torch', npc: 'nurse' }, { text: 'รับเสื้อชูชีพที่ทันตกรรม ชั้น 2 ก่อนลงเรือ', get: 'หมอฟันเป่าลมให้ครบทุกตัว แก้มยังป่องอยู่เลย', item: 'vest', npc: 'dentist' }] },
   };
   for (const L of LEVELS) { const S = STORY[L.id], R = L.rules; Object.assign(L, S, { rules: R.map((r, i) => ({ ...r, ...S.rules[i] })) }); }
 
