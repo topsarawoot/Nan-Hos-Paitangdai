@@ -89,7 +89,16 @@ function maps(el, zones, opt) { const one = new Set(zones.map(z => z.b)).size < 
 function routeZones(steps) { const out = []; for (const s of steps) if (s.kind === 'walk') { const u = node(s.from), way = s.edges.flatMap(e => [node(e.from), node(e.to)]).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y)); for (const n of way) if (!out.some(z => inZ(n, z))) out.push(zone(n)); } return out; }
 
 /* ---------- หน้าจอ ---------- */
-function show(v) { S.view = v; for (const k of ['plan', 'nav', 'lift', 'done', 'scan', 'campus', 'moves', 'desk', 'pass']) $(k).hidden = k !== v; document.body.classList.toggle('mapping', v === 'campus'); { const gold = v === 'desk' || v === 'pass'; document.body.classList.toggle('staff', gold); document.querySelector('meta[name=theme-color]').content = gold ? '#f2cf1c' : '#4a2852'; } if (v !== 'scan') stopPeek(); if (v !== 'nav') { clearTimeout(autoT); stopCam(); } stage(); }
+// โหมดเกม โหลดไฟล์เมื่อกดเข้าเล่นเท่านั้น หน้านำทางจึงไม่หนักขึ้น ใช้แผนที่จริงเป็นกระดาน แผนที่ที่ไม่มีจุดครบจะไม่มีปุ่มนี้
+const gameOk = () => ['I5-M', 'O3-OR', 'R4-DONOR', 'T3-PRI', 'L-LC', 'C1-DOOR'].every(node); let gameLoad = null;
+async function playGame() {
+  if (!gameOk() || !$('game').hidden) return; const b = $('bGame'); b.classList.add('wait');
+  try {
+    gameLoad ||= (async () => { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'js/game/game.css'; const ok = new Promise(r => css.onload = css.onerror = r); document.head.append(css); for (const f of ['levels', 'sound', 'chibi', 'world', 'game']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `js/game/${f}.js`; s.onload = ok; s.onerror = no; document.head.append(s); }); await ok; return (await fetch('map.json')).json(); })();
+    const raw = await gameLoad; window.speechSynthesis?.cancel(); show('game'); await Game.open(raw, () => home());
+  } catch (e) { console.error(e); gameLoad = null; home(); } finally { b.classList.remove('wait'); }
+}
+function show(v) { S.view = v; for (const k of ['plan', 'nav', 'lift', 'done', 'scan', 'campus', 'moves', 'desk', 'pass', 'game']) $(k).hidden = k !== v; document.body.classList.toggle('mapping', v === 'campus' || v === 'game'); { const gold = v === 'desk' || v === 'pass'; document.body.classList.toggle('staff', gold); document.querySelector('meta[name=theme-color]').content = gold ? '#f2cf1c' : '#4a2852'; } if (v !== 'scan') stopPeek(); if (v !== 'nav') { clearTimeout(autoT); stopCam(); } stage(); }
 function bg(id, n, h, back) { const src = n.checkpoint_img || (map.demo && Scene.ok ? Scene.snap(n, h, back, 640, 420) : ''); $(id).style.backgroundImage = src ? `url("${src}")` : ''; }
 
 const tie = Route.tie;
@@ -373,13 +382,14 @@ async function boot() {
   try { await Promise.race([Promise.all(['700 20px "Plex Thai"', '600 20px "Plex Thai"'].map(f => document.fonts.load(f, 'กA'))), new Promise(r => setTimeout(r, 2500))]); } catch {}
   try { Scene.init($('gl'), map, g); Scene.ok = true; Scene.onWay = onWay; } catch { Scene.ok = false; S.showMap = true; }
   const q = new URLSearchParams(location.search), [tag, tagTo, tagWheel] = decodeURIComponent(location.hash.slice(1)).split('/'), id = q.get('start') || tag; /* #จุดเริ่ม/ปลายทาง/w ส่วนหลัง # ไม่ถูกส่งไปเซิร์ฟเวอร์ */ const bk = store.get('back'), back = bk && Date.now() - bk.at < 90000 ? bk : null; store.set('back', null);
-  S.start = node(id) ? id : map.default_start; S.known = !!node(id); $('homeTools').hidden = !map.demo; $('lab').hidden = !!window.claude;
-  document.body.classList.toggle('realmap', !!map.draft); Moves.start(raw, () => { map = Moves.view(); g = Route.index(map); keep(); if (Scene.ok) Scene.swap(map, g); if (!node(S.start)) S.start = map.default_start; signs(); /^(desk|pass)$/.test(S.view) ? Desk.open() : home(); });
-  signs(); if (tag === 'staff') return home(), Moves.open(); if (tag === 'desk' || !location.hash && !location.search && Desk.on) return home(), Desk.open(); // เครื่องที่เปิดโหมดเจ้าหน้าที่ค้างไว้ เปิดใหม่ก็ยังอยู่โหมดเดิม
+  S.start = node(id) ? id : map.default_start; S.known = !!node(id); $('homeTools').hidden = !map.demo; $('bGame').hidden = !gameOk(); $('lab').hidden = !!window.claude;
+  document.body.classList.toggle('realmap', !!map.draft); Moves.start(raw, () => { map = Moves.view(); g = Route.index(map); keep(); if (Scene.ok) Scene.swap(map, g); if (!node(S.start)) S.start = map.default_start; signs(); if (S.view === 'game') return; /^(desk|pass)$/.test(S.view) ? Desk.open() : home(); });
+  signs(); if (tag === 'game' && gameOk()) return home(), playGame(); if (tag === 'staff') return home(), Moves.open(); if (tag === 'desk' || !location.hash && !location.search && Desk.on) return home(), Desk.open(); // เครื่องที่เปิดโหมดเจ้าหน้าที่ค้างไว้ เปิดใหม่ก็ยังอยู่โหมดเดิม
   if (tagWheel === 'w') S.wheel = true; home(true); const to = map.resolve(q.get('dest') || tagTo); if (back && node(back.start) && node(back.dest)) { S.start = back.start; S.known = true; S.wheel = back.wheel; S.off = new Set(back.off); unpack(back.way); plan(back.dest); begin(); startCam(true); } else if (node(to) && to !== (S.known && S.start)) go(to);
-  addEventListener('hashchange', () => { const [h, dst] = decodeURIComponent(location.hash.slice(1)).split('/'), to = map.resolve(dst); if (h === 'staff') return Moves.open(); if (h === 'desk') return Desk.open(); if (!h && node(to)) return go(to); if (node(h)) { S.start = h; S.known = true; S.manual = false; home(true); if (node(to) && to !== h) go(to); } });
+  addEventListener('hashchange', () => { const [h, dst] = decodeURIComponent(location.hash.slice(1)).split('/'), to = map.resolve(dst); if (h === 'game') return playGame(); if (h === 'staff') return Moves.open(); if (h === 'desk') return Desk.open(); if (!h && node(to)) return go(to); if (node(h)) { S.start = h; S.known = true; S.manual = false; home(true); if (node(to) && to !== h) go(to); } });
 }
 if (window.claude?.use) claude.use('permissions').then(async p => { perm = p; try { if (await p?.state?.('camera') === 'unavailable') noCam = true; } catch {} }).catch(() => {});
+$('bGame').onclick = playGame;
 window.app = { recent, visit, reach(id) { S.dest = id; S.steps = []; S.known = true; arrive(); }, forget() { store.set('recent', null); }, launch, notes, tie, rough, climb, shutNow, speedOf, pl, floorsOf, mapSvg, maps, routeZones, S, node, go, ic, nm, sh, fl, full, bld, show, route, ways, can, keep, speed, tone, ftone, zoneName, tip, scanSign, found, get map() { return map; }, speak, plan, begin, advance, home, toggleClose, Scene, Route };
 boot().catch(() => { document.body.dataset.ready = 1; $('xMsg').insertAdjacentHTML('afterbegin', `<p class="glass" id="bootErr">${L('โหลดแผนที่ไม่สำเร็จ กรุณาลองใหม่ หรือโทรสอบถาม 054-719000', 'The map did not load. Try again, or call 054-719000.')}</p>`); });
 if ('serviceWorker' in navigator && !window.claude) {
