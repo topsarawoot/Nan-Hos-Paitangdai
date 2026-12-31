@@ -92,7 +92,7 @@ function routeZones(steps) { const out = []; for (const s of steps) if (s.kind =
 function show(v) { S.view = v; for (const k of ['plan', 'nav', 'lift', 'done', 'scan', 'campus', 'moves', 'desk', 'pass']) $(k).hidden = k !== v; document.body.classList.toggle('mapping', v === 'campus'); { const gold = v === 'desk' || v === 'pass'; document.body.classList.toggle('staff', gold); document.querySelector('meta[name=theme-color]').content = gold ? '#f2cf1c' : '#4a2852'; } if (v !== 'scan') stopPeek(); if (v !== 'nav') { clearTimeout(autoT); stopCam(); } stage(); }
 function bg(id, n, h, back) { const src = n.checkpoint_img || (map.demo && Scene.ok ? Scene.snap(n, h, back, 640, 420) : ''); $(id).style.backgroundImage = src ? `url("${src}")` : ''; }
 
-const tie = t => t.replace(/อายุรกรรม/g, 'อายุร\u2060กรรม').replace(/สิริเวชรักษ์/g, 'สิริ\u2060เวช\u2060รักษ์').replace(/ศัลยกรรม/g, 'ศัลย\u2060กรรม').replace(/คัดกรอง/g, 'คัด\u2060กรอง'); // กันคำถูกตัดคนละบรรทัด
+const tie = Route.tie;
 // ห้องที่ไปล่าสุด: เก็บในเครื่องนี้เท่านั้น 5 ห้อง ครบ 7 วันลบเอง
 const recent = () => (store.get('recent') || []).map(x => x && { ...x, id: map.resolve(x.id) }).filter(x => x && node(x.id) && Date.now() - x.at < KEEP);
 function visit(id) { store.set('recent', [{ id, at: Date.now() }, ...recent().filter(x => x.id !== id)].slice(0, 5)); }
@@ -115,6 +115,7 @@ function notes(from, id, steps) {
   const d = node(id), t = d.soon?.to, off = closed();
   return [shutNow(d), d.soon ? L(`ตั้งแต่ ${Moves.show(d.soon.on)} ${d.name_th} ย้าย${t ? `ไป${full(t)}` : ' ยังไม่ประกาศที่ใหม่ โทรถามก่อนมา'}`, `From ${Moves.show(d.soon.on)}, ${nm(d)} ${t ? `moves to ${full(t)}` : 'moves. The new place is not announced yet'}`) : '',
     !off.size || !Route.find(g, pl(from), pl(id), { wheel: S.wheel })?.some(x => off.has(x.e.id)) ? '' : L('มีทางบางช่วงปิดอยู่ ระบบเลือกทางอ้อมให้แล้ว', 'Part of the way is closed. This route goes around it.'),
+    steps.some(s => s.edges?.some(e => e.quiet)) ? L('ทางนี้ค่อนข้างเปลี่ยว ถ้าได้ควรมีคนไปด้วย', 'This way is quiet. Go with someone if you can.') : '',
     rough(steps) ? L('ทางบางช่วงยังไม่ได้ตรวจหน้า\u2060งาน อาจมีพื้นต่างระดับ', 'Part of this way is not checked on site yet. There may be a change of level.') : ''].filter(Boolean).join(' ');
 }
 function plan(id) {

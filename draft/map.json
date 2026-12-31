@@ -794,6 +794,54 @@
       -12,
       76,
       4
+     ],
+     [
+      -2.7,
+      -85.2,
+      4.0,
+      43.2
+     ],
+     [
+      -2.7,
+      -46,
+      4.0,
+      11
+     ],
+     [
+      -2.7,
+      -39,
+      4.0,
+      21
+     ],
+     [
+      -2.7,
+      -22,
+      10.2,
+      4
+     ],
+     [
+      -12,
+      -39,
+      13.3,
+      4
+     ],
+     [
+      -17.5,
+      -39,
+      9.5,
+      4
+     ],
+     [
+      -12,
+      -39,
+      4,
+      11
+     ],
+     [
+      -22.5,
+      -46,
+      23.8,
+      4
      ]
     ],
     "2": [
@@ -983,102 +1031,6 @@
       -108,
       6,
       14
-     ],
-     [
-      95.0,
-      -108.0,
-      6,
-      6
-     ],
-     [
-      96.9,
-      -108.6,
-      6,
-      6
-     ],
-     [
-      98.9,
-      -109.2,
-      6,
-      6
-     ],
-     [
-      100.8,
-      -109.8,
-      6,
-      6
-     ],
-     [
-      102.7,
-      -110.4,
-      6,
-      6
-     ],
-     [
-      104.7,
-      -111.0,
-      6,
-      6
-     ],
-     [
-      106.6,
-      -111.6,
-      6,
-      6
-     ],
-     [
-      108.5,
-      -112.2,
-      6,
-      6
-     ],
-     [
-      110.5,
-      -112.8,
-      6,
-      6
-     ],
-     [
-      112.4,
-      -113.4,
-      6,
-      6
-     ],
-     [
-      114.3,
-      -114.0,
-      6,
-      6
-     ],
-     [
-      116.3,
-      -114.6,
-      6,
-      6
-     ],
-     [
-      118.2,
-      -115.2,
-      6,
-      6
-     ],
-     [
-      120.1,
-      -115.8,
-      6,
-      6
-     ],
-     [
-      122.1,
-      -116.4,
-      6,
-      6
-     ],
-     [
-      124.0,
-      -117.0,
-      6,
-      6
      ],
      [
       124.0,
@@ -1397,6 +1349,108 @@
       -110.0,
       6,
       6
+     ],
+     [
+      95.0,
+      -108.0,
+      6,
+      6
+     ],
+     [
+      97.0,
+      -108.6,
+      6,
+      6
+     ],
+     [
+      99.0,
+      -109.2,
+      6,
+      6
+     ],
+     [
+      101.0,
+      -109.9,
+      6,
+      6
+     ],
+     [
+      103.0,
+      -110.5,
+      6,
+      6
+     ],
+     [
+      105.0,
+      -111.1,
+      6,
+      6
+     ],
+     [
+      107.0,
+      -111.7,
+      6,
+      6
+     ],
+     [
+      109.0,
+      -112.3,
+      6,
+      6
+     ],
+     [
+      111.0,
+      -113.0,
+      6,
+      6
+     ],
+     [
+      113.0,
+      -113.6,
+      6,
+      6
+     ],
+     [
+      113.0,
+      -113.6,
+      6,
+      6
+     ],
+     [
+      115.2,
+      -114.3,
+      6,
+      6
+     ],
+     [
+      117.4,
+      -115.0,
+      6,
+      6
+     ],
+     [
+      119.6,
+      -115.6,
+      6,
+      6
+     ],
+     [
+      121.8,
+      -116.3,
+      6,
+      6
+     ],
+     [
+      124.0,
+      -117.0,
+      6,
+      6
+     ],
+     [
+      113,
+      -113.6,
+      6,
+      7.6
      ]
     ]
    }
@@ -1530,12 +1584,6 @@
       -22,
       11,
       4
-     ],
-     [
-      60,
-      -88.5,
-      8,
-      4.0
      ],
      [
       66,
@@ -1725,15 +1773,15 @@
      ],
      [
       105,
-      -78,
+      -69.5,
       4,
-      21
+      12.5
      ],
      [
       105,
       -83.5,
       4,
-      9.5
+      18.0
      ],
      [
       105,
@@ -1749,15 +1797,9 @@
      ],
      [
       105,
-      -78,
+      -69.5,
       14,
-      4
-     ],
-     [
-      115,
-      -78,
-      15,
-      4
+      4.0
      ],
      [
       105,
@@ -1768,38 +1810,14 @@
      [
       115,
       -83.5,
-      15,
+      12.6,
       4.0
      ],
      [
-      126,
+      123.6,
       -83.5,
-      4,
-      9.5
-     ],
-     [
-      115,
-      -86,
-      4,
-      6.5
-     ],
-     [
-      126,
-      -78,
-      10,
-      4
-     ],
-     [
-      126,
-      -54.5,
-      9,
-      4.0
-     ],
-     [
-      126,
-      -78,
-      4,
-      27.5
+      4.0,
+      13.5
      ],
      [
       112,
@@ -1821,27 +1839,15 @@
      ],
      [
       116,
-      -59,
-      7,
-      4
-     ],
-     [
-      116,
       -42,
       7,
       4
      ],
      [
       64,
-      -84.5,
+      -82,
       4,
-      16.5
-     ],
-     [
-      64,
-      -88.5,
-      4,
-      8.0
+      14
      ],
      [
       64,
@@ -1858,14 +1864,86 @@
      [
       119,
       -54.5,
-      11,
+      8.6,
       4.0
      ],
      [
-      119,
-      -59,
-      4,
+      123.6,
+      -54.5,
+      12.2,
+      4.0
+     ],
+     [
+      115,
+      -69.5,
+      12.6,
+      4.0
+     ],
+     [
+      123.6,
+      -74,
+      4.0,
       8.5
+     ],
+     [
+      123.6,
+      -74,
+      8.6,
+      4
+     ],
+     [
+      123.6,
+      -69.5,
+      4.0,
+      19.0
+     ],
+     [
+      114,
+      -112.6,
+      4,
+      5.6
+     ],
+     [
+      114,
+      -111,
+      4,
+      6.7
+     ],
+     [
+      123.6,
+      -111,
+      4.0,
+      31.5
+     ],
+     [
+      114,
+      -111,
+      13.6,
+      4
+     ],
+     [
+      116,
+      -54.5,
+      7,
+      4.0
+     ],
+     [
+      64,
+      -85.2,
+      4,
+      7.2
+     ],
+     [
+      64,
+      -88.5,
+      4,
+      7.3
+     ],
+     [
+      60,
+      -85.2,
+      8,
+      4.0
      ]
     ],
     "3": [
@@ -1914,14 +1992,14 @@
      [
       112,
       -54.5,
-      27,
+      23.8,
       4.0
      ],
      [
-      135,
-      -62,
-      4,
-      11.5
+      131.8,
+      -63,
+      4.0,
+      12.5
      ],
      [
       60,
@@ -2024,7 +2102,7 @@
      [
       112,
       -54.5,
-      27,
+      23.8,
       4.0
      ],
      [
@@ -2076,10 +2154,10 @@
       4
      ],
      [
-      135,
-      -62,
-      4,
-      11.5
+      131.8,
+      -63,
+      4.0,
+      12.5
      ],
      [
       64,
@@ -2146,7 +2224,7 @@
      [
       112,
       -54.5,
-      27,
+      23.8,
       4.0
      ],
      [
@@ -2168,10 +2246,10 @@
       4.0
      ],
      [
-      135,
-      -62,
-      4,
-      11.5
+      131.8,
+      -63,
+      4.0,
+      12.5
      ],
      [
       64,
@@ -2930,6 +3008,12 @@
       -87.7,
       5.0,
       6.1
+     ],
+     [
+      128.6,
+      -79.2,
+      3.3,
+      13.4
      ]
     ]
    },
@@ -2959,6 +3043,14 @@
      -87.7,
      5.0,
      6.1,
+     0,
+     5
+    ],
+    [
+     128.6,
+     -79.2,
+     3.3,
+     13.4,
      0,
      5
     ]
@@ -3896,7 +3988,7 @@
   [
    112,
    -54.4,
-   25.8,
+   23.8,
    3.8,
    [
     0.1,
@@ -3906,7 +3998,7 @@
    ]
   ],
   [
-   135,
+   131.8,
    -58.8,
    4,
    4.6,
@@ -3979,6 +4071,33 @@
    [
     0.1
    ]
+  ],
+  [
+   -2,
+   -59,
+   2.6,
+   41,
+   [
+    0.1
+   ]
+  ],
+  [
+   0.6,
+   -21.3,
+   3.2,
+   2.6,
+   [
+    0.1
+   ]
+  ],
+  [
+   -20.5,
+   -45.4,
+   18.5,
+   2.8,
+   [
+    0.1
+   ]
   ]
  ],
  "site": {
@@ -3987,7 +4106,38 @@
    -20,
    330
   ],
-  "pave": [],
+  "pave": [
+   [
+    107,
+    -69,
+    19,
+    3
+   ],
+   [
+    124.1,
+    -83,
+    3,
+    29
+   ],
+   [
+    124.5,
+    -109.5,
+    2.2,
+    27
+   ],
+   [
+    126.5,
+    -74,
+    3,
+    4
+   ],
+   [
+    109,
+    -110,
+    17,
+    2.6
+   ]
+  ],
   "roads": [
    [
     -190,
@@ -4098,6 +4248,18 @@
     54,
     9,
     14
+   ],
+   [
+    109.2,
+    -79.8,
+    14.4,
+    10.3
+   ],
+   [
+    109.2,
+    -65.6,
+    14.4,
+    8.6
    ]
   ],
   "polys": [
@@ -4584,6 +4746,30 @@
    [
     140,
     -128
+   ],
+   [
+    112,
+    -76.5
+   ],
+   [
+    118,
+    -73.5
+   ],
+   [
+    121.5,
+    -78
+   ],
+   [
+    113,
+    -62
+   ],
+   [
+    120.5,
+    -63.5
+   ],
+   [
+    117,
+    -59
    ]
   ],
   "range": [
@@ -8528,9 +8714,9 @@
    "floor": 1,
    "building": "WAN",
    "type": "poi",
-   "x": 133,
-   "y": -52.5,
-   "door_heading": 90,
+   "x": 133.8,
+   "y": -57,
+   "door_heading": 0,
    "qr": true,
    "sign_heading": 90,
    "icon": "bed",
@@ -8558,7 +8744,7 @@
    "building": "NUT",
    "type": "poi",
    "x": 62,
-   "y": -86.5,
+   "y": -83.2,
    "door_heading": 270,
    "qr": true,
    "sign_heading": 270,
@@ -8734,7 +8920,7 @@
    "floor": 3,
    "building": "N",
    "type": "junction",
-   "x": 137,
+   "x": 133.8,
    "y": -52.5,
    "checkpoint_img": null,
    "mark": 145
@@ -8748,8 +8934,8 @@
    "floor": 3,
    "building": "WAN",
    "type": "poi",
-   "x": 137,
-   "y": -86,
+   "x": 133.8,
+   "y": -89,
    "door_heading": 0,
    "qr": true,
    "sign_heading": 0,
@@ -8819,15 +9005,15 @@
   },
   {
    "id": "V1-LJ",
-   "name_th": "หน้าลิฟต์วันน่าน ชั้น 1",
-   "short_th": "หน้าลิฟต์วันน่าน",
-   "name_en": "By the Wan Nan lift",
-   "short_en": "By the lift",
+   "name_th": "โถงลิฟต์วันน่าน ชั้น 1",
+   "short_th": "โถงลิฟต์วันน่าน",
+   "name_en": "Wan Nan lift hall",
+   "short_en": "Lift hall",
    "floor": 1,
    "building": "WAN",
    "type": "junction",
-   "x": 137,
-   "y": -76,
+   "x": 133.8,
+   "y": -72,
    "checkpoint_img": null,
    "mark": 149
   },
@@ -8840,30 +9026,30 @@
    "floor": 1,
    "building": "WAN",
    "type": "lift",
-   "x": 134,
-   "y": -76,
-   "door_heading": 270,
+   "x": 130.2,
+   "y": -75,
+   "door_heading": 0,
    "qr": true,
    "sign_heading": 0,
    "checkpoint_img": null,
    "mark": 150,
    "lab": [
-    -2.4,
-    5.2,
+    -1.6,
+    -2.9,
     "start"
    ]
   },
   {
    "id": "V2-LJ",
-   "name_th": "หน้าลิฟต์วันน่าน ชั้น 2",
-   "short_th": "หน้าลิฟต์วันน่าน",
-   "name_en": "By the Wan Nan lift",
-   "short_en": "By the lift",
+   "name_th": "โถงลิฟต์วันน่าน ชั้น 2",
+   "short_th": "โถงลิฟต์วันน่าน",
+   "name_en": "Wan Nan lift hall",
+   "short_en": "Lift hall",
    "floor": 2,
    "building": "WAN",
    "type": "junction",
-   "x": 137,
-   "y": -76,
+   "x": 133.8,
+   "y": -72,
    "checkpoint_img": null,
    "mark": 151
   },
@@ -8876,30 +9062,30 @@
    "floor": 2,
    "building": "WAN",
    "type": "lift",
-   "x": 134,
-   "y": -76,
-   "door_heading": 270,
+   "x": 130.2,
+   "y": -75,
+   "door_heading": 0,
    "qr": true,
    "sign_heading": 0,
    "checkpoint_img": null,
    "mark": 152,
    "lab": [
-    -1.6,
-    4.9,
+    2.7,
+    0.9,
     "start"
    ]
   },
   {
    "id": "V3-LJ",
-   "name_th": "หน้าลิฟต์วันน่าน ชั้น 3",
-   "short_th": "หน้าลิฟต์วันน่าน",
-   "name_en": "By the Wan Nan lift",
-   "short_en": "By the lift",
+   "name_th": "โถงลิฟต์วันน่าน ชั้น 3",
+   "short_th": "โถงลิฟต์วันน่าน",
+   "name_en": "Wan Nan lift hall",
+   "short_en": "Lift hall",
    "floor": 3,
    "building": "WAN",
    "type": "junction",
-   "x": 137,
-   "y": -76,
+   "x": 133.8,
+   "y": -72,
    "checkpoint_img": null,
    "mark": 153
   },
@@ -8912,30 +9098,30 @@
    "floor": 3,
    "building": "WAN",
    "type": "lift",
-   "x": 134,
-   "y": -76,
-   "door_heading": 270,
+   "x": 130.2,
+   "y": -75,
+   "door_heading": 0,
    "qr": true,
    "sign_heading": 0,
    "checkpoint_img": null,
    "mark": 154,
    "lab": [
-    -1.6,
-    4.9,
+    2.7,
+    0.9,
     "start"
    ]
   },
   {
    "id": "V4-LJ",
-   "name_th": "หน้าลิฟต์วันน่าน ชั้น 4",
-   "short_th": "หน้าลิฟต์วันน่าน",
-   "name_en": "By the Wan Nan lift",
-   "short_en": "By the lift",
+   "name_th": "โถงลิฟต์วันน่าน ชั้น 4",
+   "short_th": "โถงลิฟต์วันน่าน",
+   "name_en": "Wan Nan lift hall",
+   "short_en": "Lift hall",
    "floor": 4,
    "building": "WAN",
    "type": "junction",
-   "x": 137,
-   "y": -76,
+   "x": 133.8,
+   "y": -72,
    "checkpoint_img": null,
    "mark": 155
   },
@@ -8948,30 +9134,30 @@
    "floor": 4,
    "building": "WAN",
    "type": "lift",
-   "x": 134,
-   "y": -76,
-   "door_heading": 270,
+   "x": 130.2,
+   "y": -75,
+   "door_heading": 0,
    "qr": true,
    "sign_heading": 0,
    "checkpoint_img": null,
    "mark": 156,
    "lab": [
-    -1.6,
-    4.9,
+    2.7,
+    0.9,
     "start"
    ]
   },
   {
    "id": "V5-LJ",
-   "name_th": "หน้าลิฟต์วันน่าน ชั้น 5",
-   "short_th": "หน้าลิฟต์วันน่าน",
-   "name_en": "By the Wan Nan lift",
-   "short_en": "By the lift",
+   "name_th": "โถงลิฟต์วันน่าน ชั้น 5",
+   "short_th": "โถงลิฟต์วันน่าน",
+   "name_en": "Wan Nan lift hall",
+   "short_en": "Lift hall",
    "floor": 5,
    "building": "WAN",
    "type": "junction",
-   "x": 137,
-   "y": -76,
+   "x": 133.8,
+   "y": -72,
    "checkpoint_img": null,
    "mark": 157
   },
@@ -8984,16 +9170,16 @@
    "floor": 5,
    "building": "WAN",
    "type": "lift",
-   "x": 134,
-   "y": -76,
-   "door_heading": 270,
+   "x": 130.2,
+   "y": -75,
+   "door_heading": 0,
    "qr": true,
    "sign_heading": 0,
    "checkpoint_img": null,
    "mark": 158,
    "lab": [
-    -1.6,
-    -2.9,
+    2.7,
+    0.9,
     "start"
    ]
   },
@@ -9006,8 +9192,8 @@
    "floor": 3,
    "building": "WAN",
    "type": "junction",
-   "x": 137,
-   "y": -60,
+   "x": 133.8,
+   "y": -61,
    "checkpoint_img": null,
    "mark": 159
   },
@@ -9104,7 +9290,7 @@
    "floor": 2,
    "building": "N",
    "type": "junction",
-   "x": 137,
+   "x": 133.8,
    "y": -52.5,
    "checkpoint_img": null,
    "mark": 166
@@ -9246,7 +9432,7 @@
    "floor": 4,
    "building": "N",
    "type": "junction",
-   "x": 137,
+   "x": 133.8,
    "y": -52.5,
    "checkpoint_img": null,
    "mark": 175
@@ -9444,8 +9630,8 @@
    "floor": 2,
    "building": "WAN",
    "type": "poi",
-   "x": 137,
-   "y": -86,
+   "x": 133.8,
+   "y": -89,
    "door_heading": 0,
    "qr": true,
    "sign_heading": 0,
@@ -9489,8 +9675,8 @@
    "floor": 4,
    "building": "WAN",
    "type": "poi",
-   "x": 137,
-   "y": -86,
+   "x": 133.8,
+   "y": -89,
    "door_heading": 0,
    "qr": true,
    "sign_heading": 0,
@@ -9504,8 +9690,9 @@
    "checkpoint_img": null,
    "mark": 183,
    "lab": [
-    0,
-    -2.9
+    -1.6,
+    -2.9,
+    "start"
    ]
   },
   {
@@ -9828,8 +10015,8 @@
    "checkpoint_img": null,
    "mark": 203,
    "lab": [
-    2,
-    -2.9,
+    -2.3,
+    -1.7,
     "end"
    ]
   },
@@ -10474,8 +10661,8 @@
    "floor": 2,
    "building": "WAN",
    "type": "junction",
-   "x": 137,
-   "y": -60,
+   "x": 133.8,
+   "y": -61,
    "checkpoint_img": null,
    "mark": 237
   },
@@ -10488,8 +10675,8 @@
    "floor": 4,
    "building": "WAN",
    "type": "junction",
-   "x": 137,
-   "y": -60,
+   "x": 133.8,
+   "y": -61,
    "checkpoint_img": null,
    "mark": 238
   },
@@ -10502,7 +10689,7 @@
    "floor": 1,
    "building": "WAN",
    "type": "junction",
-   "x": 137,
+   "x": 133.8,
    "y": -52.5,
    "checkpoint_img": null,
    "mark": 239
@@ -10516,8 +10703,8 @@
    "floor": 1,
    "building": "WAN",
    "type": "junction",
-   "x": 137,
-   "y": -60,
+   "x": 133.8,
+   "y": -61,
    "checkpoint_img": null,
    "mark": 240
   },
@@ -10530,8 +10717,8 @@
    "floor": 1,
    "building": "WAN",
    "type": "stairs",
-   "x": 141,
-   "y": -60,
+   "x": 137,
+   "y": -61,
    "door_heading": 90,
    "qr": true,
    "sign_heading": 0,
@@ -10551,8 +10738,8 @@
    "floor": 2,
    "building": "WAN",
    "type": "stairs",
-   "x": 141,
-   "y": -60,
+   "x": 137,
+   "y": -61,
    "door_heading": 90,
    "qr": true,
    "sign_heading": 0,
@@ -10572,8 +10759,8 @@
    "floor": 3,
    "building": "WAN",
    "type": "stairs",
-   "x": 141,
-   "y": -60,
+   "x": 137,
+   "y": -61,
    "door_heading": 90,
    "qr": true,
    "sign_heading": 0,
@@ -10593,8 +10780,8 @@
    "floor": 4,
    "building": "WAN",
    "type": "stairs",
-   "x": 141,
-   "y": -60,
+   "x": 137,
+   "y": -61,
    "door_heading": 90,
    "qr": true,
    "sign_heading": 0,
@@ -10614,8 +10801,8 @@
    "floor": 1,
    "building": "WAN",
    "type": "junction",
-   "x": 137,
-   "y": -81,
+   "x": 133.8,
+   "y": -84.5,
    "checkpoint_img": null,
    "mark": 245
   },
@@ -10628,8 +10815,8 @@
    "floor": 1,
    "building": "WAN",
    "type": "stairs",
-   "x": 134,
-   "y": -81,
+   "x": 131,
+   "y": -84.5,
    "door_heading": 270,
    "qr": true,
    "sign_heading": 90,
@@ -10650,8 +10837,8 @@
    "floor": 2,
    "building": "WAN",
    "type": "junction",
-   "x": 137,
-   "y": -81,
+   "x": 133.8,
+   "y": -84.5,
    "checkpoint_img": null,
    "mark": 247
   },
@@ -10664,16 +10851,16 @@
    "floor": 2,
    "building": "WAN",
    "type": "stairs",
-   "x": 134,
-   "y": -81,
+   "x": 131,
+   "y": -84.5,
    "door_heading": 270,
    "qr": true,
    "sign_heading": 90,
    "checkpoint_img": null,
    "mark": 248,
    "lab": [
-    2.3,
-    3.6,
+    -1.6,
+    4.9,
     "start"
    ]
   },
@@ -10686,8 +10873,8 @@
    "floor": 3,
    "building": "WAN",
    "type": "junction",
-   "x": 137,
-   "y": -81,
+   "x": 133.8,
+   "y": -84.5,
    "checkpoint_img": null,
    "mark": 249
   },
@@ -10700,16 +10887,16 @@
    "floor": 3,
    "building": "WAN",
    "type": "stairs",
-   "x": 134,
-   "y": -81,
+   "x": 131,
+   "y": -84.5,
    "door_heading": 270,
    "qr": true,
    "sign_heading": 90,
    "checkpoint_img": null,
    "mark": 250,
    "lab": [
-    2.3,
-    3.6,
+    -1.6,
+    4.9,
     "start"
    ]
   },
@@ -10722,8 +10909,8 @@
    "floor": 4,
    "building": "WAN",
    "type": "junction",
-   "x": 137,
-   "y": -81,
+   "x": 133.8,
+   "y": -84.5,
    "checkpoint_img": null,
    "mark": 251
   },
@@ -10736,16 +10923,16 @@
    "floor": 4,
    "building": "WAN",
    "type": "stairs",
-   "x": 134,
-   "y": -81,
+   "x": 131,
+   "y": -84.5,
    "door_heading": 270,
    "qr": true,
    "sign_heading": 90,
    "checkpoint_img": null,
    "mark": 252,
    "lab": [
-    2.3,
-    3.6,
+    -1.6,
+    4.9,
     "start"
    ]
   },
@@ -13736,7 +13923,7 @@
    "building": "N",
    "type": "junction",
    "x": 107,
-   "y": -76,
+   "y": -67.5,
    "checkpoint_img": null,
    "mark": 382
   },
@@ -13750,21 +13937,21 @@
    "building": "N",
    "type": "junction",
    "x": 117,
-   "y": -76,
+   "y": -67.5,
    "checkpoint_img": null,
    "mark": 383
   },
   {
    "id": "G-V",
-   "name_th": "หน้ากลุ่มงานจิตเวช วันน่าน",
-   "short_th": "หน้ากลุ่มงานจิตเวช",
-   "name_en": "Outside Psychiatry, Wan Nan",
-   "short_en": "Outside Psychiatry",
+   "name_th": "หน้าโถงลิฟต์วันน่าน ฝั่งสวน",
+   "short_th": "หน้าโถงลิฟต์วันน่าน",
+   "name_en": "Outside the Wan Nan lift hall, garden side",
+   "short_en": "Outside the lift hall",
    "floor": 1,
    "building": "N",
    "type": "junction",
-   "x": 128,
-   "y": -76,
+   "x": 125.6,
+   "y": -72,
    "checkpoint_img": null,
    "mark": 384
   },
@@ -13805,7 +13992,7 @@
    "floor": 1,
    "building": "N",
    "type": "junction",
-   "x": 128,
+   "x": 125.6,
    "y": -81.5,
    "checkpoint_img": null,
    "mark": 387
@@ -13833,7 +14020,7 @@
    "floor": 1,
    "building": "N",
    "type": "junction",
-   "x": 128,
+   "x": 125.6,
    "y": -52.5,
    "checkpoint_img": null,
    "mark": 389
@@ -13847,9 +14034,9 @@
    "floor": 1,
    "building": "LEA",
    "type": "poi",
-   "x": 117,
-   "y": -84,
-   "door_heading": 0,
+   "x": 116,
+   "y": -106.3,
+   "door_heading": 180,
    "qr": true,
    "sign_heading": 0,
    "icon": "desk",
@@ -13862,7 +14049,7 @@
    "mark": 390,
    "lab": [
     0,
-    -2.9
+    4.9
    ]
   },
   {
@@ -13874,8 +14061,8 @@
    "floor": 1,
    "building": "WAN",
    "type": "poi",
-   "x": 141,
-   "y": -76,
+   "x": 137,
+   "y": -72,
    "door_heading": 90,
    "qr": true,
    "sign_heading": 90,
@@ -13889,28 +14076,15 @@
     "เลิกยา",
     "psychiatry"
    ],
-   "room_th": "ป้ายกลุ่มงานจิตเวชและยาเสพติด อยู่โถงเดียวกับลิฟต์วันน่าน",
-   "room_en": "Same hall as the Wan Nan lift.",
+   "room_th": "อยู่ตรงข้ามโถงลิฟต์วันน่าน มองหาป้าย \"ประตูที่ 4\"",
+   "room_en": "Facing the Wan Nan lift hall. Look for the sign \"Door 4\" in Thai.",
    "checkpoint_img": null,
    "mark": 391,
    "lab": [
     0,
-    -2.9
+    4.9,
+    "middle"
    ]
-  },
-  {
-   "id": "N-SJ",
-   "name_th": "หน้าร้านสวัสดิการ หน้าวันน่าน",
-   "short_th": "หน้าร้านสวัสดิการ",
-   "name_en": "Outside the welfare shop",
-   "short_en": "Outside the shop",
-   "floor": 1,
-   "building": "N",
-   "type": "junction",
-   "x": 121,
-   "y": -57,
-   "checkpoint_img": null,
-   "mark": 392
   },
   {
    "id": "N-SH1",
@@ -13922,7 +14096,7 @@
    "building": "N",
    "type": "poi",
    "x": 118,
-   "y": -57,
+   "y": -52.5,
    "door_heading": 270,
    "qr": true,
    "sign_heading": 270,
@@ -14084,7 +14258,7 @@
    "building": "NUT",
    "type": "junction",
    "x": 31,
-   "y": -86.5,
+   "y": -83.2,
    "checkpoint_img": null,
    "mark": 400
   },
@@ -14126,7 +14300,7 @@
    "building": "NUT",
    "type": "stairs",
    "x": 31,
-   "y": -90,
+   "y": -87,
    "door_heading": 0,
    "qr": true,
    "sign_heading": 180,
@@ -14223,7 +14397,7 @@
    "building": "N",
    "type": "junction",
    "x": 66,
-   "y": -82.5,
+   "y": -80,
    "checkpoint_img": null,
    "mark": 407
   },
@@ -14237,7 +14411,7 @@
    "building": "NUT",
    "type": "junction",
    "x": 36,
-   "y": -82.5,
+   "y": -80,
    "checkpoint_img": null,
    "mark": 408
   },
@@ -15901,6 +16075,301 @@
     0,
     -2.9
    ]
+  },
+  {
+   "id": "V1-HJ",
+   "name_th": "หน้าลิฟต์วันน่าน ชั้น 1",
+   "short_th": "หน้าลิฟต์วันน่าน",
+   "name_en": "By the Wan Nan lift",
+   "short_en": "By the lift",
+   "floor": 1,
+   "building": "WAN",
+   "type": "junction",
+   "x": 130.2,
+   "y": -72,
+   "checkpoint_img": null,
+   "mark": 513
+  },
+  {
+   "id": "V2-HJ",
+   "name_th": "หน้าลิฟต์วันน่าน ชั้น 2",
+   "short_th": "หน้าลิฟต์วันน่าน",
+   "name_en": "By the Wan Nan lift",
+   "short_en": "By the lift",
+   "floor": 2,
+   "building": "WAN",
+   "type": "junction",
+   "x": 130.2,
+   "y": -72,
+   "checkpoint_img": null,
+   "mark": 514
+  },
+  {
+   "id": "V3-HJ",
+   "name_th": "หน้าลิฟต์วันน่าน ชั้น 3",
+   "short_th": "หน้าลิฟต์วันน่าน",
+   "name_en": "By the Wan Nan lift",
+   "short_en": "By the lift",
+   "floor": 3,
+   "building": "WAN",
+   "type": "junction",
+   "x": 130.2,
+   "y": -72,
+   "checkpoint_img": null,
+   "mark": 515
+  },
+  {
+   "id": "V4-HJ",
+   "name_th": "หน้าลิฟต์วันน่าน ชั้น 4",
+   "short_th": "หน้าลิฟต์วันน่าน",
+   "name_en": "By the Wan Nan lift",
+   "short_en": "By the lift",
+   "floor": 4,
+   "building": "WAN",
+   "type": "junction",
+   "x": 130.2,
+   "y": -72,
+   "checkpoint_img": null,
+   "mark": 516
+  },
+  {
+   "id": "V5-HJ",
+   "name_th": "หน้าลิฟต์วันน่าน ชั้น 5",
+   "short_th": "หน้าลิฟต์วันน่าน",
+   "name_en": "By the Wan Nan lift",
+   "short_en": "By the lift",
+   "floor": 5,
+   "building": "WAN",
+   "type": "junction",
+   "x": 130.2,
+   "y": -72,
+   "checkpoint_img": null,
+   "mark": 517
+  },
+  {
+   "id": "G-P",
+   "name_th": "แยกทางตัดสวน หน้าวันน่าน",
+   "short_th": "แยกทางตัดสวน",
+   "name_en": "Garden path turn by Wan Nan",
+   "short_en": "Garden path turn",
+   "floor": 1,
+   "building": "N",
+   "type": "junction",
+   "x": 125.6,
+   "y": -67.5,
+   "checkpoint_img": null,
+   "mark": 518
+  },
+  {
+   "id": "G-N",
+   "name_th": "หน้าประตูศูนย์การเรียนรู้",
+   "short_th": "หน้าศูนย์การเรียนรู้",
+   "name_en": "Outside the Learning Center door",
+   "short_en": "Outside the Learning Center",
+   "floor": 1,
+   "building": "N",
+   "type": "junction",
+   "x": 116,
+   "y": -109,
+   "checkpoint_img": null,
+   "mark": 519
+  },
+  {
+   "id": "G-E",
+   "name_th": "มุมหลังศูนย์การเรียนรู้ ฝั่งวันน่าน",
+   "short_th": "มุมศูนย์การเรียนรู้",
+   "name_en": "Corner of the Learning Center",
+   "short_en": "Learning Center corner",
+   "floor": 1,
+   "building": "N",
+   "type": "junction",
+   "x": 125.6,
+   "y": -109,
+   "checkpoint_img": null,
+   "mark": 520
+  },
+  {
+   "id": "K-LC",
+   "name_th": "ถนนหน้าศูนย์การเรียนรู้",
+   "short_th": "ถนนหน้าศูนย์ฯ",
+   "name_en": "Road by the Learning Center",
+   "short_en": "Road by the Learning Center",
+   "floor": 1,
+   "building": "K",
+   "type": "junction",
+   "x": 116,
+   "y": -110.59,
+   "checkpoint_img": null,
+   "mark": 521
+  },
+  {
+   "id": "N-UC",
+   "name_th": "ปากทางเดินใต้ตึกโภชนาการ",
+   "short_th": "ทางเดินใต้ตึกโภชนาการ",
+   "name_en": "Start of the walkway under Nutrition",
+   "short_en": "Under Nutrition",
+   "floor": 1,
+   "building": "N",
+   "type": "junction",
+   "x": 66,
+   "y": -83.2,
+   "checkpoint_img": null,
+   "mark": 522
+  },
+  {
+   "id": "U1-W",
+   "name_th": "สุดทางเดินใต้ตึกโภชนาการ",
+   "short_th": "สุดทางเดินโภชนาการ",
+   "name_en": "End of the walkway under Nutrition",
+   "short_en": "End of the walkway",
+   "floor": 1,
+   "building": "NUT",
+   "type": "junction",
+   "x": -0.7,
+   "y": -83.2,
+   "checkpoint_img": null,
+   "mark": 523
+  },
+  {
+   "id": "W-PR",
+   "name_th": "เชิงทางลาดอาคารอายุรกรรม",
+   "short_th": "เชิงทางลาดอายุรกรรม",
+   "name_en": "Foot of the Internal Medicine ramp",
+   "short_en": "Foot of the ramp",
+   "floor": 1,
+   "building": "W",
+   "type": "junction",
+   "x": -0.7,
+   "y": -44,
+   "checkpoint_img": null,
+   "mark": 524
+  },
+  {
+   "id": "W-PW",
+   "name_th": "ทางเดินข้างตึกผ่าตัด หน้าอายุรกรรม",
+   "short_th": "ข้างตึกผ่าตัด",
+   "name_en": "Walkway beside the Operating Theatre Building",
+   "short_en": "Beside the Operating Theatre",
+   "floor": 1,
+   "building": "W",
+   "type": "junction",
+   "x": -0.7,
+   "y": -37,
+   "checkpoint_img": null,
+   "mark": 525
+  },
+  {
+   "id": "W-PO",
+   "name_th": "ทางเข้าโถงใต้ตึกผ่าตัด ฝั่งอายุรกรรม",
+   "short_th": "ทางเข้าใต้ตึกผ่าตัด",
+   "name_en": "Way under the Operating Theatre Building",
+   "short_en": "Way under the building",
+   "floor": 1,
+   "building": "W",
+   "type": "junction",
+   "x": -0.7,
+   "y": -20,
+   "checkpoint_img": null,
+   "mark": 526
+  },
+  {
+   "id": "O1-W",
+   "name_th": "โถงใต้ตึกผ่าตัด ฝั่งอายุรกรรม",
+   "short_th": "โถงใต้ตึกผ่าตัด",
+   "name_en": "Ground hall, Internal Medicine side",
+   "short_en": "Ground hall, west",
+   "floor": 1,
+   "building": "OR",
+   "type": "junction",
+   "x": 5.5,
+   "y": -20,
+   "checkpoint_img": null,
+   "mark": 527
+  },
+  {
+   "id": "W-NB",
+   "name_th": "ลานหน้าอาคารอายุรกรรม",
+   "short_th": "ลานหน้าอายุรกรรม",
+   "name_en": "Forecourt, Internal Medicine",
+   "short_en": "Forecourt",
+   "floor": 1,
+   "building": "W",
+   "type": "junction",
+   "x": -10,
+   "y": -37,
+   "checkpoint_img": null,
+   "mark": 528
+  },
+  {
+   "id": "I1-FS",
+   "name_th": "ชานหน้าประตูอาคารอายุรกรรม",
+   "short_th": "ชานหน้าประตู",
+   "name_en": "Landing, Internal Medicine front door",
+   "short_en": "Front landing",
+   "floor": 1,
+   "building": "IM",
+   "type": "junction",
+   "x": -15.5,
+   "y": -37,
+   "checkpoint_img": null,
+   "mark": 529
+  },
+  {
+   "id": "I1-RT",
+   "name_th": "หัวทางลาดอาคารอายุรกรรม",
+   "short_th": "หัวทางลาด",
+   "name_en": "Top of the Internal Medicine ramp",
+   "short_en": "Top of the ramp",
+   "floor": 1,
+   "building": "IM",
+   "type": "junction",
+   "x": -20.5,
+   "y": -44,
+   "checkpoint_img": null,
+   "mark": 530
+  },
+  {
+   "id": "I1-RL",
+   "name_th": "ปลายทางลาดหน้าอาคารอายุรกรรม",
+   "short_th": "ปลายทางลาด",
+   "name_en": "End of the ramp",
+   "short_en": "End of the ramp",
+   "floor": 1,
+   "building": "IM",
+   "type": "junction",
+   "x": -20.5,
+   "y": -37,
+   "checkpoint_img": null,
+   "mark": 531
+  },
+  {
+   "id": "I1-MAIN",
+   "name_th": "ประตูหน้าอาคารอายุรกรรม",
+   "short_th": "ประตูหน้า",
+   "name_en": "Internal Medicine Front Door",
+   "short_en": "Front Door",
+   "floor": 1,
+   "building": "IM",
+   "type": "entry",
+   "x": -15.5,
+   "y": -34,
+   "door_heading": 180,
+   "view": 180,
+   "icon": "door",
+   "say": [
+    "หน้าตึกอายุรกรรม",
+    "อายุรกรรม 7 ชั้น",
+    "ตึก 7 ชั้น"
+   ],
+   "room_th": "มีทางลาดสำหรับรถเข็น อยู่ข้างบันได",
+   "room_en": "There is a wheelchair ramp beside the steps.",
+   "checkpoint_img": null,
+   "mark": 532,
+   "lab": [
+    -2.3,
+    -1.7,
+    "end"
+   ]
   }
  ],
  "edges": [
@@ -17530,61 +17999,6 @@
    "instruction_th": null
   },
   {
-   "id": "V1-LJ__V1-LIFT",
-   "from": "V1-LJ",
-   "to": "V1-LIFT",
-   "kind": "walk",
-   "distance_m": 3.0,
-   "heading_deg": 270,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "V2-LJ__V2-LIFT",
-   "from": "V2-LJ",
-   "to": "V2-LIFT",
-   "kind": "walk",
-   "distance_m": 3.0,
-   "heading_deg": 270,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "V3-LJ__V3-LIFT",
-   "from": "V3-LJ",
-   "to": "V3-LIFT",
-   "kind": "walk",
-   "distance_m": 3.0,
-   "heading_deg": 270,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "V4-LJ__V4-LIFT",
-   "from": "V4-LJ",
-   "to": "V4-LIFT",
-   "kind": "walk",
-   "distance_m": 3.0,
-   "heading_deg": 270,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "V5-LJ__V5-LIFT",
-   "from": "V5-LJ",
-   "to": "V5-LIFT",
-   "kind": "walk",
-   "distance_m": 3.0,
-   "heading_deg": 270,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
    "id": "V1-LIFT__V2-LIFT",
    "from": "V1-LIFT",
    "to": "V2-LIFT",
@@ -17829,7 +18243,7 @@
    "from": "N3-B",
    "to": "N3-C",
    "kind": "walk",
-   "distance_m": 23.0,
+   "distance_m": 19.8,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -17840,7 +18254,7 @@
    "from": "N3-C",
    "to": "V3-JS",
    "kind": "walk",
-   "distance_m": 7.5,
+   "distance_m": 8.5,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -17851,7 +18265,7 @@
    "from": "V3-JS",
    "to": "V3-LJ",
    "kind": "walk",
-   "distance_m": 16.0,
+   "distance_m": 11.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -17950,7 +18364,7 @@
    "from": "N2-B",
    "to": "N2-C",
    "kind": "walk",
-   "distance_m": 23.0,
+   "distance_m": 19.8,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -18049,7 +18463,7 @@
    "from": "N4-B",
    "to": "N4-C",
    "kind": "walk",
-   "distance_m": 23.0,
+   "distance_m": 19.8,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -19237,7 +19651,7 @@
    "from": "N2-C",
    "to": "V2-JS",
    "kind": "walk",
-   "distance_m": 7.5,
+   "distance_m": 8.5,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -19248,7 +19662,7 @@
    "from": "V2-JS",
    "to": "V2-LJ",
    "kind": "walk",
-   "distance_m": 16.0,
+   "distance_m": 11.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -19259,7 +19673,7 @@
    "from": "N4-C",
    "to": "V4-JS",
    "kind": "walk",
-   "distance_m": 7.5,
+   "distance_m": 8.5,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -19270,29 +19684,7 @@
    "from": "V4-JS",
    "to": "V4-LJ",
    "kind": "walk",
-   "distance_m": 16.0,
-   "heading_deg": 0,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "V1-DOOR__V1-J",
-   "from": "V1-DOOR",
-   "to": "V1-J",
-   "kind": "walk",
-   "distance_m": 4.0,
-   "heading_deg": 90,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "V1-J__V1-JS",
-   "from": "V1-J",
-   "to": "V1-JS",
-   "kind": "walk",
-   "distance_m": 7.5,
+   "distance_m": 11.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -19303,7 +19695,7 @@
    "from": "V1-JS",
    "to": "V1-ST",
    "kind": "walk",
-   "distance_m": 4.0,
+   "distance_m": 3.2,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -19314,7 +19706,7 @@
    "from": "V1-JS",
    "to": "V1-LJ",
    "kind": "walk",
-   "distance_m": 16.0,
+   "distance_m": 11.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -19325,7 +19717,7 @@
    "from": "V2-JS",
    "to": "V2-ST",
    "kind": "walk",
-   "distance_m": 4.0,
+   "distance_m": 3.2,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -19336,7 +19728,7 @@
    "from": "V3-JS",
    "to": "V3-ST",
    "kind": "walk",
-   "distance_m": 4.0,
+   "distance_m": 3.2,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -19347,7 +19739,7 @@
    "from": "V4-JS",
    "to": "V4-ST",
    "kind": "walk",
-   "distance_m": 4.0,
+   "distance_m": 3.2,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -19436,7 +19828,7 @@
    "from": "V1-LJ",
    "to": "V1-BJ",
    "kind": "walk",
-   "distance_m": 5.0,
+   "distance_m": 12.5,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -19447,7 +19839,7 @@
    "from": "V1-BJ",
    "to": "V1-BS",
    "kind": "walk",
-   "distance_m": 3.0,
+   "distance_m": 2.8,
    "heading_deg": 270,
    "wheelchair_ok": true,
    "closed": false,
@@ -19458,7 +19850,7 @@
    "from": "V2-LJ",
    "to": "V2-BJ",
    "kind": "walk",
-   "distance_m": 5.0,
+   "distance_m": 12.5,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -19469,7 +19861,7 @@
    "from": "V2-BJ",
    "to": "V2-BS",
    "kind": "walk",
-   "distance_m": 3.0,
+   "distance_m": 2.8,
    "heading_deg": 270,
    "wheelchair_ok": true,
    "closed": false,
@@ -19480,7 +19872,7 @@
    "from": "V3-LJ",
    "to": "V3-BJ",
    "kind": "walk",
-   "distance_m": 5.0,
+   "distance_m": 12.5,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -19491,7 +19883,7 @@
    "from": "V3-BJ",
    "to": "V3-BS",
    "kind": "walk",
-   "distance_m": 3.0,
+   "distance_m": 2.8,
    "heading_deg": 270,
    "wheelchair_ok": true,
    "closed": false,
@@ -19502,7 +19894,7 @@
    "from": "V4-LJ",
    "to": "V4-BJ",
    "kind": "walk",
-   "distance_m": 5.0,
+   "distance_m": 12.5,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -19513,7 +19905,7 @@
    "from": "V4-BJ",
    "to": "V4-BS",
    "kind": "walk",
-   "distance_m": 3.0,
+   "distance_m": 2.8,
    "heading_deg": 270,
    "wheelchair_ok": true,
    "closed": false,
@@ -19602,7 +19994,7 @@
    "from": "V2-BJ",
    "to": "V2-PAL",
    "kind": "walk",
-   "distance_m": 5.0,
+   "distance_m": 4.5,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -19613,7 +20005,7 @@
    "from": "V3-BJ",
    "to": "V3-URO",
    "kind": "walk",
-   "distance_m": 5.0,
+   "distance_m": 4.5,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -19624,7 +20016,7 @@
    "from": "V4-BJ",
    "to": "V4-ENT",
    "kind": "walk",
-   "distance_m": 5.0,
+   "distance_m": 4.5,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -19736,18 +20128,6 @@
    "kind": "walk",
    "distance_m": 8.0,
    "heading_deg": 0,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null,
-   "outdoor": true
-  },
-  {
-   "id": "K-RD__K-J",
-   "from": "K-RD",
-   "to": "K-J",
-   "kind": "walk",
-   "distance_m": 30.4,
-   "heading_deg": 73,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null,
@@ -20757,17 +21137,6 @@
    "to": "O1-J",
    "kind": "walk",
    "distance_m": 16.0,
-   "heading_deg": 270,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "N-U__U1-DOOR",
-   "from": "N-U",
-   "to": "U1-DOOR",
-   "kind": "walk",
-   "distance_m": 4.0,
    "heading_deg": 270,
    "wheelchair_ok": true,
    "closed": false,
@@ -22367,7 +22736,7 @@
    "from": "G-R",
    "to": "G-M",
    "kind": "walk",
-   "distance_m": 17.0,
+   "distance_m": 8.5,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -22378,7 +22747,7 @@
    "from": "G-M",
    "to": "G-L",
    "kind": "walk",
-   "distance_m": 5.5,
+   "distance_m": 14.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -22419,17 +22788,6 @@
    "step": 3
   },
   {
-   "id": "G-Y__G-V",
-   "from": "G-Y",
-   "to": "G-V",
-   "kind": "walk",
-   "distance_m": 11.0,
-   "heading_deg": 90,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
    "id": "G-L__G-C",
    "from": "G-L",
    "to": "G-C",
@@ -22445,7 +22803,7 @@
    "from": "G-C",
    "to": "G-W",
    "kind": "walk",
-   "distance_m": 11.0,
+   "distance_m": 8.6,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -22456,30 +22814,8 @@
    "from": "G-W",
    "to": "G-V",
    "kind": "walk",
-   "distance_m": 5.5,
+   "distance_m": 9.5,
    "heading_deg": 180,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "G-C__L-LC",
-   "from": "G-C",
-   "to": "L-LC",
-   "kind": "walk",
-   "distance_m": 2.5,
-   "heading_deg": 0,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "G-V__V1-LIFT",
-   "from": "G-V",
-   "to": "V1-LIFT",
-   "kind": "walk",
-   "distance_m": 6.0,
-   "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
@@ -22489,31 +22825,9 @@
    "from": "V1-LJ",
    "to": "V1-PSY",
    "kind": "walk",
-   "distance_m": 4.0,
+   "distance_m": 3.2,
    "heading_deg": 90,
    "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "N-VF__V1-DOOR",
-   "from": "N-VF",
-   "to": "V1-DOOR",
-   "kind": "walk",
-   "distance_m": 5.0,
-   "heading_deg": 90,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "N-VF__G-V",
-   "from": "N-VF",
-   "to": "G-V",
-   "kind": "walk",
-   "distance_m": 23.5,
-   "heading_deg": 0,
-   "wheelchair_ok": false,
    "closed": false,
    "instruction_th": null
   },
@@ -22662,17 +22976,6 @@
    "instruction_th": null
   },
   {
-   "id": "N-SJ__N-SH1",
-   "from": "N-SJ",
-   "to": "N-SH1",
-   "kind": "walk",
-   "distance_m": 3.0,
-   "heading_deg": 270,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
    "id": "N-SJ2__N-SH2",
    "from": "N-SJ2",
    "to": "N-SH2",
@@ -22688,7 +22991,7 @@
    "from": "U1-SJ",
    "to": "U1-ST",
    "kind": "walk",
-   "distance_m": 3.5,
+   "distance_m": 3.8,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -22793,18 +23096,7 @@
    "from": "N1-W",
    "to": "N-UR",
    "kind": "walk",
-   "distance_m": 12.5,
-   "heading_deg": 0,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "N-UR__N-U",
-   "from": "N-UR",
-   "to": "N-U",
-   "kind": "walk",
-   "distance_m": 4.0,
+   "distance_m": 10.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -22827,7 +23119,7 @@
    "from": "U2-RT",
    "to": "U2-NU",
    "kind": "walk",
-   "distance_m": 4.0,
+   "distance_m": 6.5,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -23006,19 +23298,8 @@
    "from": "N-RV2",
    "to": "N-VF",
    "kind": "walk",
-   "distance_m": 7.0,
+   "distance_m": 4.6,
    "heading_deg": 90,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "N-RV2__N-SJ",
-   "from": "N-RV2",
-   "to": "N-SJ",
-   "kind": "walk",
-   "distance_m": 4.5,
-   "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
@@ -24333,6 +24614,467 @@
    "to": "E4-MSO",
    "kind": "walk",
    "distance_m": 6.0,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V1-LJ__V1-HJ",
+   "from": "V1-LJ",
+   "to": "V1-HJ",
+   "kind": "walk",
+   "distance_m": 3.6,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V1-HJ__V1-LIFT",
+   "from": "V1-HJ",
+   "to": "V1-LIFT",
+   "kind": "walk",
+   "distance_m": 3.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V2-LJ__V2-HJ",
+   "from": "V2-LJ",
+   "to": "V2-HJ",
+   "kind": "walk",
+   "distance_m": 3.6,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V2-HJ__V2-LIFT",
+   "from": "V2-HJ",
+   "to": "V2-LIFT",
+   "kind": "walk",
+   "distance_m": 3.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V3-LJ__V3-HJ",
+   "from": "V3-LJ",
+   "to": "V3-HJ",
+   "kind": "walk",
+   "distance_m": 3.6,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V3-HJ__V3-LIFT",
+   "from": "V3-HJ",
+   "to": "V3-LIFT",
+   "kind": "walk",
+   "distance_m": 3.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V4-LJ__V4-HJ",
+   "from": "V4-LJ",
+   "to": "V4-HJ",
+   "kind": "walk",
+   "distance_m": 3.6,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V4-HJ__V4-LIFT",
+   "from": "V4-HJ",
+   "to": "V4-LIFT",
+   "kind": "walk",
+   "distance_m": 3.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V5-LJ__V5-HJ",
+   "from": "V5-LJ",
+   "to": "V5-HJ",
+   "kind": "walk",
+   "distance_m": 3.6,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V5-HJ__V5-LIFT",
+   "from": "V5-HJ",
+   "to": "V5-LIFT",
+   "kind": "walk",
+   "distance_m": 3.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "N-VF__V1-J",
+   "from": "N-VF",
+   "to": "V1-J",
+   "kind": "walk",
+   "distance_m": 8.2,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V1-J__V1-DOOR",
+   "from": "V1-J",
+   "to": "V1-DOOR",
+   "kind": "walk",
+   "distance_m": 4.5,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V1-DOOR__V1-JS",
+   "from": "V1-DOOR",
+   "to": "V1-JS",
+   "kind": "walk",
+   "distance_m": 4.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "G-Y__G-P",
+   "from": "G-Y",
+   "to": "G-P",
+   "kind": "walk",
+   "distance_m": 8.6,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "G-P__G-V",
+   "from": "G-P",
+   "to": "G-V",
+   "kind": "walk",
+   "distance_m": 4.5,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "G-V__V1-HJ",
+   "from": "G-V",
+   "to": "V1-HJ",
+   "kind": "walk",
+   "distance_m": 4.6,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "N-VF__G-P",
+   "from": "N-VF",
+   "to": "G-P",
+   "kind": "walk",
+   "distance_m": 15.0,
+   "heading_deg": 0,
+   "wheelchair_ok": false,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "K-RD__K-LC",
+   "from": "K-RD",
+   "to": "K-LC",
+   "kind": "walk",
+   "distance_m": 18.8,
+   "heading_deg": 73,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "outdoor": true
+  },
+  {
+   "id": "K-LC__K-J",
+   "from": "K-LC",
+   "to": "K-J",
+   "kind": "walk",
+   "distance_m": 11.5,
+   "heading_deg": 73,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "outdoor": true
+  },
+  {
+   "id": "K-LC__G-N",
+   "from": "K-LC",
+   "to": "G-N",
+   "kind": "walk",
+   "distance_m": 1.6,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "G-N__L-LC",
+   "from": "G-N",
+   "to": "L-LC",
+   "kind": "walk",
+   "distance_m": 2.7,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "G-W__G-E",
+   "from": "G-W",
+   "to": "G-E",
+   "kind": "walk",
+   "distance_m": 27.5,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "check": true
+  },
+  {
+   "id": "G-E__G-N",
+   "from": "G-E",
+   "to": "G-N",
+   "kind": "walk",
+   "distance_m": 9.6,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "check": true
+  },
+  {
+   "id": "N-RV2__N-SH1",
+   "from": "N-RV2",
+   "to": "N-SH1",
+   "kind": "walk",
+   "distance_m": 3.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "N-UR__N-UC",
+   "from": "N-UR",
+   "to": "N-UC",
+   "kind": "walk",
+   "distance_m": 3.2,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "N-UC__N-U",
+   "from": "N-UC",
+   "to": "N-U",
+   "kind": "walk",
+   "distance_m": 3.3,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "N-UC__U1-DOOR",
+   "from": "N-UC",
+   "to": "U1-DOOR",
+   "kind": "walk",
+   "distance_m": 4.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "U1-SJ__U1-W",
+   "from": "U1-SJ",
+   "to": "U1-W",
+   "kind": "walk",
+   "distance_m": 31.7,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "cost_m": 100,
+   "quiet": true
+  },
+  {
+   "id": "U1-W__W-PR",
+   "from": "U1-W",
+   "to": "W-PR",
+   "kind": "walk",
+   "distance_m": 39.2,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "cost_m": 100,
+   "quiet": true
+  },
+  {
+   "id": "W-PR__W-PW",
+   "from": "W-PR",
+   "to": "W-PW",
+   "kind": "walk",
+   "distance_m": 7.0,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "W-PW__W-PO",
+   "from": "W-PW",
+   "to": "W-PO",
+   "kind": "walk",
+   "distance_m": 17.0,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "W-PO__O1-W",
+   "from": "W-PO",
+   "to": "O1-W",
+   "kind": "walk",
+   "distance_m": 6.2,
+   "heading_deg": 90,
+   "wheelchair_ok": false,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "O1-W__O1-J",
+   "from": "O1-W",
+   "to": "O1-J",
+   "kind": "walk",
+   "distance_m": 33.5,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "W-PW__W-NB",
+   "from": "W-PW",
+   "to": "W-NB",
+   "kind": "walk",
+   "distance_m": 9.3,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "W-NB__I1-FS",
+   "from": "W-NB",
+   "to": "I1-FS",
+   "kind": "walk",
+   "distance_m": 5.5,
+   "heading_deg": 270,
+   "wheelchair_ok": false,
+   "closed": false,
+   "instruction_th": null,
+   "step": 8
+  },
+  {
+   "id": "W-NB__W-N",
+   "from": "W-NB",
+   "to": "W-N",
+   "kind": "walk",
+   "distance_m": 7.0,
+   "heading_deg": 180,
+   "wheelchair_ok": false,
+   "closed": false,
+   "instruction_th": null,
+   "step": 7
+  },
+  {
+   "id": "W-PR__I1-RT",
+   "from": "W-PR",
+   "to": "I1-RT",
+   "kind": "walk",
+   "distance_m": 19.8,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "I1-RT__I1-RL",
+   "from": "I1-RT",
+   "to": "I1-RL",
+   "kind": "walk",
+   "distance_m": 7.0,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "I1-RL__I1-FS",
+   "from": "I1-RL",
+   "to": "I1-FS",
+   "kind": "walk",
+   "distance_m": 5.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "I1-FS__I1-MAIN",
+   "from": "I1-FS",
+   "to": "I1-MAIN",
+   "kind": "walk",
+   "distance_m": 3.0,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "I1-MAIN__I1-J",
+   "from": "I1-MAIN",
+   "to": "I1-J",
+   "kind": "walk",
+   "distance_m": 4.0,
    "heading_deg": 180,
    "wheelchair_ok": true,
    "closed": false,

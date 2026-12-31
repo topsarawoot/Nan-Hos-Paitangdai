@@ -218,7 +218,7 @@ const Campus = (() => {
   const steps = () => chosen()?.st || null, outside = s => { const l = [...new Set(s.flatMap(x => (x.edges || []).flatMap(e => [n(e.from).building, n(e.to).building])))]; return l.length > 1 || l.some(id => A().bld(id).walkway || A().bld(id).hidden); }; // ทางเดินนอกตึกไม่มีชั้นให้เปิดดู
   const NEAR = 170, mode = () => C.pick ? C.b ? 'floor' : 'all' : 'route', other = () => C.pick === 'from' ? 'to' : 'from', ui = () => C.nav ? 'nav' : C.find ? 'find' : !C.pick ? 'route' : C.to ? 'where' : 'home';
   const what = b => L(b.note_th, b.note_en) || A().nm(b).replace(/^(อาคาร|Building) \S+?,? /, '');
-  const label = id => { const k = n(id); return `${esc(A().nm(k))}<small>${esc(A().full(k))}</small>`; };
+  const label = id => { const k = n(id); return `${esc(A().tie(A().nm(k)))}<small>${esc(A().tie(A().full(k)))}</small>`; };
   function view(now) { // จัดมุมกล้องตามโหมด
     if (!ren || $('c3').hidden) return; C.moved = false; const wide = innerWidth >= 860, around = (x, z, w, d, y0, y1) => [[x, z], [x + w, z], [x, z + d], [x + w, z + d]].flatMap(([a, c]) => [y0, y1].map(y => new THREE.Vector3(a, y, c)));
     const footprint = (b, f) => { const P = Floors.plates(b, f), x = Math.min(...P.map(p => p[0])), z = Math.min(...P.map(p => p[1])); return [x, z, Math.max(...P.map(p => p[0] + p[2])) - x, Math.max(...P.map(p => p[1] + p[3])) - z]; };
@@ -237,12 +237,12 @@ const Campus = (() => {
 
   /* ---------- ให้เลือกได้ 2 ทาง ---------- */
   const mins = st => `${Route.minutes(st, A().speed())}\u00a0${L('นาที', 'min')}`, bare = t => t.replace(/^the /, '');
-  function rideName(x) { const k = n(x.from), b = A().bld(k.building), at = A().sh(b), nm = bare(A().sh(k)), Up = nm[0].toUpperCase() + nm.slice(1); if (x.e.kind === 'lift') return L(`ลิฟต์${at}`, `${at} lift`); return b.hidden || b.walkway || nm.includes(at) ? Up : /^(บันได|stairs)$/.test(nm) ? L(`บันได${at}`, `${at} stairs`) : L(`${nm} ${at}`, `${Up}, ${at}`); }
+  function rideName(x) { const k = n(x.from), b = A().bld(k.building), at = A().sh(b), nm = bare(A().sh(k)), Up = nm[0].toUpperCase() + nm.slice(1); if (x.e.kind === 'lift') return L(`ลิฟต์${Route.tower(at)}`, `${at} lift`); return b.hidden || b.walkway || nm.includes(at) ? Up : /^(บันได|stairs)$/.test(nm) ? L(`บันได${Route.tower(at)}`, `${at} stairs`) : L(`${nm} ${at}`, `${Up}, ${at}`); }
   function about(w, o) { // บอกสิ่งที่ทำให้ทางนี้ต่างจากอีกทาง: ขึ้นลงตรงไหน ถ้าเหมือนกันจึงบอกว่าผ่านอะไร
     const ride = p => p.filter(x => x.e.kind !== 'walk'), names = p => [...new Set(ride(p).map(rideName))], mine = names(w.path), out = [mine.join(L(' แล้ว', ', then '))];
     if (o && mine.join() === names(o.path).join()) { const seen = new Set(o.path.flatMap(x => [x.from, x.to])), went = new Set([...seen].map(id => n(id).building)), sum = {}; for (const x of w.path) if (x.e.kind === 'walk' && !seen.has(x.to)) { const b = n(x.to).building; sum[b] = (sum[b] || 0) + x.e.distance_m; }
       const b = Object.keys(sum).filter(b => !went.has(b)).sort((a, c) => sum[c] - sum[a])[0], ks = w.path.map(x => n(x.to)).filter(k => !seen.has(k.id) && A().sh(k)), k = ks.find(k => k.type === 'poi') || ks[ks.length >> 1], d = Route.total(w.st) - Route.total(o.st);
-      const nm = b ? A().sh(A().bld(b)) : k && bare(A().sh(k)); out.push(nm ? L(/^[ก-๙]/.test(nm) ? 'ผ่าน' : 'ผ่าน ', 'Past ') + nm : d < 0 ? L(`สั้นกว่า ${-d}\u00a0เมตร`, `${-d}\u00a0m shorter`) : L(`ไกลกว่า ${d}\u00a0เมตร`, `${d}\u00a0m longer`)); }
+      const nm = b ? Route.tower(A().sh(A().bld(b))) : k && bare(A().sh(k)); out.push(nm ? L(/^[ก-๙]/.test(nm) ? 'ผ่าน' : 'ผ่าน ', 'Past ') + nm : d < 0 ? L(`สั้นกว่า ${-d}\u00a0เมตร`, `${-d}\u00a0m shorter`) : L(`ไกลกว่า ${d}\u00a0เมตร`, `${d}\u00a0m longer`)); }
     const up = w.st.reduce((s, x) => s + (x.step || 0), 0); if (up) out.push(L(`มีบันได\u00a0${up}\u00a0ขั้น`, `${up} steps`)); if (!mine.length && !o) out.push(up ? '' : L('ไม่ผ่านบันได', 'No stairs'));
     const k = ride(w.path); return [k.some(x => x.e.kind === 'stairs') || up ? 'stairs' : k.length ? 'lift' : 'walk', out.filter(Boolean).join(' ')];
   }
@@ -322,7 +322,7 @@ const Campus = (() => {
   const inside = b => { const who = C.pick === 'from', order = { entry: 0, poi: 1, lift: 2, stairs: 3 }; return A().floorsOf(b).map(f => [f, A().map.nodes.filter(k => k.building === b.id && (k.up || k.floor) === f && !k.gone && (k.type === 'poi' && !k.hub || who && k.type in order && k.type !== 'poi')).sort((x, y) => order[x.type] - order[y.type])]).filter(x => x[1].length); };
   function popup() {
     const b = A().bld(C.b), list = inside(b), who = C.pick === 'from', has = $('campus').dataset.pop === b.id + C.pick; $('campus').dataset.pop = b.id + C.pick;
-    $('cPopT').textContent = A().sh(b); $('cPopS').textContent = who ? L('คุณอยู่ใกล้ห้องไหน', 'Which room are you near?') : L('จะไปห้องไหน', 'Which room?');
+    $('cPopT').textContent = A().tie(A().sh(b)); $('cPopS').textContent = who ? L('คุณอยู่ใกล้ห้องไหน', 'Which room are you near?') : L('จะไปห้องไหน', 'Which room?');
     $('cFr').hidden = list.length < 2; $('cFloors').innerHTML = list.map(([f]) => `<button data-f="${f}" style="--f:${A().ftone(f)}" aria-pressed="${f === C.f}" aria-label="${A().fl(f)}">${f}</button>`).join('');
     if (!has) $('cRooms').innerHTML = list.length ? list.map(([f, r]) => `<section data-f="${f}">${list.length > 1 || b.floors > 1 ? `<h3>${A().fl(f)}${C.from && n(C.from).building === b.id && n(C.from).floor === f && !who ? ` <small>${L('คุณอยู่ชั้นนี้', 'You are on this floor')}</small>` : ''}</h3>` : ''}<div class="rows">${r.map(k => `<button data-pick="${k.id}">${A().ic(k.icon || k.type)}<b>${esc(A().nm(k))}</b></button>`).join('')}</div></section>`).join('') : `<p class="say">${L('ยังไม่มีห้องของตึกนี้ในแอป', 'No rooms in this building yet')}</p>`;
     $('cPlan').setAttribute('aria-pressed', C.plan); $('cPlan').innerHTML = `${A().ic(C.plan ? 'list' : 'layers')}<span>${C.plan ? L('รายชื่อ', 'List') : dead ? L('ผัง', 'Plan') : L('ดูห้อง 3 มิติ', '3D rooms')}</span>`; $('cRooms').hidden = C.plan; $('cpMap').hidden = !C.plan || !dead; $('cPop').classList.toggle('slim', C.plan && !dead);
@@ -364,7 +364,7 @@ const Campus = (() => {
   function navShow() { render(); hud(); }
   function hud() {
     const N = C.nav, s = N.st[N.i], end = n(C.to), last = N.i === N.st.length - 1, up = end.up && end.up !== end.floor;
-    $('nTurn').innerHTML = A().ic(s ? s.turn : 'check'); $('nSay').textContent = s ? s.title : L(`ถึง${end.name_th}${/[\w)]$/.test(end.name_th) ? ' ' : ''}แล้ว`, `Arrived at ${A().nm(end)}`); $('nSub').textContent = s ? s.sub : up ? A().climb(end) ? L(`อยู่ชั้น\u00a0${end.up} ขึ้นบันไดในตึกต่อ`, `It is on Floor\u00a0${end.up}, by stairs`) : L(`อยู่ชั้น\u00a0${end.up} ของตึกนี้`, `It is on Floor\u00a0${end.up} of this building`) : A().full(end);
+    $('nTurn').innerHTML = A().ic(s ? s.turn : 'check'); $('nSay').textContent = s ? s.title : A().tie(L(`ถึง${end.name_th}${/[\w)]$/.test(end.name_th) ? ' ' : ''}แล้ว`, `Arrived at ${A().nm(end)}`)); $('nSub').textContent = s ? s.sub : up ? A().climb(end) ? L(`อยู่ชั้น\u00a0${end.up} ขึ้นบันไดในตึกต่อ`, `It is on Floor\u00a0${end.up}, by stairs`) : L(`อยู่ชั้น\u00a0${end.up} ของตึกนี้`, `It is on Floor\u00a0${end.up} of this building`) : A().full(end);
     { const f = s ? n(s.to).floor : end.floor; $('nSub').insertAdjacentHTML('afterbegin', `<em class="lv" style="--f:${A().ftone(f)}">${L('ชั้น', 'Floor')} ${f}</em> `); }
     $('nCount').textContent = s ? `${N.i + 1}/${N.st.length}` : '';
     $('nPrev').disabled = !N.i; $('nNextT').textContent = !s ? N.seen ? L('กลับไปต้นทาง', 'Back to the start') : L('เสร็จสิ้น', 'Done') : s.kind !== 'walk' ? L(`ถึงชั้น\u00a0${n(s.to).floor} แล้ว`, `I am on Floor\u00a0${n(s.to).floor}`) : last ? L('ถึงแล้ว', 'I am here') : L('ถัดไป', 'Next'); $('nAr').hidden = !s; $('nNext').classList.toggle('back', !s && !!N.seen); clip();

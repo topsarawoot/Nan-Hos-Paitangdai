@@ -51,7 +51,7 @@ def fit(G):
     for f in(2,3,4): P(f'T{f}-PRI')['short_th']='ห้องพิเศษ'
     for f in(1,2,3,4): P(f'V{f}-BS')['short_th']='บันไดหลังลิฟต์'
     for i,t in(('I1-ICU','ICU อายุรกรรม'),('I3-F','อายุรกรรมหญิง'),('I4-M','อายุรกรรมชาย ชั้น 4'),('I5-M','อายุรกรรมชาย ชั้น 5'),('I6-P','พิเศษอายุรกรรม ชั้น 6'),('I7-P','พิเศษอายุรกรรม ชั้น 7')): P(i)['short_th']=t
-    siri(G); er(G)
+    siri(G); er(G); wan(G); nut(G)
     for e in E:
         if e['kind']!='walk': continue
         p,q=P(e['from']),P(e['to']); dx,dy=q['x']-p['x'],q['y']-p['y']; e['distance_m']=round(math.hypot(dx,dy),1); e['heading_deg']=round(math.degrees(math.atan2(dx,-dy)))%360
@@ -111,6 +111,47 @@ def siri(G):
     for i,t,e in(('S5-SDK','เสี้ยวดอกขาว','Siao Dok Khao'),('S5-CPK','ชมพูภูคา','Chomphu Phu Kha'),('S2-OBG','สูติ-นรีเวช','Women Clinic'),('S2-FIN','การเงิน','Cashier'),('S2-PHARM','ห้องยา','Pharmacy'),('S2-ENT','หู คอ จมูก','ENT')): P(i).update(short_th=t,short_en=e)
     for i,l in {'S2-FIN':(-2.6,.9,'end'),'S2-WC':(2.8,.9,'start'),'S2-PHARM':(0,4.6),'S2-OBG':(0,-2.9),'S3-WC':(0,-2.9),'S4-WC':(2.8,.9,'start'),'S5-WC':(-2.6,.9,'end'),'S5-HED':(-2.6,.9,'end'),'S5-HUB':(2.6,-1.4,'start')}.items(): P(i)['lab']=list(l)
     for f in range(1,6): P(f'S{f}-ES').update(short_th='บันได 2',short_en='Stairs 2',name_th=f'บันได 2 ฝั่งตะวันออก สิริเวชรักษ์ ชั้น {f}',name_en=f'Stairs 2, east side, Siriwetcharak Building, Floor {f}')
+def nut(G):   # โภชนาการไปอายุรกรรม 7 ชั้น และทางลัดใต้ตึกผ่าตัด (รูปหน้างาน 31 ธ.ค. 2569 12.04-12.06 น. แนวตามผังบริเวณ)
+    N,E,P,n,w=[G[k] for k in('N','E','P','n','w')]
+    def to(i,x,y,h=None): q=P(i); q['x'],q['y']=x,y; h is None or q.update(door_heading=h)
+    def J(i,b,x,y,th,sth,en,sen): n(i,b,1,'junction',(x,y),th,sth,en,sen); to(i,x,y)
+    cut=lambda *p:E.__setitem__(slice(None),[e for e in E if (e['from'],e['to']) not in p and (e['to'],e['from']) not in p])
+    Y=-83.2; X=-.7   # ระเบียงด้านใต้ของตึกโภชนาการ และทางเชื่อมข้างตึกผ่าตัด
+    to('N-UR',66,-80); to('U2-RT',36,-80); J('N-UC','N',66,Y,'ปากทางเดินใต้ตึกโภชนาการ','ทางเดินใต้ตึกโภชนาการ','Start of the walkway under Nutrition','Under Nutrition')
+    to('U1-DOOR',62,Y); to('U1-SJ',31,Y); to('U1-ST',31,-87); cut(('N-U','U1-DOOR'),('N-UR','N-U')); w('N-UR','N-UC','N-U'); w('N-UC','U1-DOOR')
+    J('U1-W','NUT',X,Y,'สุดทางเดินใต้ตึกโภชนาการ','สุดทางเดินโภชนาการ','End of the walkway under Nutrition','End of the walkway')
+    J('W-PR','W',X,-44,'เชิงทางลาดอาคารอายุรกรรม','เชิงทางลาดอายุรกรรม','Foot of the Internal Medicine ramp','Foot of the ramp'); J('W-PW','W',X,-37,'ทางเดินข้างตึกผ่าตัด หน้าอายุรกรรม','ข้างตึกผ่าตัด','Walkway beside the Operating Theatre Building','Beside the Operating Theatre')
+    J('W-PO','W',X,-20,'ทางเข้าโถงใต้ตึกผ่าตัด ฝั่งอายุรกรรม','ทางเข้าใต้ตึกผ่าตัด','Way under the Operating Theatre Building','Way under the building'); J('O1-W','OR',5.5,-20,'โถงใต้ตึกผ่าตัด ฝั่งอายุรกรรม','โถงใต้ตึกผ่าตัด','Ground hall, Internal Medicine side','Ground hall, west')
+    J('W-NB','W',-10,-37,'ลานหน้าอาคารอายุรกรรม','ลานหน้าอายุรกรรม','Forecourt, Internal Medicine','Forecourt'); J('I1-FS','IM',-15.5,-37,'ชานหน้าประตูอาคารอายุรกรรม','ชานหน้าประตู','Landing, Internal Medicine front door','Front landing')
+    J('I1-RT','IM',-20.5,-44,'หัวทางลาดอาคารอายุรกรรม','หัวทางลาด','Top of the Internal Medicine ramp','Top of the ramp'); J('I1-RL','IM',-20.5,-37,'ปลายทางลาดหน้าอาคารอายุรกรรม','ปลายทางลาด','End of the ramp','End of the ramp')
+    n('I1-MAIN','IM',1,'entry',(-15.5,-34),'ประตูหน้าอาคารอายุรกรรม','ประตูหน้า','Internal Medicine Front Door','Front Door',180,view=180,icon='door',say=['หน้าตึกอายุรกรรม','อายุรกรรม 7 ชั้น','ตึก 7 ชั้น'],room_th='มีทางลาดสำหรับรถเข็น อยู่ข้างบันได',room_en='There is a wheelchair ramp beside the steps.'); to('I1-MAIN',-15.5,-34)
+    # ผู้ใช้แจ้งว่าทางนี้เปลี่ยว ไม่แนะนำถ้าไม่จำเป็น: cost_m สูง = ใช้เมื่อไม่มีทางอื่น และไม่เสนอเป็นทางเลือก
+    w('U1-SJ','U1-W','W-PR',cost_m=100,quiet=True); w('W-PR','W-PW','W-PO'); w('W-PO','O1-W'); E[-1]['wheelchair_ok']=False; w('O1-W','O1-J')   # มีทางลาดลงโถง แต่รถเข็นผ่านได้ตลอดไหมยังไม่ยืนยัน
+    w('W-PW','W-NB'); w('W-NB','I1-FS',step=8); w('W-NB','W-N',step=7); w('W-PR','I1-RT','I1-RL','I1-FS','I1-MAIN','I1-J')
+def wan(G):   # วันน่าน สวนกลาง และศูนย์การเรียนรู้ (เส้นที่ผู้ใช้วาดบนแผนที่ 3 มิติ และรูปหน้างาน 31 ธ.ค. 2569 11.27-12.02 น. แปลงเส้นกลับเป็นพิกัดคลาดไม่เกิน 0.1 ม. ที่มุมตึก)
+    N,E,P,n,w=[G[k] for k in('N','E','P','n','w')]
+    def to(i,x,y,h=None): q=P(i); q['x'],q['y']=x,y; h is None or q.update(door_heading=h)
+    def J(i,b,f,x,y,th,sth,en,sen): n(i,b,f,'junction',(x,y),th,sth,en,sen); to(i,x,y)
+    cut=lambda *p:E.__setitem__(slice(None),[e for e in E if (e['from'],e['to']) not in p and (e['to'],e['from']) not in p])
+    X=133.8   # ทางเดินยาวชิดผนังตะวันตก ตรงกับทางเชื่อม 5 ชั้นในผังบริเวณ ลิฟต์และบันไดหลังยื่นออกไปทางสวน
+    for f in range(1,6):
+        to(f'V{f}-LJ',X,-72); to(f'V{f}-LIFT',130.2,-75,0); cut((f'V{f}-LJ',f'V{f}-LIFT'))   # ประตูลิฟต์หันเข้าโถงด้านใต้ (รูปชั้น 1) ปล่องเดียวกันทุกชั้น
+        P(f'V{f}-LJ').update(name_th=f'โถงลิฟต์วันน่าน ชั้น {f}',short_th='โถงลิฟต์วันน่าน',name_en='Wan Nan lift hall',short_en='Lift hall')
+        J(f'V{f}-HJ','WAN',f,130.2,-72,f'หน้าลิฟต์วันน่าน ชั้น {f}','หน้าลิฟต์วันน่าน','By the Wan Nan lift','By the lift'); w(f'V{f}-LJ',f'V{f}-HJ',f'V{f}-LIFT')
+        if f<5: to(f'V{f}-JS',X,-61); to(f'V{f}-ST',137,-61,90); to(f'V{f}-BJ',X,-84.5); to(f'V{f}-BS',131,-84.5,270)
+        if 1<f<5: to(f'N{f}-C',X,-52.5); to({2:'V2-PAL',3:'V3-URO',4:'V4-ENT'}[f],X,-89)
+    to('V1-J',X,-52.5); to('V1-DOOR',X,-57,0); to('V1-PSY',137,-72,90); cut(('N-VF','V1-DOOR'),('V1-DOOR','V1-J'),('V1-J','V1-JS')); w('N-VF','V1-J','V1-DOOR','V1-JS')
+    P('V1-PSY').update(room_th='อยู่ตรงข้ามโถงลิฟต์วันน่าน มองหาป้าย "ประตูที่ 4"',room_en='Facing the Wan Nan lift hall. Look for the sign "Door 4" in Thai.')
+    # ทางเดินเลียบวันน่าน ทางตัดสวน และทางเข้าโถงลิฟต์
+    Y=125.6; to('N-VF',Y,-52.5); to('G-V',Y,-72); to('G-W',Y,-81.5); to('G-M',107,-67.5); to('G-Y',117,-67.5); J('G-P','N',1,Y,-67.5,'แยกทางตัดสวน หน้าวันน่าน','แยกทางตัดสวน','Garden path turn by Wan Nan','Garden path turn')
+    P('G-V').update(name_th='หน้าโถงลิฟต์วันน่าน ฝั่งสวน',short_th='หน้าโถงลิฟต์วันน่าน',name_en='Outside the Wan Nan lift hall, garden side',short_en='Outside the lift hall')
+    cut(('G-V','V1-LIFT'),('N-VF','G-V'),('G-Y','G-V')); w('G-Y','G-P','G-V','V1-HJ'); w('N-VF','G-P'); E[-1]['wheelchair_ok']=False   # ผู้ใช้ยืนยัน 31 ธ.ค. 2569: รถเข็นจากลานไปทางเข้าหลักไม่ได้
+    # ศูนย์การเรียนรู้: ประตูอยู่ด้านถนนหลัง (ผู้ใช้วงไว้) ทางเลียบตึกฝั่งวันน่านเห็นในรูป แต่ปลายทางถึงถนนไหมยังไม่ยืนยัน
+    to('L-LC',116,-106.3,180); cut(('G-C','L-LC'),('K-RD','K-J')); y=-105-9*18/29
+    J('G-N','N',1,116,-109,'หน้าประตูศูนย์การเรียนรู้','หน้าศูนย์การเรียนรู้','Outside the Learning Center door','Outside the Learning Center'); J('G-E','N',1,Y,-109,'มุมหลังศูนย์การเรียนรู้ ฝั่งวันน่าน','มุมศูนย์การเรียนรู้','Corner of the Learning Center','Learning Center corner')
+    J('K-LC','K',1,116,round(y,2),'ถนนหน้าศูนย์การเรียนรู้','ถนนหน้าศูนย์ฯ','Road by the Learning Center','Road by the Learning Center'); w('K-RD','K-LC',outdoor=True,diag=1); w('K-LC','K-J',outdoor=True,diag=1); w('K-LC','G-N','L-LC'); w('G-W','G-E','G-N',check=True)
+    # ร้านสวัสดิการหันหน้ามาตามแนวทางเดิน สุดทางด้านตะวันตก (รูปจากหน้าทางเข้าวันน่าน)
+    to('N-SH1',118,-52.5,270); cut(('N-RV2','N-SJ'),('N-SJ','N-SH1')); N[:]=[q for q in N if q['id']!='N-SJ']; w('N-RV2','N-SH1')
 def er(G):   # แปลนอาคารอุบัติเหตุฉุกเฉิน ชั้น 1-4: x = -72 + แนว A1, y = 24.7 + แนว 1A
     N,E,P,n,w,v=[G[k] for k in('N','E','P','n','w','v')]; B='ER'; OK=dict(note_th='ตำแหน่งจากแปลน',note_en='from the plan')
     def J(i,f,x,y,th,sth,en): n(i,B,f,'junction',(x,y),th,sth,en,en); q=P(i); q['x'],q['y']=x,y
@@ -156,7 +197,7 @@ HALLS={'2':[[77.7,18.4,33,12,'โถงผู้ป่วยนอก ชั้�
 WELLS={f:[[84.6,31.4,10.2,10.1]] for f in '2345'}
 RECT={'IM':(-55.1,-33.9,-11.6,-15.1),'OR':(3.8,-55.1,56.5,-17.6),'Y40':(70.3,-40.4,106.4,-22.4),'PRA':(70.2,-74.5,106.1,-56.6),'NAN':(68.6,-92.8,103.2,-82.8),'LEA':(108.8,-107.5,124.3,-83.2),'WAN':(131.7,-94.4,149.8,-58.6),'NUT':(-2.3,-99.9,63.3,-81.3),'PHA':(.5,-78.4,25.8,-53.4),
  'DEN':(33.1,-76.7,61.6,-62.4),'CHA':(125.1,-10.6,158.5,14.3),'RAT':(124.6,-48.1,164.3,-30.2),'PHI':(140.2,-28.9,177.3,-11.3),'BYB':(-45.8,-8.3,-23,9.2),'SUK':(117.8,-150,129.3,-133),'LAU':(70.2,-131,85.3,-114.4)}
-EXTRA={'OR':[(22.6,-17.8,46,-11.9)],'Y40':[(81.4,-43.2,91.4,-40.2),(94,-45,97.8,-40.2)],'PRA':[(78.2,-56.8,91.6,-54.1),(94.2,-56.8,106.1,-51.5)],'NAN':[(80.4,-97,97.8,-92.6)],'WAN':[(126.9,-87.7,131.9,-81.6)],'PHI':[(137.6,-19.6,140.4,-11.3)]}
+EXTRA={'OR':[(22.6,-17.8,46,-11.9)],'Y40':[(81.4,-43.2,91.4,-40.2),(94,-45,97.8,-40.2)],'PRA':[(78.2,-56.8,91.6,-54.1),(94.2,-56.8,106.1,-51.5)],'NAN':[(80.4,-97,97.8,-92.6)],'WAN':[(126.9,-87.7,131.9,-81.6),(128.6,-79.2,131.9,-65.8)],'PHI':[(137.6,-19.6,140.4,-11.3)]}
 def rc(r): return [round(r[0],1),round(r[1],1),round(r[2]-r[0],1),round(r[3]-r[1],1)]
 def shape(blds):
     for b in blds:
