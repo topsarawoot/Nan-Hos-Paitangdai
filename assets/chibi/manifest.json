@@ -1,0 +1,452 @@
+[
+  {
+    "id": "01_Doctor",
+    "name_th": "คุณหมอ",
+    "pose": "ยืนสองขา",
+    "props": "แว่นกลมสีฟ้า · หูฟังแพทย์ · ป้ายชื่อ",
+    "notes": "แบ่งผมปัดกับปอยชี้เป็นคนละชิ้น เผื่อระยะขาแว่นถึงหูและวางสายหูฟังเหนือปกเสื้อ",
+    "check": "",
+    "palette_sRGB": [
+      "#FFE0C6",
+      "#A15639",
+      "#88DFD6",
+      "#FFF9FB",
+      "#589BE3",
+      "#FECB41"
+    ],
+    "files": [
+      "01_Doctor/Turnaround.png",
+      "01_Doctor/Pose.png",
+      "01_Doctor/Front.png",
+      "01_Doctor/Side.png",
+      "01_Doctor/Back.png",
+      "01_Doctor/01_Doctor.blend",
+      "01_Doctor/01_Doctor_Blockout.glb"
+    ]
+  },
+  {
+    "id": "02_Nurse",
+    "name_th": "พยาบาล",
+    "pose": "ยืนสองขา",
+    "props": "หมวกพยาบาล · หัวใจสำหรับถือ",
+    "notes": "คงมวยต่ำสองข้างให้เห็นจากด้านหน้า วางหัวใจเป็นพร็อพแยกเพื่อให้กางแขนได้",
+    "check": "",
+    "palette_sRGB": [
+      "#FFE0C6",
+      "#A15639",
+      "#FF98B2",
+      "#FFF9FB",
+      "#E8577A",
+      "#72372A"
+    ],
+    "files": [
+      "02_Nurse/Turnaround.png",
+      "02_Nurse/Pose.png",
+      "02_Nurse/Front.png",
+      "02_Nurse/Side.png",
+      "02_Nurse/Back.png",
+      "02_Nurse/02_Nurse.blend",
+      "02_Nurse/02_Nurse_Blockout.glb"
+    ]
+  },
+  {
+    "id": "03_OrangeCat",
+    "name_th": "แมวส้ม",
+    "pose": "ยืนสองขา",
+    "props": "ปลอกคอ · กระพรวน",
+    "notes": "แยกหางจากสะโพก เก็บลายสามขีดบนหน้าผาก ลายหาง และถุงเท้าสีขาวไว้บนพื้นผิว",
+    "check": "ทิศโค้งของหางต่างกันระหว่างภาพ ให้เริ่มจากโคนกลางหลังแล้วโค้งไปทางขวาของแมวตามภาพหน้า",
+    "palette_sRGB": [
+      "#FFB657",
+      "#FFF6E8",
+      "#F98D40",
+      "#F77983",
+      "#FFC846",
+      "#FFADB0"
+    ],
+    "files": [
+      "03_OrangeCat/Turnaround.png",
+      "03_OrangeCat/Pose.png",
+      "03_OrangeCat/Front.png",
+      "03_OrangeCat/Side.png",
+      "03_OrangeCat/Back.png",
+      "03_OrangeCat/03_OrangeCat.blend",
+      "03_OrangeCat/03_OrangeCat_Blockout.glb"
+    ]
+  },
+  {
+    "id": "04_Puppy",
+    "name_th": "หมาใจดี",
+    "pose": "นั่ง",
+    "props": "ผ้าผูกคอฟ้า",
+    "notes": "ท่านั่งให้ก้นกับอุ้งเท้าแตะพื้น แยกหูตกและหางม้วนเพื่อขยับได้",
+    "check": "ผ้าผูกคออยู่ด้านซ้ายของน้องหมา ภาพข้างใช้ดูความหนาเท่านั้น",
+    "palette_sRGB": [
+      "#F6B45F",
+      "#BE7144",
+      "#FFF6E4",
+      "#51BEFE",
+      "#FF9EAC",
+      "#472535"
+    ],
+    "files": [
+      "04_Puppy/Turnaround.png",
+      "04_Puppy/Pose.png",
+      "04_Puppy/Front.png",
+      "04_Puppy/Side.png",
+      "04_Puppy/Back.png",
+      "04_Puppy/04_Puppy.blend",
+      "04_Puppy/04_Puppy_Blockout.glb"
+    ]
+  },
+  {
+    "id": "05_Bear",
+    "name_th": "หมีน้อย",
+    "pose": "ยืนสองขา",
+    "props": "เสื้อเหลืองลายหัวใจ",
+    "notes": "ปั้นปากกระบอกยื่นเล็กน้อย ทำลายหัวใจแนบเสื้อ และเก็บตาขยิบเป็นสีหน้าเสริม",
+    "check": "",
+    "palette_sRGB": [
+      "#DE9967",
+      "#FFE7CD",
+      "#FFDF50",
+      "#FF657D",
+      "#88412B",
+      "#FF939A"
+    ],
+    "files": [
+      "05_Bear/Turnaround.png",
+      "05_Bear/Pose.png",
+      "05_Bear/Front.png",
+      "05_Bear/Side.png",
+      "05_Bear/Back.png",
+      "05_Bear/05_Bear.blend",
+      "05_Bear/05_Bear_Blockout.glb"
+    ]
+  },
+  {
+    "id": "06_Alpaca",
+    "name_th": "อัลปากา",
+    "pose": "ยืนสี่ขา",
+    "props": "ผ้าพันคอม่วงขอบเหลือง",
+    "notes": "ยืนสี่ขา แยกก้อนขนหน้าผากกับปลายผ้าพันคอ ใช้มุมข้างกำหนดระยะขาหน้าและขาหลัง",
+    "check": "ใช้สี่ขาเสมอแม้ว่าขาคู่ไกลจะซ้อนกันในภาพด้านข้าง",
+    "palette_sRGB": [
+      "#FFF8F2",
+      "#FFE8D6",
+      "#B46CD8",
+      "#FFE354",
+      "#975443",
+      "#FFABAF"
+    ],
+    "files": [
+      "06_Alpaca/Turnaround.png",
+      "06_Alpaca/Pose.png",
+      "06_Alpaca/Front.png",
+      "06_Alpaca/Side.png",
+      "06_Alpaca/Back.png",
+      "06_Alpaca/06_Alpaca.blend",
+      "06_Alpaca/06_Alpaca_Blockout.glb"
+    ]
+  },
+  {
+    "id": "07_Pharmacist",
+    "name_th": "พี่เภสัช",
+    "pose": "ยืนสองขา",
+    "props": "กิ๊บใบไม้ · กล่องยา",
+    "notes": "วางกิ๊บฝั่งซ้ายของตัวละคร แยกผมบ๊อบออกจากเสื้อกาวน์และทำกล่องสำหรับท่าถือสองมือ",
+    "check": "ยึดตำแหน่งกิ๊บจากภาพหน้า ส่วนภาพหลังใช้ดูความยาวผม",
+    "palette_sRGB": [
+      "#FFE1CB",
+      "#653431",
+      "#75D2B1",
+      "#FFF9FB",
+      "#329C8B",
+      "#FF9DA4"
+    ],
+    "files": [
+      "07_Pharmacist/Turnaround.png",
+      "07_Pharmacist/Pose.png",
+      "07_Pharmacist/Front.png",
+      "07_Pharmacist/Side.png",
+      "07_Pharmacist/Back.png",
+      "07_Pharmacist/07_Pharmacist.blend",
+      "07_Pharmacist/07_Pharmacist_Blockout.glb"
+    ]
+  },
+  {
+    "id": "08_Paramedic",
+    "name_th": "พี่กู้ชีพ",
+    "pose": "ยืนสองขา",
+    "props": "หมวก · เสื้อสะท้อนแสง · กระเป๋ากู้ชีพ",
+    "notes": "เผื่อปีกหมวกเหนือผมหยิก แยกหูกระเป๋าตามความกว้างของมือ",
+    "check": "",
+    "palette_sRGB": [
+      "#FFCB9D",
+      "#29263C",
+      "#FF822E",
+      "#323555",
+      "#FFDE58",
+      "#FFF8F0"
+    ],
+    "files": [
+      "08_Paramedic/Turnaround.png",
+      "08_Paramedic/Pose.png",
+      "08_Paramedic/Front.png",
+      "08_Paramedic/Side.png",
+      "08_Paramedic/Back.png",
+      "08_Paramedic/08_Paramedic.blend",
+      "08_Paramedic/08_Paramedic_Blockout.glb"
+    ]
+  },
+  {
+    "id": "09_Rabbit",
+    "name_th": "กระต่ายโบชมพู",
+    "pose": "ยืนสองขา",
+    "props": "โบ · ชุดลายตาราง · กระเป๋าแครอต",
+    "notes": "หูซ้ายของตัวละครพับและหูขวาตั้ง เก็บลายตารางบนผ้า แยกหางกลมจากชุด",
+    "check": "ยึดโบฝั่งหูตั้งตามภาพหน้า ส่วนโบในโครง 3D ยังอยู่ใกล้กึ่งกลาง",
+    "palette_sRGB": [
+      "#FFFAF6",
+      "#FFA8B8",
+      "#FF7197",
+      "#FFE1E8",
+      "#FF9936",
+      "#85BC64"
+    ],
+    "files": [
+      "09_Rabbit/Turnaround.png",
+      "09_Rabbit/Pose.png",
+      "09_Rabbit/Front.png",
+      "09_Rabbit/Side.png",
+      "09_Rabbit/Back.png",
+      "09_Rabbit/09_Rabbit.blend",
+      "09_Rabbit/09_Rabbit_Blockout.glb"
+    ]
+  },
+  {
+    "id": "10_Penguin",
+    "name_th": "เพนกวินน้อย",
+    "pose": "ยืนสองขา",
+    "props": "ผ้าพันคอ · ดาว",
+    "notes": "ใช้ลำตัวต่อเนื่องถึงหัว วางจุดหมุนปีกใต้ผ้าพันคอ และให้เท้าทั้งคู่แตะพื้น",
+    "check": "",
+    "palette_sRGB": [
+      "#474569",
+      "#FFFAF1",
+      "#6FD9BA",
+      "#FFB43F",
+      "#FFDF56",
+      "#FF939A"
+    ],
+    "files": [
+      "10_Penguin/Turnaround.png",
+      "10_Penguin/Pose.png",
+      "10_Penguin/Front.png",
+      "10_Penguin/Side.png",
+      "10_Penguin/Back.png",
+      "10_Penguin/10_Penguin.blend",
+      "10_Penguin/10_Penguin_Blockout.glb"
+    ]
+  },
+  {
+    "id": "11_Elephant",
+    "name_th": "ช้างน้อย",
+    "pose": "นั่ง",
+    "props": "ผ้าสามเหลี่ยม · ดอกไม้",
+    "notes": "ท่านั่ง แยกงวงและหูใหญ่สองข้าง กำหนดจุดจับดอกไม้ไว้ปลายงวง",
+    "check": "ภาพหลังใช้ตรวจแนวปมผ้า ให้อ้างภาพหน้าสำหรับงวงที่โค้งไปทางซ้ายของน้องช้าง",
+    "palette_sRGB": [
+      "#BBBFF6",
+      "#FFBBC3",
+      "#FFDF4D",
+      "#FF8098",
+      "#FFEDDF",
+      "#66538C"
+    ],
+    "files": [
+      "11_Elephant/Turnaround.png",
+      "11_Elephant/Pose.png",
+      "11_Elephant/Front.png",
+      "11_Elephant/Side.png",
+      "11_Elephant/Back.png",
+      "11_Elephant/11_Elephant.blend",
+      "11_Elephant/11_Elephant_Blockout.glb"
+    ]
+  },
+  {
+    "id": "12_RedPanda",
+    "name_th": "แพนด้าแดง",
+    "pose": "ยืนสองขา",
+    "props": "เอี๊ยม · กระดุม",
+    "notes": "เก็บหน้ากากสีครีมกับปล้องหางเป็นลายผิว เว้นช่องให้โคนหางลอดเอี๊ยม",
+    "check": "ทิศโค้งขณะหันหลังต้องกลับด้านจากภาพหน้า ให้ยึดภาพหน้าซึ่งหางอยู่ฝั่งซ้ายของตัวละคร",
+    "palette_sRGB": [
+      "#EE934D",
+      "#FFE9CE",
+      "#69322D",
+      "#7EC1FE",
+      "#FFD452",
+      "#C4592C"
+    ],
+    "files": [
+      "12_RedPanda/Turnaround.png",
+      "12_RedPanda/Pose.png",
+      "12_RedPanda/Front.png",
+      "12_RedPanda/Side.png",
+      "12_RedPanda/Back.png",
+      "12_RedPanda/12_RedPanda.blend",
+      "12_RedPanda/12_RedPanda_Blockout.glb"
+    ]
+  },
+  {
+    "id": "13_Schoolboy",
+    "name_th": "น้องนักเรียน",
+    "pose": "ยืนสองขา",
+    "props": "กระเป๋าเป้ · เข็มขัด",
+    "notes": "แยกสายเป้จากเสื้อนักเรียน คงทรงกางเกงขาสั้น ถุงเท้าขาว และรองเท้าดำ",
+    "check": "",
+    "palette_sRGB": [
+      "#FFD4AF",
+      "#372335",
+      "#FFFBFC",
+      "#364D7A",
+      "#42B7FF",
+      "#413044"
+    ],
+    "files": [
+      "13_Schoolboy/Turnaround.png",
+      "13_Schoolboy/Pose.png",
+      "13_Schoolboy/Front.png",
+      "13_Schoolboy/Side.png",
+      "13_Schoolboy/Back.png",
+      "13_Schoolboy/13_Schoolboy.blend",
+      "13_Schoolboy/13_Schoolboy_Blockout.glb"
+    ]
+  },
+  {
+    "id": "14_Girl",
+    "name_th": "น้องหนูน้อย",
+    "pose": "ยืนสองขา",
+    "props": "ยางรัดผมดอกไม้ · ชุดเอี๊ยม",
+    "notes": "แยกแกละคู่และดอกไม้บนผมจากศีรษะ เก็บเดซีกลางอกและกระเป๋าหน้าชุดสองใบ",
+    "check": "",
+    "palette_sRGB": [
+      "#FFE0C4",
+      "#653531",
+      "#FF8B83",
+      "#FFFAF7",
+      "#FFCC38",
+      "#FA799B"
+    ],
+    "files": [
+      "14_Girl/Turnaround.png",
+      "14_Girl/Pose.png",
+      "14_Girl/Front.png",
+      "14_Girl/Side.png",
+      "14_Girl/Back.png",
+      "14_Girl/14_Girl.blend",
+      "14_Girl/14_Girl_Blockout.glb"
+    ]
+  },
+  {
+    "id": "15_Vendor",
+    "name_th": "แม่ค้าผลไม้",
+    "pose": "ยืนสองขา",
+    "props": "ผ้ากันเปื้อน · ตะกร้าส้ม",
+    "notes": "แยกปมผูกหลังและมวยผม วางตะกร้ากับส้มเป็นกลุ่มพร็อพที่ขยับพร้อมกัน",
+    "check": "",
+    "palette_sRGB": [
+      "#FFD6B4",
+      "#613133",
+      "#81D4B2",
+      "#FFD059",
+      "#944B47",
+      "#FF9731"
+    ],
+    "files": [
+      "15_Vendor/Turnaround.png",
+      "15_Vendor/Pose.png",
+      "15_Vendor/Front.png",
+      "15_Vendor/Side.png",
+      "15_Vendor/Back.png",
+      "15_Vendor/15_Vendor.blend",
+      "15_Vendor/15_Vendor_Blockout.glb"
+    ]
+  },
+  {
+    "id": "16_Farmer",
+    "name_th": "เกษตรกร",
+    "pose": "ยืนสองขา",
+    "props": "หมวกฟาง · ผ้าขาวม้า",
+    "notes": "วางผ้าขาวม้าบนไหล่ซ้ายของตัวละคร คงปีกหมวกกว้าง กระดุมเสื้อหม้อห้อมและรองเท้าบูต",
+    "check": "ภาพข้างเห็นผ้าบนไหล่ ใช้ภาพหน้าและภาพหลังตัดสินว่าติดฝั่งไหน",
+    "palette_sRGB": [
+      "#F2B27F",
+      "#432638",
+      "#374D83",
+      "#FFD477",
+      "#4B8B58",
+      "#EA5962"
+    ],
+    "files": [
+      "16_Farmer/Turnaround.png",
+      "16_Farmer/Pose.png",
+      "16_Farmer/Front.png",
+      "16_Farmer/Side.png",
+      "16_Farmer/Back.png",
+      "16_Farmer/16_Farmer.blend",
+      "16_Farmer/16_Farmer_Blockout.glb"
+    ]
+  },
+  {
+    "id": "17_Grandma",
+    "name_th": "คุณยาย",
+    "pose": "ยืนสองขา",
+    "props": "ดอกไม้ติดผม · ผ้าซิ่น",
+    "notes": "วางมวยสูงตามภาพข้าง เก็บลายตีนซิ่นต่อเนื่องรอบชายผ้า เตรียมแขนให้ทำท่าไหว้ได้",
+    "check": "ภาพหน้ายิ้มตาปิด ส่วนภาพข้างลืมตา ให้ยึดภาพหน้าสำหรับท่ายิ้ม และใช้ภาพข้างดูความลึกใบหน้า",
+    "palette_sRGB": [
+      "#FFDCBE",
+      "#B7A4B1",
+      "#CF92DF",
+      "#813D80",
+      "#FFC579",
+      "#FF909F"
+    ],
+    "files": [
+      "17_Grandma/Turnaround.png",
+      "17_Grandma/Pose.png",
+      "17_Grandma/Front.png",
+      "17_Grandma/Side.png",
+      "17_Grandma/Back.png",
+      "17_Grandma/17_Grandma.blend",
+      "17_Grandma/17_Grandma_Blockout.glb"
+    ]
+  },
+  {
+    "id": "18_Grandpa",
+    "name_th": "คุณตา",
+    "pose": "ยืนสองขา",
+    "props": "แว่นกลม · หนวด · ไม้เท้า",
+    "notes": "แยกหนวดกับแว่นเพื่อขยับปาก ทำไม้เท้าสำหรับมือขวาของตัวละครโดยวางปลายตรงพื้น",
+    "check": "",
+    "palette_sRGB": [
+      "#FFDEC1",
+      "#C4B7C2",
+      "#69D3BE",
+      "#DDA76C",
+      "#824638",
+      "#FFF8EE"
+    ],
+    "files": [
+      "18_Grandpa/Turnaround.png",
+      "18_Grandpa/Pose.png",
+      "18_Grandpa/Front.png",
+      "18_Grandpa/Side.png",
+      "18_Grandpa/Back.png",
+      "18_Grandpa/18_Grandpa.blend",
+      "18_Grandpa/18_Grandpa_Blockout.glb"
+    ]
+  }
+]
