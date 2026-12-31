@@ -178,11 +178,12 @@ def front(G):   # หน้าสิริเวชรักษ์และอ�
     J('O-LN','O',59,70,'ปากถนนระหว่างอาคารรังสีกับสิริเวชรักษ์','ปากถนนระหว่างตึก','Start of the driveway between Radiology and Siriwetcharak','Start of the driveway'); J('N-LN','N',59,33,'ถนนข้างอาคารรังสี','ถนนข้างอาคารรังสี','Driveway beside Radiology','Driveway beside Radiology')
     cut(('O-RF','O-J'),('R1-E','N-D')); w('O-RF','O-LN','O-J',outdoor=True); w('R1-E','N-LN','N-D',outdoor=True); w('O-LN','N-LN',outdoor=True)
     next(e for e in E if e['id']=='O-LN__N-LN').update(wheelchair_ok=False,extra=25)   # extra = มีรถวิ่ง ให้เป็นทางเลือกที่ 2 ถ้าทางในร่มไกลกว่าไม่มาก
-    # บุญยงค์บริรักษ์ เข้าได้ 2 ประตู (ผู้ใช้ชี้ในภาพ 31 ธ.ค. 2569 13.59 น.) ให้เลือกประตูที่ใกล้กว่าเอง
-    cut(('E-BY','B1-DOOR'),('E-BY','W-RD')); P('E-BY')['x']=-34.5; P('B1-DOOR').update(building='BYB',x=-29.5,y=0,room_th='เข้าได้ 2 ประตู ใต้ซุ้มไม้ หรือใต้ป้ายบุญยงค์บริรักษ์',room_en='Two doors: under the wooden pergola, or under the name sign.'); [P('B1-DOOR').pop(k,None) for k in('note_th','note_en')]
-    n('B1-S','BYB',1,'entry',(-34.5,3),'ประตูใต้ซุ้มไม้ บ้านลุงหมอ','ประตูใต้ซุ้มไม้','Door under the pergola, Ban Lung Mor','Pergola door',0,0,view=0,icon='door'); to('B1-S',-34.5,3); J('B1-SI','BYB',-34.5,0,'ในบ้านลุงหมอ','ในร้าน','Inside','Inside')
-    n('B1-E','BYB',1,'entry',(-21.5,0),'ประตูใต้ป้ายบุญยงค์บริรักษ์','ประตูใต้ป้ายชื่อ','Door under the Boonyong Borirak sign','Door under the name sign',270,270,view=270,icon='door'); to('B1-E',-21.5,0); J('E-BE','F',-21.5,16,'ถนนหน้าลานบุญยงค์บริรักษ์','หน้าลานบุญยงค์','Road by the Boonyong courtyard','By the courtyard')
-    w('E-BY','E-BE','W-RD',outdoor=True); w('E-BY','B1-S',outdoor=True); w('E-BE','B1-E',outdoor=True); w('B1-S','B1-SI','B1-DOOR','B1-E')
+    # บุญยงค์บริรักษ์ ทางเข้าหลักทางเดียว ใต้ซุ้มไม้ (ผู้ใช้ชี้ในภาพ 31 ธ.ค. 2569 14.19 น.)
+    cut(('E-BY','B1-DOOR'),('E-BY','W-RD')); P('E-BY')['x']=-34.5; P('B1-DOOR').update(building='BYB',x=-34.5,y=-3,room_th='ทางเข้าหลักอยู่ใต้ซุ้มไม้ ข้างศาลา',room_en='The main entrance is under the wooden pergola, beside the pavilion.'); [P('B1-DOOR').pop(k,None) for k in('note_th','note_en')]
+    n('B1-S','BYB',1,'entry',(-34.5,3),'ทางเข้าบุญยงค์บริรักษ์ ใต้ซุ้มไม้','ทางเข้าใต้ซุ้มไม้','Boonyong Borirak entrance, under the pergola','Pergola entrance',0,0,view=0,icon='door'); to('B1-S',-34.5,3)
+    w('E-BY','W-RD',outdoor=True); w('E-BY','B1-S',outdoor=True); w('B1-S','B1-DOOR')
+    # อาคารจอดรถ: หน้าตึกจริงอยู่ y=11.1 ตามผังบริเวณ
+    P('C1-DOOR')['y']=11.5
     # โถงหน้าตึก จากฝั่งรังสีไปตู้ ATM
     R('S1-BOX',S,74.5,57,0,'จุดวางพัสดุและอาหารส่ง','จุดวางพัสดุ','Parcel and Food Delivery Shelves','Parcels','desk',['พัสดุ','ส่งของ','ฝากของ','ส่งอาหาร','ไลน์แมน','แกร็บ','ไรเดอร์','parcel','delivery'],room_th='ชั้นวางของติดเลขตึก ใต้ชายคาหน้าสิริเวชรักษ์',room_en='Shelves with ward numbers, under the front porch.')
     J('S1-PX',S,81,57,'หน้าประตูทางออก สิริเวชรักษ์','หน้าประตูทางออก','Outside the exit door','Outside the exit door'); J('S1-PE',S,86,57,'หน้าประตูทางเข้า สิริเวชรักษ์','หน้าประตูทางเข้า','Outside the entrance door','Outside the entrance door')
