@@ -98,6 +98,13 @@ async function playGame() {
     const raw = await gameLoad; window.speechSynthesis?.cancel(); show('game'); await Game.open(raw, () => home());
   } catch (e) { console.error(e); gameLoad = null; home(); } finally { b.classList.remove('wait'); b.close(); }
 }
+// ทัวร์ภาพทางเดิน โหลดไฟล์เมื่อกดเปิดเท่านั้น
+let tourLoad = null;
+async function tour(how) {
+  try { await (tourLoad ||= new Promise((ok, no) => { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'js/tour.css'; c.onload = c.onerror = () => { const s = document.createElement('script'); s.src = 'js/tour.js'; s.onload = ok; s.onerror = no; document.head.append(s); }; document.head.append(c); })); await Tour[how](); }
+  catch (e) { console.error(e); tourLoad = null; }
+}
+const tourOk = () => !!(map.draft && node('S1-ENTRY') && node('R4-LAB'));
 function show(v) { S.view = v; for (const k of ['plan', 'nav', 'lift', 'done', 'scan', 'campus', 'moves', 'desk', 'pass', 'game']) $(k).hidden = k !== v; document.body.classList.toggle('mapping', v === 'campus' || v === 'game'); { const gold = v === 'desk' || v === 'pass'; document.body.classList.toggle('staff', gold); document.querySelector('meta[name=theme-color]').content = gold ? '#f2cf1c' : '#4a2852'; } if (v !== 'scan') stopPeek(); if (v !== 'nav') { clearTimeout(autoT); stopCam(); } stage(); }
 function bg(id, n, h, back) { const src = n.checkpoint_img || (map.demo && Scene.ok ? Scene.snap(n, h, back, 640, 420) : ''); $(id).style.backgroundImage = src ? `url("${src}")` : ''; }
 
@@ -384,11 +391,12 @@ async function boot() {
   const q = new URLSearchParams(location.search), [tag, tagTo, tagWheel] = decodeURIComponent(location.hash.slice(1)).split('/'), id = q.get('start') || tag; /* #จุดเริ่ม/ปลายทาง/w ส่วนหลัง # ไม่ถูกส่งไปเซิร์ฟเวอร์ */ const bk = store.get('back'), back = bk && Date.now() - bk.at < 90000 ? bk : null; store.set('back', null);
   S.start = node(id) ? id : map.default_start; S.known = !!node(id); $('homeTools').hidden = !map.demo; if (gameOk()) { $('call').setAttribute('role', 'button'); $('call').setAttribute('aria-label', 'แป้นเข้าเกม และเบอร์โทรจริง'); $('call').dataset.enLabel = 'Game keypad and phone numbers'; } $('lab').hidden = !!window.claude;
   document.body.classList.toggle('realmap', !!map.draft); Moves.start(raw, () => { map = Moves.view(); g = Route.index(map); keep(); if (Scene.ok) Scene.swap(map, g); if (!node(S.start)) S.start = map.default_start; signs(); if (S.view === 'game') return; /^(desk|pass)$/.test(S.view) ? Desk.open() : home(); });
-  signs(); if (tag === 'game' && gameOk()) return home(), playGame(); if (tag === 'staff') return home(), Moves.open(); if (tag === 'desk' || !location.hash && !location.search && Desk.on) return home(), Desk.open(); // เครื่องที่เปิดโหมดเจ้าหน้าที่ค้างไว้ เปิดใหม่ก็ยังอยู่โหมดเดิม
+  signs(); $('bTour').hidden = $('openTourCam').hidden = !tourOk(); if (/^tour(cam)?$/.test(tag) && tourOk()) return home(), tour(tag === 'tour' ? 'open' : 'shoot'); if (tag === 'game' && gameOk()) return home(), playGame(); if (tag === 'staff') return home(), Moves.open(); if (tag === 'desk' || !location.hash && !location.search && Desk.on) return home(), Desk.open(); // เครื่องที่เปิดโหมดเจ้าหน้าที่ค้างไว้ เปิดใหม่ก็ยังอยู่โหมดเดิม
   if (tagWheel === 'w') S.wheel = true; home(true); const to = map.resolve(q.get('dest') || tagTo); if (back && node(back.start) && node(back.dest)) { S.start = back.start; S.known = true; S.wheel = back.wheel; S.off = new Set(back.off); unpack(back.way); plan(back.dest); begin(); startCam(true); } else if (node(to) && to !== (S.known && S.start)) go(to);
-  addEventListener('hashchange', () => { const [h, dst] = decodeURIComponent(location.hash.slice(1)).split('/'), to = map.resolve(dst); if (h === 'game') return playGame(); if (h === 'staff') return Moves.open(); if (h === 'desk') return Desk.open(); if (!h && node(to)) return go(to); if (node(h)) { S.start = h; S.known = true; S.manual = false; home(true); if (node(to) && to !== h) go(to); } });
+  addEventListener('hashchange', () => { const [h, dst] = decodeURIComponent(location.hash.slice(1)).split('/'), to = map.resolve(dst); if (h === 'game') return playGame(); if (/^tour(cam)?$/.test(h)) return tourOk() && tour(h === 'tour' ? 'open' : 'shoot'); if (h === 'staff') return Moves.open(); if (h === 'desk') return Desk.open(); if (!h && node(to)) return go(to); if (node(h)) { S.start = h; S.known = true; S.manual = false; home(true); if (node(to) && to !== h) go(to); } });
 }
 if (window.claude?.use) claude.use('permissions').then(async p => { perm = p; try { if (await p?.state?.('camera') === 'unavailable') noCam = true; } catch {} }).catch(() => {});
+$('bTour').onclick = () => tour('open'); $('openTourCam').onclick = () => tour('shoot');
 // ปุ่มโทรบนหน้าแรกเปิดแป้นเข้าเกม แผนที่ที่เล่นเกมไม่ได้ ปุ่มนี้ยังโทรออกจริงตามเดิม
 { const CODE = '1669'; let num = ''; const box = $('dDial'), draw = (err = '') => { $('dNum').textContent = num; $('dErr').textContent = err; };
   const put = k => { num = k === 'del' ? num.slice(0, -1) : num.length < 10 ? num + k : num; draw(); }, dial = () => { if (num === CODE) { num = ''; draw(); return playGame(); } draw(num ? L('รหัสไม่ถูก ถ้าจะโทรจริง ใช้ปุ่มด้านบน', 'Wrong code. For a real call, use the buttons above.') : L('ใส่รหัสก่อน', 'Enter the code first.')); box.classList.remove('no'); void box.offsetWidth; box.classList.add('no'); num = ''; $('dNum').textContent = ''; };
