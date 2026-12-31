@@ -94,7 +94,7 @@ const gameOk = () => ['I5-M', 'O3-OR', 'R4-DONOR', 'T3-PRI', 'L-LC', 'C1-DOOR'].
 async function playGame() {
   if (!gameOk() || !$('game').hidden) return; const b = $('bGame'); b.classList.add('wait');
   try {
-    gameLoad ||= (async () => { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'js/game/game.css'; const ok = new Promise(r => css.onload = css.onerror = r); document.head.append(css); for (const f of ['levels', 'sound', 'chibi', 'world', 'game']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `js/game/${f}.js`; s.onload = ok; s.onerror = no; document.head.append(s); }); await ok; return (await fetch('map.json')).json(); })();
+    gameLoad ||= (async () => { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'js/game/game.css'; const ok = new Promise(r => css.onload = css.onerror = r); document.head.append(css); for (const f of ['levels', 'sound', 'glb', 'chibi', 'world', 'game']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `js/game/${f}.js`; s.onload = ok; s.onerror = no; document.head.append(s); }); await ok; return (await fetch('map.json')).json(); })();
     const raw = await gameLoad; window.speechSynthesis?.cancel(); show('game'); await Game.open(raw, () => home());
   } catch (e) { console.error(e); gameLoad = null; home(); } finally { b.classList.remove('wait'); }
 }
