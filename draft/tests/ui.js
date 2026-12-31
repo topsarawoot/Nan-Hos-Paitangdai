@@ -21,7 +21,11 @@ await p.click('#cSteps');await W(600);ok('steps open',(await st()).view==='plan'
 // นำทาง 3 มิติ
 await p.click('#c3dNav');await W(900);s=await st();ok('3D nav',s.ui==='nav'&&await vis('#nTop')&&await vis('#nFoot')&&!await vis('#cSheet'));ok('finish flag + dot',await p.evaluate(()=>!!document.querySelector('.goal .flag')&&!!document.querySelector('.me .dot')));ok('prev off at start',await p.isDisabled('#nPrev'));
 await p.click('#cInM');await W(900);ok('inside opens a floor',await p.evaluate(()=>[...Campus.debug.rooms.values()].some(m=>m.visible)));ok('floor buttons',await p.innerText('#cLvl'));
-const len=await p.evaluate(()=>Campus.state.nav.st.length);for(let i=0;i<len;i++){await p.click('#nNext');await W(500)}ok('walked to the end '+len,await p.innerText('#nSay'));await W(900);ok('dot reached flag',await p.evaluate(()=>{const N=Campus.state.nav;return Math.abs(N.d-Campus.debug.path.userData.len)<.1}));
+const len=await p.evaluate(()=>Campus.state.nav.st.length);for(let i=0;i<len;i++){await p.click('#nNext');await W(500)}ok('walked to the end '+len,await p.innerText('#nSay'));
+// รอการเคลื่อนที่จริงบนเครื่องที่วาด 3 มิติช้า คงเกณฑ์ระยะเดิม
+const atFlag = () => Math.abs(Campus.state.nav.d - Campus.debug.path.userData.len) < .1;
+await p.waitForFunction(atFlag, null, { timeout: 30000 });
+ok('dot reached flag', await p.evaluate(atFlag));
 await p.click('#nPrev');await W(500);ok('prev works',await p.evaluate(()=>Campus.state.nav.i)===len-1);
 const other=await p.evaluate(()=>{const g=Campus.debug.tags.find(g=>/bld/.test(g.e.className)&&g.e.style.visibility!=='hidden');if(!g)return 0;g.e.click();return Campus.state.nav.look?.b||0});await W(600);if(other){ok('tap another building',other);await p.click('#cFit');await W(500);ok('back to my place',await p.evaluate(()=>!Campus.state.nav.look))}
 await p.click('#cOutM');await W(700);ok('outside closes roofs',await p.evaluate(()=>!Campus.state.open));await p.click('#nExit');await W(700);ok('exit nav → route',(await st()).ui==='route');
