@@ -126,7 +126,7 @@ def nut(G):   # โภชนาการไปอายุรกรรม 7 ช�
     J('I1-RT','IM',-20.5,-44,'หัวทางลาดอาคารอายุรกรรม','หัวทางลาด','Top of the Internal Medicine ramp','Top of the ramp'); J('I1-RL','IM',-20.5,-37,'ปลายทางลาดหน้าอาคารอายุรกรรม','ปลายทางลาด','End of the ramp','End of the ramp')
     n('I1-MAIN','IM',1,'entry',(-15.5,-34),'ประตูหน้าอาคารอายุรกรรม','ประตูหน้า','Internal Medicine Front Door','Front Door',180,view=180,icon='door',say=['หน้าตึกอายุรกรรม','อายุรกรรม 7 ชั้น','ตึก 7 ชั้น'],room_th='มีทางลาดสำหรับรถเข็น อยู่ข้างบันได',room_en='There is a wheelchair ramp beside the steps.'); to('I1-MAIN',-15.5,-34)
     # ผู้ใช้แจ้งว่าทางนี้เปลี่ยว ไม่แนะนำถ้าไม่จำเป็น: cost_m สูง = ใช้เมื่อไม่มีทางอื่น และไม่เสนอเป็นทางเลือก
-    w('U1-SJ','U1-W','W-PR',cost_m=100,quiet=True); w('W-PR','W-PW','W-PO'); w('W-PO','O1-W'); E[-1]['wheelchair_ok']=False; w('O1-W','O1-J')   # มีทางลาดลงโถง แต่รถเข็นผ่านได้ตลอดไหมยังไม่ยืนยัน
+    w('U1-SJ','U1-W','W-PR',cost_m=100,quiet=True); w('W-PR','W-PW','W-PO'); w('W-PO','O1-W','O1-J'); [e.update(wheel_extra=30) for e in E[-2:]]   # รถเข็นผ่านได้ แต่เดินดีกว่า (ผู้ใช้ยืนยัน 31 ธ.ค. 2569 12.34 น.)
     w('W-PW','W-NB'); w('W-NB','I1-FS',step=8); w('W-NB','W-N',step=7); w('W-PR','I1-RT','I1-RL','I1-FS','I1-MAIN','I1-J')
 def wan(G):   # วันน่าน สวนกลาง และศูนย์การเรียนรู้ (เส้นที่ผู้ใช้วาดบนแผนที่ 3 มิติ และรูปหน้างาน 31 ธ.ค. 2569 11.27-12.02 น. แปลงเส้นกลับเป็นพิกัดคลาดไม่เกิน 0.1 ม. ที่มุมตึก)
     N,E,P,n,w=[G[k] for k in('N','E','P','n','w')]
@@ -141,15 +141,18 @@ def wan(G):   # วันน่าน สวนกลาง และศูน�
         if f<5: to(f'V{f}-JS',X,-61); to(f'V{f}-ST',137,-61,90); to(f'V{f}-BJ',X,-84.5); to(f'V{f}-BS',131,-84.5,270)
         if 1<f<5: to(f'N{f}-C',X,-52.5); to({2:'V2-PAL',3:'V3-URO',4:'V4-ENT'}[f],X,-89)
     to('V1-J',X,-52.5); to('V1-DOOR',X,-57,0); to('V1-PSY',137,-72,90); cut(('N-VF','V1-DOOR'),('V1-DOOR','V1-J'),('V1-J','V1-JS')); w('N-VF','V1-J','V1-DOOR','V1-JS')
+    # ห้องน้ำญาติ: ข้างบันไดหน้า ตรงทางเลี้ยว ตรงข้ามร้านสวัสดิการสุดทางเดิน (ผู้ใช้ชี้จุดในรูป 31 ธ.ค. 2569 12.37 น.) ป้ายลูกศรที่เสาชี้ไปทางนี้
+    J('V1-WJ','N',1,X,-55,'ทางแยกไปห้องน้ำ หน้าวันน่าน','แยกห้องน้ำ','Turn for the toilets by Wan Nan','Toilet turn'); cut(('V1-J','V1-DOOR')); w('V1-J','V1-WJ','V1-DOOR')
+    n('N-WC2','N',1,'poi',(137.5,-55),'ห้องน้ำ หน้าตึกวันน่าน','ห้องน้ำ วันน่าน','Toilets by Wan Nan','Wan Nan toilets',90,90,icon='wc',svc='WC',say=['ห้องน้ำ','ห้องสุขา','สุขา','ส้วม','เข้าห้องน้ำ','toilet','restroom'],room_th='ข้างบันไดหน้าวันน่าน ห้องน้ำ 2 ห้องที่ผนังตรงข้ามเป็นของเจ้าหน้าที่',room_en='Beside the front stairs. The two toilets on the facing wall are for staff only.'); to('N-WC2',137.5,-55); w('V1-WJ','N-WC2')
     P('V1-PSY').update(room_th='อยู่ตรงข้ามโถงลิฟต์วันน่าน มองหาป้าย "ประตูที่ 4"',room_en='Facing the Wan Nan lift hall. Look for the sign "Door 4" in Thai.')
     # ทางเดินเลียบวันน่าน ทางตัดสวน และทางเข้าโถงลิฟต์
     Y=125.6; to('N-VF',Y,-52.5); to('G-V',Y,-72); to('G-W',Y,-81.5); to('G-M',107,-67.5); to('G-Y',117,-67.5); J('G-P','N',1,Y,-67.5,'แยกทางตัดสวน หน้าวันน่าน','แยกทางตัดสวน','Garden path turn by Wan Nan','Garden path turn')
     P('G-V').update(name_th='หน้าโถงลิฟต์วันน่าน ฝั่งสวน',short_th='หน้าโถงลิฟต์วันน่าน',name_en='Outside the Wan Nan lift hall, garden side',short_en='Outside the lift hall')
     cut(('G-V','V1-LIFT'),('N-VF','G-V'),('G-Y','G-V')); w('G-Y','G-P','G-V','V1-HJ'); w('N-VF','G-P'); E[-1]['wheelchair_ok']=False   # ผู้ใช้ยืนยัน 31 ธ.ค. 2569: รถเข็นจากลานไปทางเข้าหลักไม่ได้
-    # ศูนย์การเรียนรู้: ประตูอยู่ด้านถนนหลัง (ผู้ใช้วงไว้) ทางเลียบตึกฝั่งวันน่านเห็นในรูป แต่ปลายทางถึงถนนไหมยังไม่ยืนยัน
+    # ศูนย์การเรียนรู้: ประตูอยู่ด้านถนนหลัง (ผู้ใช้วงไว้) ทางเลียบตึกฝั่งวันน่านทะลุถนนหลังได้ (ผู้ใช้ยืนยัน 31 ธ.ค. 2569 12.34 น.)
     to('L-LC',116,-106.3,180); cut(('G-C','L-LC'),('K-RD','K-J')); y=-105-9*18/29
     J('G-N','N',1,116,-109,'หน้าประตูศูนย์การเรียนรู้','หน้าศูนย์การเรียนรู้','Outside the Learning Center door','Outside the Learning Center'); J('G-E','N',1,Y,-109,'มุมหลังศูนย์การเรียนรู้ ฝั่งวันน่าน','มุมศูนย์การเรียนรู้','Corner of the Learning Center','Learning Center corner')
-    J('K-LC','K',1,116,round(y,2),'ถนนหน้าศูนย์การเรียนรู้','ถนนหน้าศูนย์ฯ','Road by the Learning Center','Road by the Learning Center'); w('K-RD','K-LC',outdoor=True,diag=1); w('K-LC','K-J',outdoor=True,diag=1); w('K-LC','G-N','L-LC'); w('G-W','G-E','G-N',check=True)
+    J('K-LC','K',1,116,round(y,2),'ถนนหน้าศูนย์การเรียนรู้','ถนนหน้าศูนย์ฯ','Road by the Learning Center','Road by the Learning Center'); w('K-RD','K-LC',outdoor=True,diag=1); w('K-LC','K-J',outdoor=True,diag=1); w('K-LC','G-N','L-LC'); w('G-W','G-E','G-N')
     # ร้านสวัสดิการหันหน้ามาตามแนวทางเดิน สุดทางด้านตะวันตก (รูปจากหน้าทางเข้าวันน่าน)
     to('N-SH1',118,-52.5,270); cut(('N-RV2','N-SJ'),('N-SJ','N-SH1')); N[:]=[q for q in N if q['id']!='N-SJ']; w('N-RV2','N-SH1')
 def er(G):   # แปลนอาคารอุบัติเหตุฉุกเฉิน ชั้น 1-4: x = -72 + แนว A1, y = 24.7 + แนว 1A

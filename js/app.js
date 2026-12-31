@@ -116,6 +116,7 @@ function notes(from, id, steps) {
   return [shutNow(d), d.soon ? L(`ตั้งแต่ ${Moves.show(d.soon.on)} ${d.name_th} ย้าย${t ? `ไป${full(t)}` : ' ยังไม่ประกาศที่ใหม่ โทรถามก่อนมา'}`, `From ${Moves.show(d.soon.on)}, ${nm(d)} ${t ? `moves to ${full(t)}` : 'moves. The new place is not announced yet'}`) : '',
     !off.size || !Route.find(g, pl(from), pl(id), { wheel: S.wheel })?.some(x => off.has(x.e.id)) ? '' : L('มีทางบางช่วงปิดอยู่ ระบบเลือกทางอ้อมให้แล้ว', 'Part of the way is closed. This route goes around it.'),
     steps.some(s => s.edges?.some(e => e.quiet)) ? L('ทางนี้ค่อนข้างเปลี่ยว ถ้าได้ควรมีคนไปด้วย', 'This way is quiet. Go with someone if you can.') : '',
+    S.wheel && steps.some(s => s.edges?.some(e => e.wheel_extra)) ? L('ใต้ตึกผ่าตัดมีทางลาด รถเข็นผ่านได้ แต่ไม่สะดวกเท่าทางหลัก', 'The way under the theatre block has ramps. Wheelchairs can pass, but the main walkway is easier.') : '',
     rough(steps) ? L('ทางบางช่วงยังไม่ได้ตรวจหน้า\u2060งาน อาจมีพื้นต่างระดับ', 'Part of this way is not checked on site yet. There may be a change of level.') : ''].filter(Boolean).join(' ');
 }
 function plan(id) {

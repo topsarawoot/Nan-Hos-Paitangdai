@@ -1874,6 +1874,24 @@
       4.0
      ],
      [
+      131.8,
+      -57,
+      4.0,
+      6.5
+     ],
+     [
+      131.8,
+      -59,
+      4.0,
+      6
+     ],
+     [
+      131.8,
+      -57,
+      7.7,
+      4
+     ],
+     [
       115,
       -69.5,
       12.6,
@@ -16147,6 +16165,50 @@
    "mark": 517
   },
   {
+   "id": "V1-WJ",
+   "name_th": "ทางแยกไปห้องน้ำ หน้าวันน่าน",
+   "short_th": "แยกห้องน้ำ",
+   "name_en": "Turn for the toilets by Wan Nan",
+   "short_en": "Toilet turn",
+   "floor": 1,
+   "building": "N",
+   "type": "junction",
+   "x": 133.8,
+   "y": -55,
+   "checkpoint_img": null,
+   "mark": 518
+  },
+  {
+   "id": "N-WC2",
+   "name_th": "ห้องน้ำ หน้าตึกวันน่าน",
+   "short_th": "ห้องน้ำ วันน่าน",
+   "name_en": "Toilets by Wan Nan",
+   "short_en": "Wan Nan toilets",
+   "floor": 1,
+   "building": "N",
+   "type": "poi",
+   "x": 137.5,
+   "y": -55,
+   "door_heading": 90,
+   "qr": true,
+   "sign_heading": 90,
+   "icon": "wc",
+   "svc": "WC",
+   "say": [
+    "ห้องน้ำ",
+    "ห้องสุขา",
+    "สุขา",
+    "ส้วม",
+    "เข้าห้องน้ำ",
+    "toilet",
+    "restroom"
+   ],
+   "room_th": "ข้างบันไดหน้าวันน่าน ห้องน้ำ 2 ห้องที่ผนังตรงข้ามเป็นของเจ้าหน้าที่",
+   "room_en": "Beside the front stairs. The two toilets on the facing wall are for staff only.",
+   "checkpoint_img": null,
+   "mark": 519
+  },
+  {
    "id": "G-P",
    "name_th": "แยกทางตัดสวน หน้าวันน่าน",
    "short_th": "แยกทางตัดสวน",
@@ -16158,7 +16220,7 @@
    "x": 125.6,
    "y": -67.5,
    "checkpoint_img": null,
-   "mark": 518
+   "mark": 520
   },
   {
    "id": "G-N",
@@ -16172,7 +16234,7 @@
    "x": 116,
    "y": -109,
    "checkpoint_img": null,
-   "mark": 519
+   "mark": 521
   },
   {
    "id": "G-E",
@@ -16186,7 +16248,7 @@
    "x": 125.6,
    "y": -109,
    "checkpoint_img": null,
-   "mark": 520
+   "mark": 522
   },
   {
    "id": "K-LC",
@@ -16200,7 +16262,7 @@
    "x": 116,
    "y": -110.59,
    "checkpoint_img": null,
-   "mark": 521
+   "mark": 523
   },
   {
    "id": "N-UC",
@@ -16214,7 +16276,7 @@
    "x": 66,
    "y": -83.2,
    "checkpoint_img": null,
-   "mark": 522
+   "mark": 524
   },
   {
    "id": "U1-W",
@@ -16228,7 +16290,7 @@
    "x": -0.7,
    "y": -83.2,
    "checkpoint_img": null,
-   "mark": 523
+   "mark": 525
   },
   {
    "id": "W-PR",
@@ -16242,7 +16304,7 @@
    "x": -0.7,
    "y": -44,
    "checkpoint_img": null,
-   "mark": 524
+   "mark": 526
   },
   {
    "id": "W-PW",
@@ -16256,7 +16318,7 @@
    "x": -0.7,
    "y": -37,
    "checkpoint_img": null,
-   "mark": 525
+   "mark": 527
   },
   {
    "id": "W-PO",
@@ -16270,7 +16332,7 @@
    "x": -0.7,
    "y": -20,
    "checkpoint_img": null,
-   "mark": 526
+   "mark": 528
   },
   {
    "id": "O1-W",
@@ -16284,7 +16346,7 @@
    "x": 5.5,
    "y": -20,
    "checkpoint_img": null,
-   "mark": 527
+   "mark": 529
   },
   {
    "id": "W-NB",
@@ -16298,7 +16360,7 @@
    "x": -10,
    "y": -37,
    "checkpoint_img": null,
-   "mark": 528
+   "mark": 530
   },
   {
    "id": "I1-FS",
@@ -16312,7 +16374,7 @@
    "x": -15.5,
    "y": -37,
    "checkpoint_img": null,
-   "mark": 529
+   "mark": 531
   },
   {
    "id": "I1-RT",
@@ -16326,7 +16388,7 @@
    "x": -20.5,
    "y": -44,
    "checkpoint_img": null,
-   "mark": 530
+   "mark": 532
   },
   {
    "id": "I1-RL",
@@ -16340,7 +16402,7 @@
    "x": -20.5,
    "y": -37,
    "checkpoint_img": null,
-   "mark": 531
+   "mark": 533
   },
   {
    "id": "I1-MAIN",
@@ -16364,7 +16426,7 @@
    "room_th": "มีทางลาดสำหรับรถเข็น อยู่ข้างบันได",
    "room_en": "There is a wheelchair ramp beside the steps.",
    "checkpoint_img": null,
-   "mark": 532,
+   "mark": 534,
    "lab": [
     -2.3,
     -1.7,
@@ -24741,23 +24803,45 @@
    "instruction_th": null
   },
   {
-   "id": "V1-J__V1-DOOR",
-   "from": "V1-J",
-   "to": "V1-DOOR",
-   "kind": "walk",
-   "distance_m": 4.5,
-   "heading_deg": 0,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
    "id": "V1-DOOR__V1-JS",
    "from": "V1-DOOR",
    "to": "V1-JS",
    "kind": "walk",
    "distance_m": 4.0,
    "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V1-J__V1-WJ",
+   "from": "V1-J",
+   "to": "V1-WJ",
+   "kind": "walk",
+   "distance_m": 2.5,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V1-WJ__V1-DOOR",
+   "from": "V1-WJ",
+   "to": "V1-DOOR",
+   "kind": "walk",
+   "distance_m": 2.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "V1-WJ__N-WC2",
+   "from": "V1-WJ",
+   "to": "N-WC2",
+   "kind": "walk",
+   "distance_m": 3.7,
+   "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
@@ -24861,8 +24945,7 @@
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
-   "instruction_th": null,
-   "check": true
+   "instruction_th": null
   },
   {
    "id": "G-E__G-N",
@@ -24873,8 +24956,7 @@
    "heading_deg": 270,
    "wheelchair_ok": true,
    "closed": false,
-   "instruction_th": null,
-   "check": true
+   "instruction_th": null
   },
   {
    "id": "N-RV2__N-SH1",
@@ -24975,9 +25057,10 @@
    "kind": "walk",
    "distance_m": 6.2,
    "heading_deg": 90,
-   "wheelchair_ok": false,
+   "wheelchair_ok": true,
    "closed": false,
-   "instruction_th": null
+   "instruction_th": null,
+   "wheel_extra": 30
   },
   {
    "id": "O1-W__O1-J",
@@ -24988,7 +25071,8 @@
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
-   "instruction_th": null
+   "instruction_th": null,
+   "wheel_extra": 30
   },
   {
    "id": "W-PW__W-NB",

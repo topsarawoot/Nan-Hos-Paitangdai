@@ -35,16 +35,16 @@ const Route = (() => {
     return [...best.id === start ? [] : search(g, start, best.id, walk), { from: best.id, to: best.to, e: best.e, h: null }, ...best.to === dest ? [] : search(g, best.to, dest, walk)];
   }
   const usable = (e, { wheel, closed }) => !e.closed && !e.staff && !closed?.has(e.id) && !(wheel && !e.wheelchair_ok);
-  const walkCost = e => (e.cost_m > e.distance_m ? e.cost_m + 3 * RIDE : e.distance_m) + (e.step || 0) * STEP; // ตั้ง cost_m สูงไว้ = หน้าหอผู้ป่วยหรือทางเปลี่ยว ใช้เมื่อไม่มีทางอื่น
+  const walkCost = (e, wheel) => (e.cost_m > e.distance_m ? e.cost_m + 3 * RIDE : e.distance_m) + (e.step || 0) * STEP + (wheel ? e.wheel_extra || 0 : 0); // ตั้ง cost_m สูงไว้ = หน้าหอผู้ป่วยหรือทางเปลี่ยว ใช้เมื่อไม่มีทางอื่น
   function field(g, from, opt) { // ระยะเดินชั้นเดียวจากจุดหนึ่งไปทุกจุด
     const cost = { [from]: 0 }, open = new Set([from]), done = {};
-    while (open.size) { let at = null; for (const id of open) if (at == null || cost[id] < cost[at]) at = id; open.delete(at); done[at] = cost[at]; for (const { e, to } of g.adj[at]) if (e.kind === 'walk' && done[to] == null && usable(e, opt)) { const c = cost[at] + walkCost(e); if (cost[to] == null || c < cost[to]) { cost[to] = c; open.add(to); } } }
+    while (open.size) { let at = null; for (const id of open) if (at == null || cost[id] < cost[at]) at = id; open.delete(at); done[at] = cost[at]; for (const { e, to } of g.adj[at]) if (e.kind === 'walk' && done[to] == null && usable(e, opt)) { const c = cost[at] + walkCost(e, opt.wheel); if (cost[to] == null || c < cost[to]) { cost[to] = c; open.add(to); } } }
     return done;
   }
   function search(g, start, dest, { wheel = false, closed = new Set(), kinds, only, weigh }) {
     const goal = g.nodes[dest], est = id => LINK2 * Math.hypot(g.nodes[id].x - goal.x, g.nodes[id].y - goal.y), rank = {}; // rank = ระยะที่ใช้มาแล้ว + ระยะตรงถึงที่หมาย
     const out = n => { const b = g.blds[n.building]; return b?.walkway || b?.hidden; }, link2 = (p, q) => p.floor === 2 && q.floor === 2 && (p.building !== q.building || out(p));
-    const base = (e, p, q) => e.kind !== 'walk' ? RIDE + (e.kind === 'stairs' ? STAIR : 0) + (e.cost_m ?? e.distance_m) : walkCost(e) * (link2(p, q) ? LINK2 : 1), price = weigh ? (e, p, q) => weigh(e, base(e, p, q)) : base; // weigh = คิดราคาแบบอื่นเพื่อหาทางเลือกที่ 2 ห้ามถูกกว่าระยะจริง x LINK2
+    const base = (e, p, q) => e.kind !== 'walk' ? RIDE + (e.kind === 'stairs' ? STAIR : 0) + (e.cost_m ?? e.distance_m) : walkCost(e, wheel) * (link2(p, q) ? LINK2 : 1), price = weigh ? (e, p, q) => weigh(e, base(e, p, q)) : base; // weigh = คิดราคาแบบอื่นเพื่อหาทางเลือกที่ 2 ห้ามถูกกว่าระยะจริง x LINK2
     const inside = g.nodes[start]?.gone; // เริ่มจากป้ายในเขตที่ปิดแล้ว ให้เดินออกมาได้ แต่ไม่พาใครเข้าไป
     const cost = { [start]: 0 }, prev = {}, open = [start], done = new Set(); rank[start] = est(start);
     while (open.length) {
@@ -76,7 +76,7 @@ const Route = (() => {
   function options(g, start, dest, opt = {}) {
     const one = find(g, start, dest, opt); if (!one?.length) return one ? [one] : []; if (!rides(one).length && secs(one) <= 60) return [one]; // เดินไม่ถึงนาที ไม่ต้องให้เลือก
     const used = new Set(one.map(x => x.e.id)), hubs = new Set(rides(one).flatMap(x => [x.from, x.to])), shut = [...hubs].flatMap(id => g.adj[id].filter(x => x.e.kind !== 'walk').map(x => x.e.id)), closed = opt.closed || new Set(), off = new Set([...closed, ...shut]);
-    const go = o => search(g, start, dest, { ...opt, ...o }), again = k => (e, c) => used.has(e.id) ? c * k + (e.kind === 'walk' ? 0 : RIDE) : c, time = e => e.kind === 'walk' ? walkCost(e) : e.seconds * MPS, near = e => e.kind === 'walk' ? walkCost(e) : 40;
+    const go = o => search(g, start, dest, { ...opt, ...o }), again = k => (e, c) => used.has(e.id) ? c * k + (e.kind === 'walk' ? 0 : RIDE) : c, time = e => e.kind === 'walk' ? walkCost(e, opt.wheel) : e.seconds * MPS, near = e => e.kind === 'walk' ? walkCost(e, opt.wheel) : 40;
     const list = [go({ weigh: time }), go({ weigh: near }), go({ weigh: again(2.5) }), go({ weigh: again(6) }), go({ kinds: ['walk'], weigh: again(3) }), go({ weigh: (e, c) => again(3)(e, time(e)) })];
     if (hubs.size) list.push(find(g, start, dest, { ...opt, closed: off }), go({ closed: off }), go({ closed: off, weigh: time }), go({ kinds: ['walk', 'lift'], closed: off }));
     if (!opt.wheel) list.push(go({ kinds: ['walk', 'stairs'], weigh: time }));
