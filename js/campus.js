@@ -186,9 +186,11 @@ const Campus = (() => {
         v.copy(p).project(cam); gx = (v.x + 1) / 2 * w; gy = (1 - v.y) / 2 * h; if (gx > -half && gx < w + half) gx = lim(gx, half + 8, w - half - 8); // ป้ายริมจอขยับเข้ามาให้อ่านครบ
         if (g.alts) gy += th / 2; r = at(gy); hit = g.end ? r[2] < 0 || r[0] > w : bad(r); if (!hit) break;
       }
-      g.e.style.visibility = hit ? 'hidden' : ''; if (!hit && !g.me) used.push(r); g.spot = !hit && g.box.length > 1 && [r, gx, gy];
+      g.e.style.visibility = hit ? 'hidden' : ''; if (!hit && !g.me) used.push(r); g.spot = !hit && g.box.length > 1 && [r, gx, gy]; if (g.end) g.now = !hit && [gx, gy];
       g.e.style.transform = `translate(${gx.toFixed(1)}px,${gy.toFixed(1)}px) translate(-50%,-100%)`;
     }
+    { const E = tags.filter(g => g.end).map(g => [g, g.lb ??= g.e.querySelector('.lb')]).filter(q => q[1]).map(([g, l]) => { g.lw ||= [l.offsetWidth, l.offsetHeight, g.e.offsetHeight]; return { g, l, x: g.now[0], y: g.now[1] - g.lw[2], w: g.lw[0], h: g.lw[1] }; }), move = (q, d) => { d = q.g.now ? lim(q.x + d, q.w / 2 + 6, w - q.w / 2 - 6) - q.x : 0; if (q.g.dx !== d) { q.g.dx = d; q.l.style.transform = d ? `translateX(${d.toFixed(1)}px)` : ''; } }; // ป้ายต้นทางกับปลายทางอยู่ใกล้กัน ขยับออกข้างละครึ่ง
+      if (E.length === 2 && E[0].g.now && E[1].g.now && Math.max(E[0].y, E[1].y) < Math.min(E[0].y + E[0].h, E[1].y + E[1].h)) { const [a, b] = E[0].x <= E[1].x ? E : [E[1], E[0]], over = a.x + a.w / 2 + 5 - (b.x - b.w / 2); move(a, over > 0 ? -over / 2 : 0); const left = over > 0 ? a.x + a.g.dx + a.w / 2 + 5 - (b.x - b.w / 2) : 0; move(b, left > 0 ? left : 0); } else E.forEach(q => move(q, 0)); }
     for (const g of tags) if (g.spot) { const [r, gx, gy] = g.spot, [fw, fh] = g.box[1], q = [gx - fw / 2 - 2, gy - fh - 2, gx + fw / 2 + 2, gy + 2], mini = q[0] < 2 || q[2] > w - 2 || used.some(o => o !== r && q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1]); if (!mini) used[used.indexOf(r)] = q; if (g.mini !== mini) { g.mini = mini; g.e.classList.toggle('mini', mini); } }
     cancelAnimationFrame(loop); loop = requestAnimationFrame(frame);
   }
