@@ -287,6 +287,7 @@ body.staff #psNote{background:#4a2852;color:#fff}
 #wp::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}#wp.out::after{left:-10px;bottom:calc(50% - 8px);margin:0;border:8px solid transparent;border-left:0;border-right:12px solid #fff}#wp.out.right::after{left:auto;right:-10px;border:8px solid transparent;border-right:0;border-left:12px solid #fff}
 #wp #wpNo{display:grid;place-items:center;min-width:44px;height:44px;border-radius:22px;background:var(--c,#7d3f9f);color:var(--ct,#fff);font-size:23px;box-shadow:inset 0 1px 1px rgba(255,255,255,.6)}#wp b{font-size:16px;display:block}#wp #wpFar{font-size:20px}#wp.goal{outline:3px solid var(--c)}
 #foot{--r:32px;--pad:10px;position:absolute;left:var(--edge);right:var(--edge);bottom:calc(14px + var(--safe));padding:var(--pad);display:grid;gap:8px}
+#uncertain{font-size:16px;line-height:1.4;text-align:center;color:#fff;background:#43214e;border-radius:12px;padding:4px 8px}
 #side{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;padding:5px 2px 4px;border-radius:var(--ri);background:var(--cell-hud);box-shadow:inset 0 1px 1px rgba(255,255,255,.28);font-size:16px;line-height:1.1;color:#fff;text-align:center;letter-spacing:-.01em}.cell svg.i,.cell::before{width:25px;height:25px}
 #auto::before{content:"";background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-2.500-5.800M20 3v4.500h-4.500M12 8.500l2.500 7L12 14l-2.500 1.500z'/%3E%3C/svg%3E")}
@@ -344,7 +345,7 @@ body.staff #psNote{background:#4a2852;color:#fff}
     <div id="wp" hidden><b id="wpNo"></b><div><b id="wpName"></b><b id="wpFar"></b></div></div>
     <div id="top" class="glass hud" aria-live="polite"><div id="turn"></div><p id="say"></p><figure id="shot" role="button" tabindex="0" aria-expanded="false" aria-label="ขยายรูปจุดที่ต้องมองหา"><img id="shotImg" alt=""><figcaption id="shotCap"></figcaption></figure><p id="sub"></p><div id="prog"></div></div>
     <p id="tip" hidden></p>
-    <div id="foot" class="glass hud"><div id="side"><button class="cell" id="bMap"></button><button class="cell" id="bVoice"></button><button class="cell" id="bCam"></button><button class="cell" id="auto" aria-pressed="false">เดินอัตโนมัติ</button></div><div class="row"><button class="alt" id="quit" data-en="Stop">เลิกนำทาง</button><button class="go" id="next"></button></div></div>
+    <div id="foot" class="glass hud"><p id="uncertain" role="status" hidden></p><div id="side"><button class="cell" id="bMap"></button><button class="cell" id="bVoice"></button><button class="cell" id="bCam"></button><button class="cell" id="auto" aria-pressed="false">เดินอัตโนมัติ</button></div><div class="row"><button class="alt" id="quit" data-en="Stop">เลิกนำทาง</button><button class="go" id="next"></button></div></div>
   </section>
 
 <style>

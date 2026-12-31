@@ -143,7 +143,7 @@ function begin(face) {
   show('nav'); if (Scene.ok) Scene.stand(n, face ?? (first.kind === 'walk' ? first.h : n.door_heading)); step();
 }
 function step() {
-  const s = S.steps[S.idx]; if (S.idx) visit(S.dest); Object.assign(leg, { pg: 0, n: 0, clean: true, turned: 0, yaws: [], asked: false }); $('next').classList.remove('near'); if (!s) return arrive(); if (s.kind !== 'walk') return handover(s);
+  const s = S.steps[S.idx]; if (S.idx) visit(S.dest); resetLeg(s); $('next').classList.remove('near'); if (!s) return arrive(); if (s.kind !== 'walk') return handover(s);
   const to = node(s.to), lastWalk = !S.steps.slice(S.idx + 1).length;
   $('turn').innerHTML = ic(s.turn); $('turn').style.background = tone(s); $('wp').style.setProperty('--c', tone(s)); const onLine = tone(s) === '#e6c71e' ? '#2d1736' : '#fff'; $('wp').style.setProperty('--ct', onLine); $('turn').style.color = onLine; $('wpNo').textContent = to.mark || ''; $('wpName').textContent = sh(to); $('wp').classList.toggle('goal', lastWalk); $('say').textContent = s.title; $('sub').textContent = s.sub;
   $('prog').innerHTML = S.steps.map((_, i) => `<i class="${i <= S.idx ? 'on' : ''}"></i>`).join('');
@@ -179,7 +179,7 @@ function arrive() {
   speak(rise ? `${$('doneTitle').textContent} ${$('doneSub').textContent}` : L(`ถึง${d.name_th}แล้ว`, `You have arrived at ${nm(d)}`)); show('done');
 }
 function navMap() {
-  const s = S.steps[S.idx], z = s.edges?.some(e => bld(node(e.from).building).walkway || bld(node(e.to).building).walkway) ? { b: map.buildings.find(b => b.walkway).id, f: 1 } : zone(node(s.from)); $('navMap').hidden = !S.showMap; $('shot').style.visibility = S.showMap ? 'hidden' : ''; if (S.showMap) maps($('navMap'), [z], { steps: S.steps.slice(S.idx), at: s.from, head: s.h, dest: S.dest, pos: S.real ? spotOf(s) : null });
+  const s = S.steps[S.idx], z = s.edges?.some(e => bld(node(e.from).building).walkway || bld(node(e.to).building).walkway) ? { b: map.buildings.find(b => b.walkway).id, f: 1 } : zone(node(s.from)); $('navMap').hidden = !S.showMap; $('shot').style.visibility = S.showMap ? 'hidden' : ''; if (S.showMap) maps($('navMap'), [z], { steps: S.steps.slice(S.idx), at: leg.low ? null : s.from, head: s.h, dest: S.dest, pos: S.real ? spotOf(s) : null });
   $('bMap').innerHTML = ic(S.showMap ? 'cube' : 'map') + (S.showMap ? L('ลูกศร', 'Arrow') : L('แผนที่', 'Map')); $('bVoice').innerHTML = ic(S.voice ? 'voice' : 'mute') + (S.voice ? L('เสียงเปิด', 'Sound on') : L('เสียงปิด', 'Sound off')); $('bCam').innerHTML = ic(S.real ? 'cube' : 'camera') + (S.real ? L('จำลอง', '3D') : L('กล้อง AR', 'Camera'));
   $('bCam').hidden = !map.demo && S.real; $('auto').textContent = S.photo ? L('ถ่ายรูปใหม่', 'New photo') : S.real ? L('ตั้งทิศใหม่', 'Re-align') : L('เดินอัตโนมัติ', 'Auto walk'); $('auto').setAttribute('aria-pressed', S.auto && !S.real);
 }
@@ -189,15 +189,70 @@ function qr(id) {
 }
 
 /* ---------- รู้ว่าเดินถึงไหน: นับก้าว + ป้ายเลขจุด + หันเลี้ยว ---------- */
-const leg = { pg: 0, n: 0, clean: true, turned: 0, yaws: [], asked: false }, seen = { id: null, at: 0 }; // pg = เมตรที่เดินมาแล้วในช่วงนี้
+const leg = {}, seen = { id: null, at: 0 };
+let onStep, tiltAt = 0, motionAt = 0;
+function resetLeg(s, start = 0) {
+  Object.assign(leg, { pg: start, n: 0, clean: !start, yaws: [], rejected: [], low: '', track: null });
+  if (s?.kind === 'walk') leg.track = Sense.progress(s.dist, pace(), start);
+  onStep = Sense.stepper(walked);
+  $('uncertain').hidden = true;
+  Scene.showDetail(true);
+}
+// รักษาคำเตือนเรื่องขั้นบันได ทางลาด และชั้น แต่ไม่อ้างระยะหรือเส้นที่ซ่อนอยู่
+function confidence(reason) {
+  const s = onWalk();
+  if (!s || reason === leg.low) return;
+  leg.low = reason;
+  const message = reason === 'direction' ? L('ทิศยังไม่แน่ชัด กรุณาตั้งทิศใหม่', 'Direction unclear. Please re-align.') :
+    L('ตำแหน่งไม่แน่ชัด กรุณายืนยันจุด', 'Location unclear. Confirm your position.');
+  const low = !!reason;
+  Scene.showDetail(!low);
+  $('uncertain').hidden = !low;
+  $('uncertain').textContent = low ? message : '';
+  $('next').textContent = low ? L('ยืนยันจุดที่อยู่', 'Confirm position') : L('ถึงจุดนี้แล้ว ไปต่อ', "I'm here, next");
+  $('say').textContent = low ? L('มองหา', 'Look for ') + sh(node(s.to)) : s.title;
+  const warning = s.title.match(/ มีบันได.*| (?:ขึ้น|ลง)ทางลาด.*|, (?:[0-9]+ steps|up the ramp|down the ramp).*/);
+  $('sub').textContent = low ? (s.custom || s.sub.replace(/ตามเส้น[^ ]*บนจอ |Follow the .*?line on screen */,'').trim()) + (warning?.[0] || '') : s.sub;
+  if (low) {
+    leg.clean = false;
+    leg.track.interrupt();
+    $('tip').hidden = $('wp').hidden = true;
+    $('next').classList.remove('near');
+    speak(message);
+  }
+  if (S.showMap) navMap();
+  stage();
+}
+function confirmPosition() {
+  const s = onWalk();
+  if (!s || !leg.low) return advance();
+  pick(L('ตอนนี้อยู่จุดไหน', 'Where are you now?'), L('เลือกจุดที่เห็นอยู่ตรงหน้า', 'Choose the point you can see.'), [
+    { t: L('ถึงจุดนี้แล้ว · ', 'Reached · ') + sh(node(s.to)), action: 'end' },
+    { t: L('ยังอยู่ที่ · ', 'Still at · ') + sh(node(s.from)), action: 'start' },
+    { t: L('เลือกจุดอื่นบนแผนที่', 'Choose another point on the map'), action: 'map' },
+    { t: L('ยังไม่แน่ใจ ดูทางต่อ', 'Keep directions open') }
+  ], o => {
+    if (o.action === 'map') return Campus.open({ to: S.dest, ask: true });
+    if (o.action === 'start') { step(); askTilt(); }
+    if (o.action === 'end') {
+      const needsTilt = leg.low === 'direction';
+      advance();
+      if (needsTilt && onWalk()) askTilt();
+    }
+  });
+}
 let stepLen = 0; const pace = () => stepLen ||= store.get('stepLen') || map.step_m || .6;
 const spotOf = s => { const a = node(s.from), b = node(s.to), k = s.dist ? leg.pg / s.dist : 0; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; };
-const facing = (h, tol) => Math.abs(Route.diff(h, Scene.view.h)) < tol, onWalk = () => S.view === 'nav' && S.real && !S.photo && Scene.ok && S.steps[S.idx]?.kind === 'walk' ? S.steps[S.idx] : null;
-function moveTo(m) { const s = onWalk(); if (!s) return; leg.pg = Math.max(0, Math.min(s.dist - .6, m)); const p = spotOf(s); Scene.put(p.x, p.y, node(s.from).floor); if (leg.pg > s.dist - 2) $('next').classList.add('near'); if (S.showMap) navMap(); }
-const onStep = Sense.stepper(k => { const s = onWalk(); if (!s || S.wheel || $('dCal').open || !gotTilt || !raw) return; walked(k, s); if ($('dCal').open || !facing(s.h, 60)) return; leg.n += k; moveTo(leg.pg + k * pace()); });
-const onMotion = e => { const a = e.accelerationIncludingGravity; if (a?.x != null) onStep(a.x, a.y, a.z, e.timeStamp); };
+const onWalk = () => S.view === 'nav' && S.real && !S.photo && Scene.ok && S.steps[S.idx]?.kind === 'walk' ? S.steps[S.idx] : null;
+function moveTo(m) { const s = onWalk(); if (!s) return; leg.pg = Math.max(0, Math.min(s.dist - .6, m)); const p = spotOf(s); Scene.put(p.x, p.y, node(s.from).floor); $('next').classList.toggle('near', !leg.low && leg.pg > s.dist - 2); if (S.showMap) navMap(); }
+const onMotion = e => {
+  const a = e.accelerationIncludingGravity;
+  if (!a || ![a.x, a.y, a.z].every(Number.isFinite) || !onWalk() || S.wheel) return;
+  motionAt = performance.now();
+  if (!$('dCal').open && gotTilt && raw) onStep(a.x, a.y, a.z, e.timeStamp);
+};
 // เดินจบช่วงแล้วรู้ระยะจริง จึงปรับความยาวก้าวให้ตรงกับคนนั้น
-function learn(s) { if (S.real && leg.clean && leg.n >= 8 && s.kind === 'walk') { stepLen = Math.max(.35, Math.min(.85, (pace() + s.dist / leg.n) / 2)); store.set('stepLen', stepLen); } }
+function learn(s) { if (S.real && leg.clean && leg.n >= 8 && s.kind === 'walk' && Math.abs(s.dist / leg.n - pace()) < .15) { stepLen = Math.max(.35, Math.min(.85, (pace() + s.dist / leg.n) / 2)); store.set('stepLen', stepLen); } }
 let ac = null; function chime() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); [660, 990].forEach((f, i) => { const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + i * .12; o.frequency.value = f; v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.2, t + .02); v.gain.exponentialRampToValueAtTime(.0001, t + .22); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + .25); }); } catch {} navigator.vibrate?.(70); }
 function reached(auto) { const s = onWalk(); if (!s) return; if (auto) leg.clean = false; const to = node(s.to); chime(); advance(); tip(L(`ถึงจุด ${to.mark || ''} ${to.short_th} แล้ว`, `Reached point ${to.mark || ''}, ${sh(to)}`), 2600); }
 const toIn = text => { const k = map.resolve(text.split('#')[1]?.split('/')[1]); return node(k) ? k : null; }; // ปลายทางจาก QR ที่เจ้าหน้าที่โชว์
@@ -221,12 +276,12 @@ function found(id, to = wantTo) { chime(); wantTo = null; S.start = id; S.known 
 // กล้องเห็นป้ายจุดไหน ก็ย้ายตำแหน่งไปจุดนั้น
 function onSign(text, at) {
   const id = idIn(text), n = id && node(id); if (!n) return;
-  if ($('dCal').open) { if (raw && n.id === S.steps[S.idx]?.from && n.sign_heading != null) { const h = Scene.view && Sense.wall(crop(at), Scene.view.fov, Scene.view.aspect, raw); if (h != null) { off = Route.diff(n.sign_heading, h); trust = true; $('dCal').close(); chime(); tip(L('เห็นป้ายแล้ว ตั้งทิศให้เรียบร้อย', 'Sign found. The arrow is aligned.'), 3000); } } return; }
-  const big = c => Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]) > .09; if (raw && n.sign_heading != null && Scene.view && big(crop(at))) { const h = Sense.wall(crop(at), Scene.view.fov, Scene.view.aspect, raw), d = h == null ? 0 : Route.diff(n.sign_heading, h + off); if (h != null) { off += d; trust = true; } } // ทุกป้ายที่เห็นระหว่างทางตั้งทิศให้ใหม่ด้วย
+  if ($('dCal').open) { if (raw && n.id === S.steps[S.idx]?.from && n.sign_heading != null) { const h = Scene.view && Sense.wall(crop(at), Scene.view.fov, Scene.view.aspect, raw); if (h != null) { off = Route.diff(n.sign_heading, h); trust = true; orientNow(true); anchor(S.steps[S.idx], 0); $('dCal').close(); chime(); tip(L('เห็นป้ายแล้ว ตั้งทิศให้เรียบร้อย', 'Sign found. The arrow is aligned.'), 3000); } } return; }
+  const big = c => Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]) > .09; if (raw && n.sign_heading != null && Scene.view && big(crop(at))) { const h = Sense.wall(crop(at), Scene.view.fov, Scene.view.aspect, raw), d = h == null ? 0 : Route.diff(n.sign_heading, h + off); if (h != null) { off += d; trust = true; orientNow(true); } } // ทุกป้ายที่เห็นระหว่างทางตั้งทิศให้ใหม่ด้วย
   const s = onWalk(), now = Date.now(); if (!s || seen.id === id && now - seen.at < 8000) { if (seen.id === id) seen.at = now; return; } seen.id = id; seen.at = now;
-  if (id === s.to) return reached(); if (id === s.from) { leg.clean = false; return moveTo(0); }
+  if (id === s.to) return reached(); if (id === s.from) return anchor(s, 0);
   const a = node(s.from), b = node(s.to), on = n.floor === a.floor && Math.abs(Math.hypot(n.x - a.x, n.y - a.y) + Math.hypot(n.x - b.x, n.y - b.y) - s.dist) < .5;
-  if (on) { leg.clean = false; moveTo(Math.hypot(n.x - a.x, n.y - a.y)); chime(); return tip(L(`ผ่านจุด ${n.mark || ''} ${n.short_th} มาถูกทางแล้ว`, `Passed point ${n.mark || ''}, ${sh(n)}. You are on track.`), 2600); }
+  if (on) { anchor(s, Math.hypot(n.x - a.x, n.y - a.y)); chime(); return tip(L(`ผ่านจุด ${n.mark || ''} ${n.short_th} มาถูกทางแล้ว`, `Passed point ${n.mark || ''}, ${sh(n)}. You are on track.`), 2600); }
   if (id === S.dest) { chime(); return arrive(); }
   const st = route(id, S.dest); if (!st) return; S.start = id; S.steps = st; S.idx = 0; chime(); step(); tip(L(`คุณอยู่ที่จุด ${n.mark || ''} ${n.short_th} เปลี่ยนเส้นทางให้แล้ว`, `You are at point ${n.mark || ''}, ${sh(n)}. Route updated.`), 5000);
 }
@@ -236,15 +291,26 @@ const crop = at => { const v = $('cam'), c = view(); return at.map(([x, y]) => [
 const cvQ = document.createElement('canvas'); let watching = 0;
 async function watch() { // วนดูกล้องทุก 0.35 วินาที
   const me = ++watching; while (me === watching && stream) {
-    try { const v = $('cam'); if (v.videoWidth && S.view === 'nav') { const r = await Sense.readQr(v, cvQ); if (me !== watching) return; if (r) onSign(r.text, r.at); turnCheck(); } } catch {}
+    try { const v = $('cam'); if (v.videoWidth && S.view === 'nav') { const r = await Sense.readQr(v, cvQ); if (me !== watching) return; if (r) onSign(r.text, r.at); } } catch {}
     await new Promise(r => setTimeout(r, 350));
   }
 }
-// เดินใกล้ถึงทางเลี้ยวแล้วหันไปทางช่วงถัดไป = เลี้ยวแล้ว เลื่อนให้เอง
-function turnCheck() { const s = onWalk(), nx = S.steps[S.idx + 1]; if (!s || !gotTilt || nx?.kind !== 'walk' || leg.n < 2 || leg.pg < s.dist * .6 || leg.pg < s.dist - 7 || !facing(nx.h, 28)) { leg.turned = 0; return; } leg.turned ||= Date.now(); if (Date.now() - leg.turned > 700) reached(true); }
+function anchor(s, at) {
+  confidence('');
+  resetLeg(s, at);
+  leg.clean = false;
+  moveTo(at);
+}
+// ตรวจข้อมูลขาดช่วงแยกจากลูปอ่านป้าย ไม่ใช้ค่าทิศค้างเพื่อเดินต่อ
+function checkSensors() {
+  if (!onWalk() || $('dCal').open) return;
+  const now = performance.now();
+  if (!raw || now - tiltAt > 3000) confidence('direction');
+  else if (!S.wheel && now - motionAt > 3000 && !leg.low) confidence('position');
+}
 // ป้ายชื่อหมุดลอยบนจอ
 function onWay(p) {
-  const e = $('wp'); if (!p || S.view !== 'nav' || S.showMap) { e.hidden = true; return; } e.hidden = false; e.classList.toggle('out', p.out);
+  const e = $('wp'); if (!p || leg.low || S.view !== 'nav' || S.showMap) { e.hidden = true; return; } e.hidden = false; e.classList.toggle('out', p.out);
   const m = p.out ? (p.side > 0 ? L('หันขวา', 'Turn right') : L('หันซ้าย', 'Turn left')) : p.far < 1 ? L('ถึงแล้ว', 'Here') : `${Math.round(p.far)} ${L('ม.', 'm')}`; if ($('wpFar').textContent !== m) $('wpFar').textContent = m; e.classList.toggle('right', p.out && p.side > 0);
   const hw = e.offsetWidth / 2 + 8, x = p.out ? (p.side > 0 ? p.w - hw : hw) : Math.max(hw, Math.min(p.w - hw, p.x)), y = p.out ? p.h * .4 : Math.max(168, Math.min(p.h * .5, p.y)); e.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
 }
@@ -253,9 +319,12 @@ function onWay(p) {
 let gotTilt = false, off = 0, raw = null, noCam = !navigator.mediaDevices?.getUserMedia, stream = null;
 const q0 = new THREE.Quaternion(), qx = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), eu = new THREE.Euler(), Z = new THREE.Vector3(0, 0, 1), Yv = new THREE.Vector3(0, 1, 0), fv = new THREE.Vector3();
 function onTilt(e) {
-  if (e.beta == null || e.alpha == null) return; gotTilt = true; const r = Math.PI / 180, ang = (screen.orientation?.angle ?? window.orientation ?? 0) * r;
+  if (![e.beta, e.alpha, e.gamma].every(Number.isFinite)) return; tiltAt = performance.now(); gotTilt = true; const r = Math.PI / 180, ang = (screen.orientation?.angle ?? window.orientation ?? 0) * r;
   raw = new THREE.Quaternion().setFromEuler(eu.set(e.beta * r, e.alpha * r, -e.gamma * r, 'YXZ')).multiply(qx).multiply(q0.setFromAxisAngle(Z, -ang));
-  if (Scene.ok) Scene.orient(q0.setFromAxisAngle(Yv, -off * r).multiply(raw).clone());
+  orientNow();
+}
+function orientNow(snap = false) {
+  if (Scene.ok && raw) Scene.orient(q0.setFromAxisAngle(Yv, -off * Math.PI / 180).multiply(raw).clone(), snap);
 }
 // ทิศตั้งต้นมาจากป้าย (รู้ว่าป้ายติดผนังด้านไหน) แล้วใช้ไจโรหมุนตาม จึงไม่ต้องพึ่งเข็มทิศแม่เหล็กในอาคาร
 function calibrate(h) { if (!raw) return; fv.set(0, 0, -1).applyQuaternion(raw); off = Route.diff(h, Math.atan2(fv.x, -fv.z) * 180 / Math.PI); }
@@ -268,7 +337,7 @@ async function startCam(again) {
     const motion = askMotion();
     if (perm?.request) await Promise.race([perm.request(['camera', 'motion']), new Promise(r => setTimeout(r, 30000))]).catch(() => {});
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); await motion; store.set('back', null);
-    $('cam').srcObject = stream; $('cam').hidden = false; await $('cam').play(); S.real = true; addEventListener('deviceorientation', onTilt); addEventListener('devicemotion', onMotion); watch(); if (Scene.ok) Scene.real(true); step(); askTilt();
+    $('cam').srcObject = stream; $('cam').hidden = false; await $('cam').play(); S.real = true; trust = false; seen.id = null; motionAt = tiltAt = performance.now(); sensorTimer = setInterval(checkSensors, 500); addEventListener('deviceorientation', onTilt); addEventListener('devicemotion', onMotion); watch(); if (Scene.ok) Scene.real(true); step(); askTilt();
   } catch { stopCam(); setTimeout(() => { if (S.view === 'nav' && !S.real) $('dAr').showModal(); }, 900); }
 }
 const askMotion = () => Promise.all([window.DeviceOrientationEvent, window.DeviceMotionEvent].map(D => D?.requestPermission ? D.requestPermission().catch(() => {}) : null));
@@ -277,7 +346,11 @@ function usePhoto(file) {
   if (!file) return; stopCam(); const u = $('photo').src; $('photo').src = URL.createObjectURL(file); if (u) URL.revokeObjectURL(u); $('photo').hidden = false;
   S.real = S.photo = true; if (Scene.ok) Scene.real(true); const s = S.steps[S.idx], prev = S.steps[S.idx - 1]; if (Scene.ok) Scene.stand(node(s.from), prev?.kind === 'walk' ? prev.h : s.h); step(); tip(L('ลากบนรูปเพื่อหมุนลูกศรให้ตรงกับทางเดิน', 'Drag on the photo to line the arrow up with the corridor'), 6000);
 }
-function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; watching++; if ($('dCal').open) $('dCal').close(); removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onMotion); gotTilt = false; raw = null; $('cam').hidden = $('photo').hidden = true; S.photo = false; if (S.real) { S.real = false; if (Scene.ok) { Scene.real(false); const s = S.steps[S.idx]; if (s?.kind === 'walk') Scene.stand(node(s.from), s.h); } } }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && onWalk()) confidence('direction');
+});
+let sensorTimer;
+function stopCam() { clearInterval(sensorTimer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; watching++; if ($('dCal').open) $('dCal').close(); removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onMotion); gotTilt = false; raw = null; $('cam').hidden = $('photo').hidden = true; S.photo = false; if (S.real) { S.real = false; if (Scene.ok) { Scene.real(false); const s = S.steps[S.idx]; if (s?.kind === 'walk') Scene.stand(node(s.from), s.h); } } }
 // ถามทิศจากของที่เห็นตรงหน้า ไม่ถามว่า "หันไปทางที่จะเดิน" เพราะคนหลงทางตอบไม่ได้ และตอบผิดแล้วลูกศรผิดทั้งเส้นทาง
 function askTilt() {
   const s = S.steps[S.idx], n = node(s.from), door = n.door_heading != null && leg.pg < 3, sign = n.qr && S.idx === 0; let list, cross = false;
@@ -297,24 +370,80 @@ async function align({ h, side }) {
   const s = S.steps[S.idx]; trust = false;
   // เห็นห้องอยู่ข้างตัว = ยืนอยู่ในทางเดินแล้ว ไม่ต้องบอกให้เดินออกจากห้องอีก
   if (side && S.idx === 0 && s.kind === 'walk' && s.dist <= 12 && S.steps[1]?.kind === 'walk' && Math.abs(Route.diff(s.h, node(s.from).door_heading)) > 135) { const st = route(s.to, S.dest); if (st?.[0]?.h === S.steps[1].h) { S.start = s.to; S.steps = st; step(); } }
-  if (raw) { calibrate(h); tip(L('ถ้าลูกศรยังไม่ตรงทาง ลากบนจอเพื่อหมุนได้', 'If the arrow is still off, drag on the screen to turn it.'), 5000); }
-  else { if (Scene.ok) Scene.stand(node(S.steps[S.idx].from), h); tip(L('เครื่องนี้ไม่ส่งค่าทิศมา ลากบนจอเพื่อหมุนลูกศรให้ตรงกับทางเดิน', 'This phone gives no direction. Drag on the screen to line the arrow up.'), 9000); }
+  if (raw && performance.now() - tiltAt < 3000) { calibrate(h); orientNow(true); leg.yaws = []; leg.rejected = []; if (leg.low === 'direction') confidence('position'); tip(L('ถ้าลูกศรยังไม่ตรงทาง ลากบนจอเพื่อหมุนได้', 'If the arrow is still off, drag on the screen to turn it.'), 5000); }
+  else { confidence('direction'); if (Scene.ok) Scene.stand(node(S.steps[S.idx].from), h); tip(L('เครื่องนี้ไม่ส่งค่าทิศมา ลากบนจอเพื่อหมุนลูกศรให้ตรงกับทางเดิน', 'This phone gives no direction. Drag on the screen to line the arrow up.'), 9000); }
 }
-/* ทิศที่เดินจริงใช้แก้ทิศลูกศร: คนเดินไปตามทางเดินเสมอ และแผนที่รู้ว่าทางเดินชี้ไปทางไหน */
+// ทิศโทรศัพท์เป็นเพียงหลักฐานประกอบเมื่อก้าวต่อเนื่องและทิศนิ่ง
 let trust = false; // true = ทิศมาจากการสแกนป้าย
 const rawYaw = () => { fv.set(0, 0, -1).applyQuaternion(raw); return Math.atan2(fv.x, -fv.z) * 180 / Math.PI; };
 function mean(a) { let x = 0, y = 0; for (const v of a) { x += Math.sin(v * Math.PI / 180); y += Math.cos(v * Math.PI / 180); } return { h: Math.atan2(x, y) * 180 / Math.PI, r: a.length ? Math.hypot(x, y) / a.length : 0 }; }
-function walked(k, s) { // เรียกทุกก้าว
-  const y = rawYaw(); for (let i = 0; i < k; i++) leg.yaws.push(y); const d = Route.diff(s.h, y + off);
-  if (Math.abs(d) < 35) { if (leg.pg > 1 && leg.pg < s.dist - 2) off += d * .08; return; } // ทิศค่อยๆ เลื่อน ดึงกลับทีละนิด
-  const m = mean(leg.yaws.slice(-6)), far = Route.diff(s.h, m.h + off), nx = S.steps[S.idx + 1]; if (leg.asked || leg.yaws.length < 6 || m.r < .96 || Math.abs(far) < 50) return; leg.asked = true;
-  const turned = nx?.kind === 'walk' && Math.abs(Route.diff(nx.h, m.h + off)) < 35; navigator.vibrate?.(70);
-  if (trust && !turned) return tip(L('ทางนี้ไม่ตรงกับเส้นทาง หยุดแล้วหันตามลูกศร', 'This is not the way. Stop and turn with the arrow.'), 6000);
-  pick(L('ทางที่เดินไม่ตรงกับลูกศร', 'You are not walking with the arrow'), L('ช่วยบอกระบบว่าตอนนี้เป็นแบบไหน', 'Tell us which one is right.'), [turned && { t: L('เลี้ยวแล้ว ไปต่อ', 'I have turned, go on'), turned }, { t: L('มาถูกทางแล้ว ปรับลูกศร', 'I am on the right way, fix the arrow'), fix: far }, { t: L('จะหันตามลูกศร', 'I will follow the arrow') }].filter(Boolean), o => { if (o.turned) { leg.yaws = []; reached(); } else if (o.fix != null) { off += o.fix; moveTo(leg.pg + 6 * pace()); } });
+function walked(k) {
+  const s = onWalk(), nx = S.steps[S.idx + 1];
+  if (!s || !raw || S.wheel || $('dCal').open || leg.low || document.hidden) return;
+  if (performance.now() - tiltAt > 3000) return confidence('direction');
+  const y = rawYaw(), h = y + off, d = Route.diff(s.h, h);
+  const atTurn = nx?.kind === 'walk' && Math.abs(Route.diff(nx.h, s.h)) >= 45 &&
+    Math.abs(Route.diff(nx.h, h)) < 25 && Math.abs(d) > 35;
+  if (atTurn) {
+    const carry = leg.track.turn(k);
+    if (carry) {
+      reached(true);
+      if (onWalk() === nx) {
+        leg.clean = false;
+        leg.n = carry.count;
+        leg.track = Sense.progress(nx.dist, carry.pace);
+        const result = leg.track.forward(carry.count);
+        if (result.uncertain) confidence('position');
+        else moveTo(result.position);
+      }
+      return;
+    }
+  } else leg.track.interrupt();
+
+  // ไม่ให้การมองข้างทางหรือหันกลับมาดึงทิศลูกศรและระยะให้ตามไปด้วย
+  if (Math.abs(d) > 35) {
+    for (let i = 0; i < k; i++) leg.rejected.push(y);
+    if (leg.rejected.length < 6) return;
+    const missed = mean(leg.rejected);
+    confidence('direction');
+    navigator.vibrate?.(70);
+    const options = [{ t: L('ยืนยันจุดที่อยู่', 'Confirm position'), action: 'point' },
+      { t: L('ตั้งทิศใหม่', 'Re-align'), action: 'align' }];
+    if (!trust && missed.r >= .96) options.unshift({ t: L('มาถูกทางแล้ว ปรับลูกศร', 'I am on the right way, fix the arrow'), action: 'fix' });
+    pick(L('ทิศที่เดินไม่ตรงกับลูกศร', 'Direction differs from the arrow'),
+      L('หยุดเดินก่อน แล้วเลือกวิธีตรวจสอบ', 'Please stop before checking.'), options, o => {
+        if (o.action === 'point') return confirmPosition();
+        if (o.action === 'align') return askTilt();
+        off = Route.diff(s.h, missed.h);
+        orientNow(true);
+        leg.yaws = [];
+        const result = leg.track.forward(leg.rejected.length);
+        leg.rejected = [];
+        confidence(result.uncertain ? 'position' : '');
+        moveTo(result.position);
+      });
+    return;
+  }
+
+  leg.rejected = [];
+  for (let i = 0; i < k; i++) leg.yaws.push(y);
+  const m = mean(leg.yaws.slice(-6));
+  if (leg.yaws.length >= 6 && m.r < .9) return confidence('direction');
+  if (!trust && leg.yaws.length >= 4 && m.r >= .98 && leg.pg < s.dist - 2) {
+    const drift = Route.diff(s.h, m.h + off);
+    if (Math.abs(drift) <= 25) { off += Math.max(-2, Math.min(2, drift * .12)); orientNow(); }
+  }
+  leg.n += k;
+  const result = leg.track.forward(k);
+  if (result.uncertain) confidence('position');
+  else moveTo(result.position);
 }
-function settle(s) { // เดินจบช่วง: ทิศเฉลี่ยที่เดินมาคือทิศของทางเดินช่วงนั้น
-  const a = leg.yaws.slice(1, -1), m = mean(a); if (!raw || s.kind !== 'walk' || a.length < 4 || m.r < .94) return; const d = Route.diff(s.h, m.h + off); if (Math.abs(d) < 3) return; off += d;
-  if (Math.abs(d) > 20) setTimeout(() => tip(L('ปรับทิศลูกศรตามทางที่เดินมาให้แล้ว', 'The arrow now matches the way you walked.'), 3500), 300);
+function settle(s) {
+  if (trust || !raw || leg.low || s.kind !== 'walk') return;
+  const a = leg.yaws.slice(1, -1), m = mean(a);
+  if (a.length < 4 || m.r < .96) return;
+  const d = Route.diff(s.h, m.h + off);
+  if (Math.abs(d) >= 3 && Math.abs(d) <= 25) { off += d; orientNow(); }
 }
 
 /* ---------- แผงจอกว้าง ---------- */
@@ -342,14 +471,14 @@ document.addEventListener('click', e => {
   else if (b.dataset.sign) { S.start = b.dataset.sign; S.known = true; S.manual = false; $('dScan').close(); clearTimeout(autoT); home(true); }
 });
 $('openScan').onclick = $('stScan').onclick = () => $('dScan').showModal(); $('openDemo').onclick = () => $('dDemo').showModal();
-$('planBack').innerHTML = ic('prev'); $('planBack').onclick = () => Campus.open({ from: S.start, to: S.dest }); $('start').onclick = () => { S.sim = true; begin(); }; $('startAr').onclick = () => { S.sim = false; begin(); if (S.view === 'nav') startCam(); }; $('next').onclick = advance; $('quit').onclick = () => { synth?.cancel(); store.set('trip', null); S.auto = false; S.start = S.steps[S.idx]?.from || S.start; home(); };
+$('planBack').innerHTML = ic('prev'); $('planBack').onclick = () => Campus.open({ from: S.start, to: S.dest }); $('start').onclick = () => { S.sim = true; begin(); }; $('startAr').onclick = () => { S.sim = false; begin(); if (S.view === 'nav') startCam(); }; $('next').onclick = confirmPosition; $('quit').onclick = () => { synth?.cancel(); store.set('trip', null); S.auto = false; S.start = S.steps[S.idx]?.from || S.start; home(); };
 $('bLang').onclick = () => { Lang.set(Lang.en ? 'th' : 'en'); paintTheme(); signs(); home(); };
 const dark = () => getComputedStyle(document.body).colorScheme === 'dark' || (getComputedStyle(document.body).colorScheme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
 const paintTheme = () => { const d = dark(); $('bTheme').innerHTML = ic(d ? 'sun' : 'moon'); $('bTheme').setAttribute('aria-label', d ? L('เปลี่ยนเป็นโหมดสว่าง', 'Switch to light mode') : L('เปลี่ยนเป็นโหมดมืด', 'Switch to dark mode')); };
 $('bTheme').onclick = () => { const v = dark() ? 'light' : 'dark'; document.documentElement.dataset.theme = v; try { localStorage.setItem('ui.theme', v); } catch {} paintTheme(); Campus.paint(); }; paintTheme(); matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { paintTheme(); Campus.paint(); });
 $('doneHome').onclick = () => home(); $('liftSkip').onclick = onFloor; $('liftGo').onclick = () => map.demo ? onFloor() : scanSign(true);
 $('scanMap').onclick = () => { const to = waitLift ? S.dest : wantTo; to ? Campus.open({ to, ask: true }) : home(); }; $('scanBack').onclick = () => waitLift ? show('lift') : wantTo ? Campus.open({ to: wantTo }) : home();
-$('bMap').onclick = () => { S.showMap = !S.showMap; navMap(); }; $('bVoice').onclick = () => { S.voice = !S.voice; if (!S.voice) synth?.cancel(); navMap(); if (S.voice) { const s = S.steps[S.idx]; speak(`${s.title} ${s.sub}`); if (synth && !L(thai, eng) && synth.getVoices().length) tip(L('เครื่องนี้ยังไม่มีเสียงภาษาไทย ติดตั้งได้ในการตั้งค่าเครื่อง', 'This phone has no English voice. You can add one in its settings.')); } };
+$('bMap').onclick = () => { S.showMap = !S.showMap; navMap(); }; $('bVoice').onclick = () => { S.voice = !S.voice; if (!S.voice) synth?.cancel(); navMap(); if (S.voice) { const s = S.steps[S.idx]; speak([$('uncertain').hidden ? '' : $('uncertain').textContent, $('say').textContent, $('sub').textContent].join(' ')); if (synth && !L(thai, eng) && synth.getVoices().length) tip(L('เครื่องนี้ยังไม่มีเสียงภาษาไทย ติดตั้งได้ในการตั้งค่าเครื่อง', 'This phone has no English voice. You can add one in its settings.')); } };
 $('bCam').onclick = () => { S.sim = S.real; if (S.real) { stopCam(); step(); } else startCam(); };
 $('auto').onclick = () => { if (S.photo) return $('file').click(); if (S.real) return askTilt(); S.auto = !S.auto; navMap(); if (S.auto) advance(); else clearTimeout(autoT); };
 $('arPhoto').onclick = () => { $('dAr').close(); $('file').click(); }; $('file').onchange = e => { usePhoto(e.target.files[0]); e.target.value = ''; };

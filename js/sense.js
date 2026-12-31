@@ -13,6 +13,40 @@ const Sense = (() => {
     };
   }
 
+  // ระยะตามทางเดินหนึ่งช่วง ประเมินหลายความยาวก้าวพร้อมกัน
+  // น้ำหนักและขอบเขตเป็นค่าตั้งต้นสำหรับทดสอบ ไม่ใช่ความแม่นยำที่วัดหน้างาน
+  function progress(length, pace, start = 0) {
+    const samples = [-2, -1, 0, 1, 2].map((i, k) => ({
+      stride: pace * (1 + .1 * i), weight: [1, 4, 6, 4, 1][k] / 16
+    }));
+    let count = 0, turning = 0;
+    function estimate() {
+      let position = 0, near = 0, spread = 0, turnStride = 0;
+      for (const { stride, weight } of samples) {
+        const x = start + count * stride;
+        position += weight * x;
+        spread += weight * Math.abs(x - start - count * pace);
+        // ทางเลี้ยวเป็นหลักฐานได้เฉพาะเมื่อระยะที่เดินมาสอดคล้องกับแยก
+        if (Math.abs(length - x) <= Math.min(4, length * .25)) {
+          near += weight;
+          turnStride += weight * stride;
+        }
+      }
+      return { position, near, turnStride, uncertain: spread > 2 || position > length + 1 };
+    }
+    return {
+      forward(n) { count += n; turning = 0; return estimate(); },
+      turn(n) {
+        const { near, turnStride, uncertain } = estimate();
+        if (count < 3 || near < .65 || uncertain) return null;
+        turning += n;
+        // ให้น้ำหนักเฉพาะระยะก้าวที่เข้าได้กับแยก ใช้เพียงช่วงถัดไป ไม่บันทึก
+        return turning >= 3 ? { count: turning, pace: turnStride / near } : null;
+      },
+      interrupt() { turning = 0; }
+    };
+  }
+
   // QR บนผนังเป็นสี่เหลี่ยมจัตุรัส: ดูความเอียงของมุมทั้งสี่แล้วคำนวณว่าผนังหันไปทางไหนเทียบกับกล้อง
   // c = มุม [บนซ้าย บนขวา ล่างขวา ล่างซ้าย] เป็นสัดส่วน 0..1 ของภาพ, q = ทิศกล้อง; คืนทิศที่คนยืนหันเมื่อมองป้ายตรง ๆ
   function wall(c, fov, aspect, q) {
@@ -34,6 +68,6 @@ const Sense = (() => {
     const r = jsQR(x.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' }), l = r?.location;
     return r?.data ? { text: r.data, at: [l.topLeftCorner, l.topRightCorner, l.bottomRightCorner, l.bottomLeftCorner].map(p => [p.x / cv.width, p.y / cv.height]) } : null;
   }
-  return { stepper, readQr, wall };
+  return { stepper, progress, readQr, wall };
 })();
 if (typeof module !== 'undefined') module.exports = Sense;
