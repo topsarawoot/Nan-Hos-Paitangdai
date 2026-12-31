@@ -153,8 +153,8 @@ const Campus = (() => {
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('wheel', e => { e.preventDefault(); goal = null; touched(); orbit.d = lim(orbit.d * Math.exp(e.deltaY * .001), ...ZOOM); controls(); }, { passive: false });
   }
   const ray = typeof THREE === 'undefined' ? null : new THREE.Raycaster();
-  function pick(e) { if (C.find) return shutFind(true); if (mode() === 'route' && !C.nav) return;
-    const on = tags.find(g => g.e.onclick && g.e.style.visibility !== 'hidden' && (q => e.clientX >= q.left - 4 && e.clientX <= q.right + 4 && e.clientY >= q.top - 4 && e.clientY <= q.bottom + 4)(g.e.getBoundingClientRect())); if (on) return on.e.click(); // ป้ายไม่รับนิ้วเอง ลากผ่านป้ายจึงเลื่อนแผนที่ได้
+  function pick(e) { if (C.find) return shutFind(true);
+    const on = tags.find(g => g.e.onclick && g.e.style.visibility !== 'hidden' && (q => e.clientX >= q.left - 4 && e.clientX <= q.right + 4 && e.clientY >= q.top - 4 && e.clientY <= q.bottom + 4)(g.e.getBoundingClientRect())); if (on) return on.e.click(); if (mode() === 'route' && !C.nav) return; // ป้ายไม่รับนิ้วเอง ลากผ่านป้ายจึงเลื่อนแผนที่ได้
     const r = $('c3').getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam); const hit = ray.intersectObjects(root.children, false).find(h => h.object.visible && (h.object.userData.b || h.object.userData.cap) && h.point.y <= (cuts.get(h.object.userData.b)?.y ?? 9e3) + (h.object.userData.room ? 9 : .2)); if (!hit) { if (C.b) leave(); return; }
     const u = hit.object.userData, b = A().bld(u.b || u.cap); if (b.context) return A().tip(L(`${b.short_th} ยังไม่มีแผนที่ในแอป`, `No map of ${b.short_en} yet`), 2600);
     if (C.nav) return peek(b);
@@ -168,7 +168,7 @@ const Campus = (() => {
     if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { ren.setSize(w, h, false); if (!C.moved && !C.find) view(true); }
     const dt = Math.min(.2, (t - (clock || t)) / 1000); clock = t; if (slide(dt)) last = ''; walk(dt);
     if (goal) { goal.t0 ||= t; goal.k = Math.min(1, (t - goal.t0 + 8) / goal.ms); const k = 1 - Math.pow(1 - goal.k, 3); for (const q in orbit) orbit[q] = goal.a[q] + (goal.b[q] - goal.a[q]) * k; if (goal.k === 1) goal = null; }
-    place(orbit); if (dots.length) { const L = path.userData.len, S = path.userData.at; dots.forEach((o, i) => { o.position.copy(S(((still.matches ? 0 : t * .014) + i * L / dots.length) % L)); o.visible = path.userData.h == null || Math.abs(o.position.y - path.userData.h) < 1.4; }); } const now = Object.values(orbit).map(v => v.toFixed(4)).join() + w + h + night; if (now === last && !dots.length) return void (loop = requestAnimationFrame(frame)); last = now; ren.render(scene, cam); // นิ่งแล้วไม่วาดซ้ำ ประหยัดแบตเตอรี่
+    place(orbit); if (dots.length) { const L = path.userData.len, S = path.userData.at; dots.forEach((o, i) => { o.position.copy(S(((still.matches ? 0 : t * .014) + i * L / dots.length) % L)); o.visible = path.userData.h == null || Math.abs(o.position.y - path.userData.h) < 1.4; }); } const now = Object.values(orbit).map(v => v.toFixed(4)).join() + w + h + night; if (now === last && !dots.length) return void (cancelAnimationFrame(loop), loop = requestAnimationFrame(frame)); last = now; ren.render(scene, cam); // นิ่งแล้วไม่วาดซ้ำ ประหยัดแบตเตอรี่
     const v = new THREE.Vector3(), used = [], box0 = c.getBoundingClientRect(); for (const id of ['cTop', 'cSheet', 'cPop', 'cCtl', 'cLvl', 'cMode', 'xTop', 'xHere', 'xDock', 'nTop', 'nFoot']) if (!$(id).hidden && $(id).offsetWidth) { const q = $(id).getBoundingClientRect(); used.push([q.left - box0.left - 6, q.top - box0.top - 6, q.right - box0.left + 6, q.bottom - box0.top + 6]); }
     for (const g of tags) {
       if (g.near && orbit.d > g.near) { g.e.style.visibility = 'hidden'; continue; }
@@ -181,11 +181,19 @@ const Campus = (() => {
       g.e.style.visibility = hit ? 'hidden' : ''; if (!hit && !g.me) used.push(r);
       g.e.style.transform = `translate(${gx.toFixed(1)}px,${gy.toFixed(1)}px) translate(-50%,-100%)`;
     }
-    loop = requestAnimationFrame(frame);
+    cancelAnimationFrame(loop); loop = requestAnimationFrame(frame);
   }
   const wake = () => { last = ''; if (!loop) loop = requestAnimationFrame(frame); };
 
   /* ---------- เส้นทางบนฉาก ---------- */
+  const spot = k => new THREE.Vector3(k.x, lvl(A().bld(k.building), k.floor) + .9, k.y);
+  function drawOther(way, thin) { // อีกทางหนึ่ง เส้นเทาบางใต้เส้นหลัก แตะป้ายเพื่อเลือก
+    const P = [way.path[0].from, ...way.path.map(x => x.to)].map(id => spot(n(id))), ball = new THREE.SphereGeometry(1, 10, 8), segs = path.userData.segs, main = path.userData.pts;
+    for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], L = a.distanceTo(b); if (L < .1) continue; const seg = { y: Math.min(a.y, b.y), y1: Math.max(a.y, b.y), m: [], soft: true };
+      for (const [r, c, o] of [[thin ? .74 : 1.3, '#ffffff', 16], [thin ? .44 : .8, '#6b6272', 17]]) { const m = new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, fog: false }), g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), m); g.position.copy(a).add(b).multiplyScalar(.5); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); g.renderOrder = o; path.add(g); for (const q of [a, b]) { const e = new THREE.Mesh(ball, m); e.scale.setScalar(r); e.position.copy(q); e.renderOrder = o; path.add(e); } seg.m.push(m); } segs.push(seg); }
+    const far = p => Math.min(...main.slice(1).map((b, i) => new THREE.Line3(main[i], b).closestPointToPoint(p, true, new THREE.Vector3()).distanceTo(p))), mid = P.slice(1).flatMap((b, i) => [.25, .5, .75, 1].map(t => P[i].clone().lerp(b, t))).map(p => [far(p), p]).sort((a, b) => b[0] - a[0]); // ป้ายอยู่ตรงที่ห่างจากเส้นหลักที่สุด
+    path.userData.other = P; path.userData.fork = mid.slice(0, 40).flatMap(([d, q]) => d > 3 ? [q, q.clone().setY(q.y - 7)] : []);
+  }
   function drawPath(steps, thin) { // thin = ดูในอาคาร เส้นต้องแคบกว่าทางเดิน
     path.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); path.clear(); dots = []; if (!steps) return;
     const at = k => new THREE.Vector3(k.x, lvl(A().bld(k.building), k.floor) + .9, k.y), P = [at(n(steps[0].from))], cut = [0], mark = [], lv = [], [r0, r1] = thin ? [.92, .58] : [1.55, 1];
@@ -198,7 +206,7 @@ const Campus = (() => {
     for (let i = 0; i < Math.max(3, Math.round(L / 14)); i++) { const o = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true, fog: false })); o.scale.setScalar(thin ? .5 : .85); o.renderOrder = 23; path.add(o); dots.push(o); }
     return P;
   }
-  function tint(h) { path.userData.h = h == null ? null : h + .9; for (const s of path.userData.segs || []) { const on = h == null || s.y - .9 < h + 1.2 && s.y1 - .9 > h - 1.2; const up = s.y1 - s.y > 1, k = !C.nav || h == null ? on ? 1 : .22 : up ? C.nav.st[C.nav.i]?.kind === 'walk' ? 0 : .75 : on ? 1 : 0; s.m.forEach(m => { m.opacity = k; m.visible = k > 0; }); } } // เส้นของชั้นอื่นจางลง
+  function tint(h) { path.userData.h = h == null ? null : h + .9; for (const s of path.userData.segs || []) { const on = h == null || s.y - .9 < h + 1.2 && s.y1 - .9 > h - 1.2, top = s.soft ? .8 : 1; const up = s.y1 - s.y > 1, k = !C.nav || h == null ? on ? 1 : .22 : up ? C.nav.st[C.nav.i]?.kind === 'walk' ? 0 : .75 : on ? 1 : 0; s.m.forEach(m => { m.opacity = k * top; m.visible = k > 0; }); } } // เส้นของชั้นอื่นจางลง
   // วงกลมน้ำเงิน = คุณอยู่ตรงนี้  ธงแดง = ที่ที่จะไป  ธงตาหมากรุก = เส้นชัยตอนนำทาง
   const FLAG = done => `<svg class="flag" viewBox="0 0 72 54" aria-hidden="true"><ellipse cx="36" cy="50.500" rx="8" ry="3" fill="rgba(20,6,26,.35)"/><path d="M36 50V5" stroke="#2d1736" stroke-width="5" stroke-linecap="round"/><path d="M36 50V5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><g class="cloth">${done ? `<path d="M37.500 6h30v21h-30z" fill="#fff" stroke="#1c1022" stroke-width="2"/><path d="M37.500 6h7.500v7h-7.500zM52.500 6h7.500v7h-7.500zM45 13h7.500v7H45zM60 13h7.500v7H60zM37.500 20h7.500v7h-7.500zM52.500 20h7.500v7h-7.500z" fill="#1c1022"/>` : '<path d="M37.500 5.500c7-3 13 4 28 0-3.500 4-3.500 13 0 18-13 4-20-3-28 .5z" fill="#e0162b" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>'}</g></svg>`;
   const flagAt = (id, p, done) => { const g = tag(`<span class="lb"><b>${esc(A().sh(n(id)))}</b><small>${esc(A().full(n(id)))}</small></span>${FLAG(done)}`, p, 'end goal', null); g.e.setAttribute('aria-label', L('จุดหมาย', 'Destination')); return g; };
@@ -206,7 +214,8 @@ const Campus = (() => {
   function tag(html, p, cls, click) { const e = document.createElement(click ? 'button' : 'div'); e.className = 'tag3 ' + cls; e.innerHTML = html; if (click) e.onclick = click; $('c3tags').append(e); tags.push({ e, p, end: cls.startsWith('end'), far: cls === 'far', rank: 0 }); return tags[tags.length - 1]; }
 
   /* ---------- หน้าจอ ---------- */
-  const steps = () => C.from && C.to ? A().route(C.from, C.to) : null, outside = s => { const l = [...new Set(s.flatMap(x => (x.edges || []).flatMap(e => [n(e.from).building, n(e.to).building])))]; return l.length > 1 || l.some(id => A().bld(id).walkway || A().bld(id).hidden); }; // ทางเดินนอกตึกไม่มีชั้นให้เปิดดู
+  const ways = () => C.from && C.to ? A().ways(C.from, C.to) : [], chosen = () => { const l = ways(), k = [C.from, C.to, A().S.wheel].join(); if (C.wayOf !== k) { C.wayOf = k; C.way = 0; } return l[C.way = Math.min(C.way, l.length - 1)] || (C.way = 0, null); };
+  const steps = () => chosen()?.st || null, outside = s => { const l = [...new Set(s.flatMap(x => (x.edges || []).flatMap(e => [n(e.from).building, n(e.to).building])))]; return l.length > 1 || l.some(id => A().bld(id).walkway || A().bld(id).hidden); }; // ทางเดินนอกตึกไม่มีชั้นให้เปิดดู
   const NEAR = 170, mode = () => C.pick ? C.b ? 'floor' : 'all' : 'route', other = () => C.pick === 'from' ? 'to' : 'from', ui = () => C.nav ? 'nav' : C.find ? 'find' : !C.pick ? 'route' : C.to ? 'where' : 'home';
   const what = b => L(b.note_th, b.note_en) || A().nm(b).replace(/^(อาคาร|Building) \S+?,? /, '');
   const label = id => { const k = n(id); return `${esc(A().nm(k))}<small>${esc(A().full(k))}</small>`; };
@@ -215,17 +224,32 @@ const Campus = (() => {
     const footprint = (b, f) => { const P = Floors.plates(b, f), x = Math.min(...P.map(p => p[0])), z = Math.min(...P.map(p => p[1])); return [x, z, Math.max(...P.map(p => p[0] + p[2])) - x, Math.max(...P.map(p => p[1] + p[3])) - z]; };
     if (C.b) { const b = A().bld(C.b), y = lvl(b, C.f || 1); return fly(frameOn(around(...footprint(b, C.f || 1), y, y + 3), baseYaw(), 1), now); }
     if (C.nav) return navView(now, around, footprint);
-    if (mode() === 'route' && path.userData.pts) { const P = path.userData.pts; return fly(frameOn([...P, ...P.map(p => p.clone().setY(p.y + (C.solo ? 3 : 10))), ...(C.solo ? around(...footprint(focus().b, focus().f), focus().h, focus().h) : [])], wide ? -.42 : -.98, C.solo ? 1 : .8, C.solo ? 0 : 130), now); }
+    if (mode() === 'route' && path.userData.pts) { const P = [...path.userData.pts, ...(C.solo ? [] : path.userData.other || [])]; return fly(frameOn([...P, ...P.map(p => p.clone().setY(p.y + (C.solo ? 3 : 10))), ...(C.solo ? around(...footprint(focus().b, focus().f), focus().h, focus().h) : [])], wide ? -.42 : -.98, C.solo ? 1 : .8, C.solo ? 0 : 130), now); }
     const o = C.pick && C[other()] && n(C[other()]); // รู้ปลายทางหรือจุดที่ยืนแล้ว พาแผนที่ไปตรงนั้น
     if (o) { const g = 34, h = A().bld(o.building).walkway ? 6 : roofOf(A().bld(o.building)) + 12; return fly(frameOn(around(o.x - g, o.y - g, g * 2, g * 2, 0, h), baseYaw(), .88), now); }
     if (mode() !== 'route') fly(frameOn(pts, baseYaw(), wide ? .72 : C.inside ? 1.02 : .88), now);
   }
   const asks = k => k === 'from' ? L('คุณอยู่ที่ไหน', 'Where are you?') : L('คุณจะไปที่ไหน', 'Where to?');
-  // เวลาของทั้งสองวิธี ให้เทียบกันก่อนเลือก
   function modes() {
-    const S = A().S, w0 = S.wheel, min = w => { S.wheel = w; const r = steps(); return r ? `${Route.minutes(r, A().speed())} ${L('นาที', 'min')}` : L('ไม่มีทาง', 'no route'); }, a = min(false), b = min(true); S.wheel = w0;
-    $('mWalk').innerHTML = `${A().ic('walk')}<span>${L('เดิน', 'Walk')} ${a}</span>`; $('mWheel').innerHTML = `${A().ic('wheel')}<span>${L('รถเข็น', 'Chair')} ${b}</span>`; $('mWalk').setAttribute('aria-pressed', !w0); $('mWheel').setAttribute('aria-pressed', w0);
+    const w0 = A().S.wheel, no = w => w === w0 || A().can(C.from, C.to, w) ? '' : ` ${L('ไม่มีทาง', 'no route')}`;
+    $('mWalk').innerHTML = `${A().ic('walk')}<span>${L('เดิน', 'Walk')}${no(false)}</span>`; $('mWheel').innerHTML = `${A().ic('wheel')}<span>${L('รถเข็น', 'Chair')}${no(true)}</span>`; $('mWalk').setAttribute('aria-pressed', !w0); $('mWheel').setAttribute('aria-pressed', w0);
   }
+
+  /* ---------- ให้เลือกได้ 2 ทาง ---------- */
+  const mins = st => `${Route.minutes(st, A().speed())}\u00a0${L('นาที', 'min')}`, bare = t => t.replace(/^the /, '');
+  function rideName(x) { const k = n(x.from), b = A().bld(k.building), at = A().sh(b), nm = bare(A().sh(k)), Up = nm[0].toUpperCase() + nm.slice(1); if (x.e.kind === 'lift') return L(`ลิฟต์${at}`, `${at} lift`); return b.hidden || b.walkway || nm.includes(at) ? Up : /^(บันได|stairs)$/.test(nm) ? L(`บันได${at}`, `${at} stairs`) : L(`${nm} ${at}`, `${Up}, ${at}`); }
+  function about(w, o) { // บอกสิ่งที่ทำให้ทางนี้ต่างจากอีกทาง: ขึ้นลงตรงไหน ถ้าเหมือนกันจึงบอกว่าผ่านอะไร
+    const ride = p => p.filter(x => x.e.kind !== 'walk'), names = p => [...new Set(ride(p).map(rideName))], mine = names(w.path), out = [mine.join(L(' แล้ว', ', then '))];
+    if (o && mine.join() === names(o.path).join()) { const seen = new Set(o.path.flatMap(x => [x.from, x.to])), went = new Set([...seen].map(id => n(id).building)), sum = {}; for (const x of w.path) if (x.e.kind === 'walk' && !seen.has(x.to)) { const b = n(x.to).building; sum[b] = (sum[b] || 0) + x.e.distance_m; }
+      const b = Object.keys(sum).filter(b => !went.has(b)).sort((a, c) => sum[c] - sum[a])[0], ks = w.path.map(x => n(x.to)).filter(k => !seen.has(k.id) && A().sh(k)), k = ks.find(k => k.type === 'poi') || ks[ks.length >> 1], d = Route.total(w.st) - Route.total(o.st);
+      const nm = b ? A().sh(A().bld(b)) : k && bare(A().sh(k)); out.push(nm ? L(/^[ก-๙]/.test(nm) ? 'ผ่าน' : 'ผ่าน ', 'Past ') + nm : d < 0 ? L(`สั้นกว่า ${-d}\u00a0เมตร`, `${-d}\u00a0m shorter`) : L(`ไกลกว่า ${d}\u00a0เมตร`, `${d}\u00a0m longer`)); }
+    const up = w.st.reduce((s, x) => s + (x.step || 0), 0); if (up) out.push(L(`มีบันได\u00a0${up}\u00a0ขั้น`, `${up} steps`)); if (!mine.length && !o) out.push(up ? '' : L('ไม่ผ่านบันได', 'No stairs'));
+    const k = ride(w.path); return [k.some(x => x.e.kind === 'stairs') || up ? 'stairs' : k.length ? 'lift' : 'walk', out.filter(Boolean).join(' ')];
+  }
+  function wayList() { const l = ways(); $('cWays').hidden = !l.length; $('cWays').classList.toggle('one', l.length === 1);
+    $('cWays').innerHTML = l.map((w, i) => { const [ic, t] = about(w, l[1 - i]), row = `${l.length > 1 ? `<i class="no">${i + 1}</i>` : ''}<span class="t"><b>${mins(w.st)}</b> <span>${Route.total(w.st)}\u00a0${L('เมตร', 'm')}</span>${l.length > 1 && !i ? `<em>${L('แนะนำ', 'Best')}</em>` : ''}</span><small>${A().ic(ic)}<span>${esc(A().tie(t))}</span></small>`; return l.length > 1 ? `<button data-way="${i}" aria-pressed="${i === C.way}">${row}<i class="ck">${A().ic('check')}</i></button>` : `<div>${row}</div>`; }).join(''); }
+  function setWay(i) { if (C.way === i || !ways()[i]) return; C.way = i; render(false, C.moved); A().speak(`${L('เลือกทาง', 'Way')} ${i + 1} ${mins(steps())}`); $('cWays').querySelector(`[data-way="${i}"]`)?.focus({ preventScroll: true }); }
+
   function chrome(u) { // แถบบน แถบล่าง และช่องพิมพ์ ตามขั้นที่อยู่
     const S = A().S;
     for (const [k, el] of [['from', 'cFrom'], ['to', 'cTo']]) {
@@ -261,6 +285,7 @@ const Campus = (() => {
     if (N) { flagAt(C.to, P[P.length - 1].clone(), true); N.me = meAt(path.userData.at(N.d)); }
     else if (way && P) { meAt(P[0].clone(), A().sh(n(C.from))); flagAt(C.to, P[P.length - 1].clone()); }
     if (way && P && !F) floorTags();
+    if (!N && way && path.userData.fork?.length) { const o = 1 - C.way, w = ways()[o], g = tag(`<b>${L('ทาง', 'Way')} ${o + 1}</b><small>${mins(w.st)}</small>`, path.userData.fork[0], 'way2', () => setWay(o)); g.rank = .2; g.alts = path.userData.fork; }
     for (const b of real()) { if (b.id === set?.building || F && b === F.b || N && !on && !N.over && way.has(b.id)) continue; // ไม่ให้ชื่อตึกทับเส้นทาง
       const [x, z, w, d] = b.plates['*'][0], c = cuts.get(b.id), y = c && c.to < tall(b) ? c.to + 4 : tall(b) + 9; tag(`<b>${esc(A().sh(b))}</b>${way ? '' : `<small>${esc(what(b))}</small>`}`, new THREE.Vector3(x + w / 2, y, z + d / 2), 'bld', way && !N ? null : () => N ? peek(b) : enter(b.id)).rank = way ? way.has(b.id) ? 2 : 5 : b.frame === false ? 3 : 1; }
     if (!way) for (const b of A().map.buildings.filter(b => b.context && !b.future && !b.quiet)) { const [x, z, w, d] = b.plates['*'][0]; tag(`<b>${esc(A().sh(b))}</b>`, new THREE.Vector3(x + w / 2, tall(b) + 2, z + d / 2), 'far', null).rank = 6; }
@@ -272,7 +297,7 @@ const Campus = (() => {
     const m = mode(), u = ui(), S = A().S, st = m === 'route' ? steps() : null, out = st && outside(st); C.solo = !!st && !out; if (C.b) { const l = inside(A().bld(C.b)); if (!l.some(x => x[0] === C.f)) C.f = l[0]?.[0] ?? 1; } chrome(u);
     const flat = dead && m === 'route', sheet = m === 'route' && !C.nav || dead && m === 'all' && !C.find;
     $('campus').classList.toggle('flat', dead); $('campus').classList.toggle('dead', dead); $('campus').classList.toggle('finding', C.find); $('c3').hidden = $('c3tags').hidden = dead; $('nTop').hidden = $('nFoot').hidden = !C.nav; $('c2').hidden = !flat; $('cSheet').hidden = !sheet; $('cPop').hidden = m !== 'floor';
-    $('c3dNav').hidden = !st || dead; $('cGo').hidden = $('cSteps').hidden = !st; $('cNote').hidden = true;
+    $('c3dNav').hidden = !st || dead; $('cGo').hidden = $('cSteps').hidden = !st; $('cNote').hidden = $('cWays').hidden = true; $('cSum').hidden = !!st && m === 'route'; if (st) A().keep(chosen().path);
     $('campus').dataset.mode = m; $('cList').className = m === 'route' ? 'rows' : 'cards'; if (!dead) aim();
     const B = real(), who = C.pick === 'from', gates = A().map.nodes.filter(k => k.type === 'entry' && (A().bld(k.building).walkway || k.gate));
     if (m !== 'route') {
@@ -281,10 +306,10 @@ const Campus = (() => {
       else { drawPath(null); glow(); labels(); }
       if (m === 'floor') popup();
     } else {
-      $('cList').innerHTML = ''; if (!dead) { glow(); drawPath(st, opened()); if (st && opened()) tint(focus().h); if (st) labels(); else { tags = []; $('c3tags').replaceChildren(); } } if (!st) { $('cTitle').textContent = L('ยังไม่มีทางไป ทางที่ใช้ได้ปิดอยู่', 'No route right now'); $('cSub').innerHTML = ''; $('cList').innerHTML = roomSearch.call; }
+      $('cList').innerHTML = ''; if (!dead) { glow(); drawPath(st, opened()); if (st && !C.nav && ways()[1]) drawOther(ways()[1 - C.way], opened()); if (st && opened()) tint(focus().h); if (st) labels(); else { tags = []; $('c3tags').replaceChildren(); } } if (!st) { $('cTitle').textContent = L('ยังไม่มีทางไป ทางที่ใช้ได้ปิดอยู่', 'No route right now'); $('cSub').innerHTML = ''; $('cList').innerHTML = roomSearch.call; }
       else {
-        $('cTitle').innerHTML = `<b>${Route.minutes(st, A().speed())}</b> ${L('นาที', 'min')} <span>${Route.total(st)} ${L('เมตร', 'm')}</span>`; $('cSub').textContent = st.some(s => s.kind === 'stairs' || s.step) ? L('ทางนี้มีบันได', 'This way has stairs') : A().climb(n(C.to)) ? L('ถึงตึกแล้วขึ้นบันได ตึกนี้ไม่มีลิฟต์', 'Then stairs inside. No lift there.') : A().rough(st) ? '' : L('ไม่ผ่านบันได', 'No stairs');
-        const t = A().notes(C.from, C.to, st); $('cNote').hidden = !t; $('cNote').textContent = t;
+        wayList();
+        const t = [A().climb(n(C.to)) ? L('ถึงตึกแล้วขึ้นบันได ตึกนี้ไม่มีลิฟต์', 'Then stairs inside. No lift there.') : '', A().notes(C.from, C.to, st)].filter(Boolean).join(' '); $('cNote').hidden = !t; $('cNote').textContent = t;
         if (dead) A().maps($('c2'), A().routeZones(st), { steps: st, at: C.from, dest: C.to });
       }
     }
@@ -335,22 +360,39 @@ const Campus = (() => {
   }
   /* ---------- นำทางบนแผนที่ 3 มิติ ทีละช่วง ---------- */
   // ในตึกไม่มี GPS ผู้ใช้กด "ถัดไป" เองเมื่อเดินถึง เริ่มจากมุมนอกอาคาร แล้วกดตึกหรือปุ่ม "ในอาคาร" เพื่อเปิดดูชั้นที่กำลังเดิน
-  function navStart() { const st = steps(); if (!st || dead) return; C.nav = { st, i: 0, d: 0, to: 0, inside: !outside(st), look: null, over: outside(st) }; navShow(); navSay(); if (!C.nav.inside) A().tip(L('แตะตึก หรือกด "ในอาคาร" เพื่อเห็นทางเดินข้างใน', 'Tap a building or "Inside" to see the corridors'), 4200); }
+  function navStart() { const st = steps(); if (!st || dead) return; C.nav = { st, i: 0, d: 0, to: 0, t: 0, play: false, inside: !outside(st), look: null, over: outside(st) }; navShow(); navSay(); if (!C.nav.inside) A().tip(L('กดเล่นหรือลากแถบเพื่อดูทาง กด "ในอาคาร" เพื่อเห็นข้างใน', 'Press play or drag the bar to watch the way. "Inside" opens the buildings.'), 4200); }
   function navShow() { render(); hud(); }
   function hud() {
     const N = C.nav, s = N.st[N.i], end = n(C.to), last = N.i === N.st.length - 1, up = end.up && end.up !== end.floor;
-    $('nTurn').innerHTML = A().ic(s ? s.turn : 'check'); $('nSay').textContent = s ? s.title : L(`ถึง${end.name_th}แล้ว`, `Arrived at ${A().nm(end)}`); $('nSub').textContent = s ? s.sub : up ? A().climb(end) ? L(`อยู่ชั้น\u00a0${end.up} ขึ้นบันไดในตึกต่อ`, `It is on Floor\u00a0${end.up}, by stairs`) : L(`อยู่ชั้น\u00a0${end.up} ของตึกนี้`, `It is on Floor\u00a0${end.up} of this building`) : A().full(end);
+    $('nTurn').innerHTML = A().ic(s ? s.turn : 'check'); $('nSay').textContent = s ? s.title : L(`ถึง${end.name_th}${/[\w)]$/.test(end.name_th) ? ' ' : ''}แล้ว`, `Arrived at ${A().nm(end)}`); $('nSub').textContent = s ? s.sub : up ? A().climb(end) ? L(`อยู่ชั้น\u00a0${end.up} ขึ้นบันไดในตึกต่อ`, `It is on Floor\u00a0${end.up}, by stairs`) : L(`อยู่ชั้น\u00a0${end.up} ของตึกนี้`, `It is on Floor\u00a0${end.up} of this building`) : A().full(end);
     { const f = s ? n(s.to).floor : end.floor; $('nSub').insertAdjacentHTML('afterbegin', `<em class="lv" style="--f:${A().ftone(f)}">${L('ชั้น', 'Floor')} ${f}</em> `); }
-    $('nBar').innerHTML = N.st.map((_, i) => `<i class="${i < N.i ? 'on' : i === N.i ? 'now' : ''}"></i>`).join(''); $('nCount').textContent = s ? `${N.i + 1}/${N.st.length}` : '';
-    $('nPrev').disabled = !N.i; $('nNextT').textContent = !s ? L('เสร็จสิ้น', 'Done') : s.kind !== 'walk' ? L(`ถึงชั้น\u00a0${n(s.to).floor} แล้ว`, `I am on Floor\u00a0${n(s.to).floor}`) : last ? L('ถึงแล้ว', 'I am here') : L('ถัดไป', 'Next'); $('nAr').hidden = !s;
+    $('nCount').textContent = s ? `${N.i + 1}/${N.st.length}` : '';
+    $('nPrev').disabled = !N.i; $('nNextT').textContent = !s ? N.seen ? L('กลับไปต้นทาง', 'Back to the start') : L('เสร็จสิ้น', 'Done') : s.kind !== 'walk' ? L(`ถึงชั้น\u00a0${n(s.to).floor} แล้ว`, `I am on Floor\u00a0${n(s.to).floor}`) : last ? L('ถึงแล้ว', 'I am here') : L('ถัดไป', 'Next'); $('nAr').hidden = !s; $('nNext').classList.toggle('back', !s && !!N.seen); clip();
   }
   const navSay = () => { const N = C.nav, s = N.st[N.i]; A().speak(s ? s.title : $('nSay').textContent); };
   function navGo(k) {
-    const N = C.nav; if (N.i === N.st.length && k > 0) { const to = C.to; navStop(); return A().reach(to); }
-    N.i = lim(N.i + k, 0, N.st.length); N.to = N.i ? path.userData.mark[N.i - 1] : 0; N.look = null; N.over = false; if (N.i === 1 && k > 0) A().visit(C.to); navShow(); navSay();
+    const N = C.nav; N.play = false; if (N.i === N.st.length && k > 0 && N.seen) return seek(0, true); if (N.i === N.st.length && k > 0) { const to = C.to; navStop(); return A().reach(to); }
+    N.i = lim(N.i + k, 0, N.st.length); N.to = N.i ? path.userData.mark[N.i - 1] : 0; N.look = null; N.over = N.seen = false; if (N.i === 1 && k > 0) A().visit(C.to); navShow(); navSay();
   }
   function navStop() { C.nav = null; window.speechSynthesis?.cancel(); }
-  function walk(dt) { const N = C.nav; if (!N || N.d === N.to) return; const v = Math.max(9, Math.abs(N.to - N.d) * 2.4), k = v * dt; N.d = still.matches || Math.abs(N.to - N.d) <= k ? N.to : N.d + Math.sign(N.to - N.d) * k; if (N.me) N.me.p.copy(path.userData.at(N.d)); last = ''; }
+  function walk(dt) { const N = C.nav; if (N?.play) return seek(N.t + dt, true); if (!N || N.d === N.to) return; const v = Math.max(9, Math.abs(N.to - N.d) * 2.4), k = v * dt; N.d = still.matches || Math.abs(N.to - N.d) <= k ? N.to : N.d + Math.sign(N.to - N.d) * k; put(); N.t = timeAt(N.d); bar(); }
+  const put = () => { const N = C.nav; if (N.me) N.me.p.copy(path.userData.at(N.d)); last = ''; };
+
+  /* ---------- แถบเลื่อนดูทาง ตั้งแต่ต้นทางถึงปลายทาง ---------- */
+  // N.at = เวลาเริ่มของแต่ละช่วงในแถบ (วินาทีที่ใช้เล่น ไม่ใช่เวลาเดินจริง) ช่วงสั้นยังนานพอให้อ่านและฟังทัน
+  const marks = () => [0, ...path.userData.mark], ends = () => { const a = C.nav.at; return a[a.length - 1]; };
+  const timeAt = d => { const N = C.nav, M = marks(); let i = 0; while (i < N.st.length - 1 && d >= M[i + 1] - 1e-6) i++; return N.at[i] + (N.at[i + 1] - N.at[i]) * lim((d - M[i]) / (M[i + 1] - M[i] || 1), 0, 1); };
+  function clip() { // แบ่งแถบตามช่วง สีตามชั้น พร้อมเลขชั้นกำกับ
+    const N = C.nav, M = marks(); if (!N.at) { N.at = [0]; N.st.forEach((s, i) => N.at.push(N.at[i] + lim((M[i + 1] - M[i]) / 7, 3.4, 9))); $('nSeek').max = ends(); const T = ends(), fl = N.st.map(s => n(s.kind === 'walk' ? s.from : s.to).floor), html = N.st.map((s, i) => `<i style="flex-grow:${(N.at[i + 1] - N.at[i]).toFixed(2)};--f:${A().ftone(fl[i])}"></i>`).join(''); $('nSegs').innerHTML = html; $('nDone').innerHTML = html;
+      const W = $('nSegs').offsetWidth || 220; let free = 0; $('nFl').innerHTML = fl.map((f, i) => { if (i && fl[i - 1] === f) return ''; const x = Math.min(Math.max(N.at[i] / T * W, free), W - 46); if (x < free) return ''; free = x + 52; return `<span style="left:${x.toFixed(0)}px;--f:${A().ftone(f)}">${L('ชั้น', 'Fl.')}\u00a0${f}</span>`; }).join(''); N.t = timeAt(N.d); }
+    const s = N.st[N.i]; $('nSeek').setAttribute('aria-valuetext', `${$('nSay').textContent} ${s ? `${N.i + 1}/${N.st.length}` : ''}`); bar();
+  }
+  function bar() { const N = C.nav, T = ends(), end = N.t >= T - .01; $('nSeek').value = N.t; $('nDone').style.clipPath = `inset(-4px ${(100 - N.t / T * 100).toFixed(2)}% -4px 0)`; const k = N.play ? 'pause' : end ? 'again' : 'play'; if ($('nRun').dataset.k !== k) { $('nRun').dataset.k = k; $('nRun').innerHTML = A().ic(k); } $('nRun').setAttribute('aria-label', N.play ? L('หยุดชั่วคราว', 'Pause') : end ? L('ดูใหม่ตั้งแต่ต้น', 'Watch again') : L('เล่นดูทาง', 'Play')); }
+  function seek(t, say) {
+    const N = C.nav, M = marks(), T = ends(), was = N.i, over = N.over; N.t = t > T - .02 ? T : Math.max(0, t); let i = 0; while (i < N.st.length && N.t >= N.at[i + 1] - 1e-6) i++; N.i = i; N.look = null; N.over = false; N.seen = i === N.st.length; if (N.seen) N.play = false;
+    N.d = N.to = i < N.st.length ? M[i] + (M[i + 1] - M[i]) * (N.t - N.at[i]) / (N.at[i + 1] - N.at[i]) : path.userData.len; if (i !== was || over) { navShow(); if (say) navSay(); } put(); bar(); // เรียกจากในรอบวาดด้วย ห้ามสั่งวาดซ้ำตรงนี้
+  }
+  function run() { const N = C.nav, end = N.t >= ends() - .01; N.play = !N.play; if (N.play) { seek(end ? 0 : N.t, true); if (!N.t && !end) navSay(); } bar(); wake(); }
   function navView(now, around, footprint) { // หันภาพให้ทิศที่ต้องเดินชี้ขึ้นบนจอ คำว่าซ้ายขวาจึงตรงกับภาพ
     const N = C.nav, U = path.userData, pitch = N.inside ? 1.02 : .82; if (N.over) return fly(frameOn([...U.pts, ...U.pts.map(p => p.clone().setY(p.y + 10))], innerWidth >= 860 ? -.42 : -.98, .8, 90), now);
     if (N.look) { const F = focus(); return fly(frameOn(around(...footprint(F.b, F.f), F.h, F.h + 3), orbit.yaw, 1), now); }
@@ -366,7 +408,10 @@ const Campus = (() => {
   $('hereX').onclick = () => { A().S.known = false; A().home(); };
   $('recentList').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'recentClear') { A().forget(); return chrome('home'); } choose(b.dataset.pick); };
   $('c3dNav').onclick = navStart; $('nNext').onclick = () => navGo(1); $('nPrev').onclick = () => navGo(-1); $('nExit').onclick = () => { navStop(); render(); };
+  $('nRun').onclick = run; { const q = $('nSeek'); let held = false; q.oninput = () => { const N = C.nav; held ||= N.play; N.play = false; seek(+q.value); wake(); }; q.onchange = () => { const N = C.nav; if (!N) return; if (held && !N.seen) { N.play = true; bar(); wake(); } held = false; navSay(); };
+    q.onkeydown = e => { const k = { ArrowRight: 3, ArrowUp: 3, ArrowLeft: -3, ArrowDown: -3, PageUp: 10, PageDown: -10 }[e.key]; if (k) { e.preventDefault(); C.nav.play = false; seek(C.nav.t + k, true); wake(); } }; }
   $('nAr').onclick = () => { const N = C.nav, at = n(N.st[N.i].from).id, to = C.to; navStop(); A().launch(at, to); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && C.nav?.play) { C.nav.play = false; bar(); } });
   $('cOutM').onclick = $('cInM').onclick = e => { const N = C.nav, on = e.currentTarget.id === 'cInM'; if (N) { N.inside = on; N.look = null; if (on) N.over = false; return navShow(); } if (C.inside === on) return; C.inside = on; render(false, C.moved); if (on) A().tip(L('ซูมเข้าเพื่อดูชื่อห้อง หรือแตะตึกเพื่อดูทีละตึก', 'Zoom in for room names, or tap one building'), 3200); };
   $('cLvl').onclick = e => { const b = e.target.closest('button'); if (!b) return; const f = +b.dataset.l, N = C.nav; if (N) { const k = focus(); N.look = null; const t = focus(); N.look = t.b === k.b && t.f === f ? null : { b: k.b.id, f }; return navShow(); } C.F = f; render(false, true); };
   $('cScan').onclick = () => A().scanSign(false, C.pick === 'from' ? C.to : null);
@@ -380,7 +425,7 @@ const Campus = (() => {
   $('cEnds').addEventListener('submit', e => { e.preventDefault(); blur(); });
   window.visualViewport?.addEventListener('resize', fitFound); addEventListener('resize', fitFound);
   $('cSwap').onclick = () => { [C.from, C.to] = [C.to, C.from]; next(); render(); };
-  for (const id of ['cFound', 'cRooms', 'cSheet']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.b) enter(b.dataset.b); else if (b.dataset.pick) choose(b.dataset.pick); else if ('map' in b.dataset) shutFind(true); else if ('scan' in b.dataset) { C.find = false; wipe(); blur(); A().scanSign(false, C.to); } });
+  for (const id of ['cFound', 'cRooms', 'cSheet']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.b) enter(b.dataset.b); else if (b.dataset.pick) choose(b.dataset.pick); else if (b.dataset.way) setWay(+b.dataset.way); else if ('map' in b.dataset) shutFind(true); else if ('scan' in b.dataset) { C.find = false; wipe(); blur(); A().scanSign(false, C.to); } });
   $('cpMap').addEventListener('click', e => { const h = e.target.closest('[data-room]'); if (h) { const k = n(h.dataset.room); if (C.pick === 'to' && ['lift', 'stairs', 'entry'].includes(k.type)) return A().tip(L('จุดนี้เป็นทางผ่าน แตะที่ห้องแทน', 'That is a passage. Tap a room instead.'), 2600); choose(k.id); } });
   $('cIn').onclick = () => zoomBy(.68); $('cOut').onclick = () => zoomBy(1 / .68); $('cFit').onclick = () => { if (C.nav?.look) { C.nav.look = null; return navShow(); } view(); controls(goal?.b.d); wake(); };
   $('cPan').onclick = $('cTurn').onclick = e => { C.turn = e.currentTarget.id === 'cTurn'; controls(); A().tip(C.turn ? L('ลากเพื่อหมุนภาพ', 'Drag to turn the map') : L('ลากเพื่อเลื่อนภาพ', 'Drag to move the map'), 1800); };

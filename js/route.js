@@ -41,15 +41,15 @@ const Route = (() => {
     while (open.size) { let at = null; for (const id of open) if (at == null || cost[id] < cost[at]) at = id; open.delete(at); done[at] = cost[at]; for (const { e, to } of g.adj[at]) if (e.kind === 'walk' && done[to] == null && usable(e, opt)) { const c = cost[at] + walkCost(e); if (cost[to] == null || c < cost[to]) { cost[to] = c; open.add(to); } } }
     return done;
   }
-  function search(g, start, dest, { wheel = false, closed = new Set(), kinds, only }) {
-    const goal = g.nodes[dest], est = id => LINK2 * Math.hypot(g.nodes[id].x - goal.x, g.nodes[id].y - goal.y);
+  function search(g, start, dest, { wheel = false, closed = new Set(), kinds, only, weigh }) {
+    const goal = g.nodes[dest], est = id => LINK2 * Math.hypot(g.nodes[id].x - goal.x, g.nodes[id].y - goal.y), rank = {}; // rank = ระยะที่ใช้มาแล้ว + ระยะตรงถึงที่หมาย
     const out = n => { const b = g.blds[n.building]; return b?.walkway || b?.hidden; }, link2 = (p, q) => p.floor === 2 && q.floor === 2 && (p.building !== q.building || out(p));
-    const price = (e, p, q) => e.kind !== 'walk' ? RIDE + (e.kind === 'stairs' ? STAIR : 0) + (e.cost_m ?? e.distance_m) : walkCost(e) * (link2(p, q) ? LINK2 : 1);
+    const base = (e, p, q) => e.kind !== 'walk' ? RIDE + (e.kind === 'stairs' ? STAIR : 0) + (e.cost_m ?? e.distance_m) : walkCost(e) * (link2(p, q) ? LINK2 : 1), price = weigh ? (e, p, q) => weigh(e, base(e, p, q)) : base; // weigh = คิดราคาแบบอื่นเพื่อหาทางเลือกที่ 2 ห้ามถูกกว่าระยะจริง x LINK2
     const inside = g.nodes[start]?.gone; // เริ่มจากป้ายในเขตที่ปิดแล้ว ให้เดินออกมาได้ แต่ไม่พาใครเข้าไป
-    const cost = { [start]: 0 }, prev = {}, open = [start], done = new Set();
+    const cost = { [start]: 0 }, prev = {}, open = [start], done = new Set(); rank[start] = est(start);
     while (open.length) {
-      let k = 0;
-      for (let i = 1; i < open.length; i++) if (cost[open[i]] + est(open[i]) < cost[open[k]] + est(open[k])) k = i;
+      let k = 0, low = rank[open[0]];
+      for (let i = 1; i < open.length; i++) { const v = rank[open[i]]; if (v < low) { k = i; low = v; } }
       const at = open.splice(k, 1)[0];
       if (at === dest) {
         const path = [];
@@ -61,12 +61,32 @@ const Route = (() => {
         if (done.has(to) || e.closed && !(inside && e.leave) || e.staff || kinds && !kinds.includes(e.kind) || only && g.nodes[to].building !== only || closed.has(e.id) || (wheel && !e.wheelchair_ok)) continue;
         const c = cost[at] + price(e, g.nodes[at], g.nodes[to]);
         if (cost[to] == null || c < cost[to]) {
-          cost[to] = c; prev[to] = { from: at, to, e, h };
-          if (!open.includes(to)) open.push(to);
+          if (cost[to] == null) open.push(to); cost[to] = c; rank[to] = c + est(to); prev[to] = { from: at, to, e, h };
         }
       }
     }
     return null;
+  }
+
+  // ทางที่ดีที่สุดไม่เกิน 2 ทางให้คนไข้เลือก ทางแรกมาจากกติกาข้างบนเสมอ
+  // ทางที่ 2 ต้องต่างจริง (คนละลิฟต์/บันได หรือเดินทับทางแรกไม่ถึง 70%) และไม่อ้อมจนไม่น่าเลือก ไม่มีก็คืนทางเดียว
+  const MPS = .9, SAME = .7;
+  const len = p => p.reduce((s, x) => s + x.e.distance_m, 0), rides = p => p.filter(x => x.e.kind !== 'walk'), secs = p => len(p) / MPS + rides(p).reduce((s, x) => s + x.e.seconds, 0);
+  const flights = (g, p) => rides(p).filter(x => x.e.kind === 'stairs').reduce((s, x) => s + Math.abs(g.nodes[x.from].floor - g.nodes[x.to].floor), 0), ward = p => p.some(x => x.e.cost_m > x.e.distance_m && x.e.kind === 'walk'), trips = (g, p) => rides(p).filter((x, i, l) => !i || l[i - 1].to !== x.from).length;
+  function options(g, start, dest, opt = {}) {
+    const one = find(g, start, dest, opt); if (!one?.length) return one ? [one] : []; if (!rides(one).length && secs(one) <= 60) return [one]; // เดินไม่ถึงนาที ไม่ต้องให้เลือก
+    const used = new Set(one.map(x => x.e.id)), hubs = new Set(rides(one).flatMap(x => [x.from, x.to])), shut = [...hubs].flatMap(id => g.adj[id].filter(x => x.e.kind !== 'walk').map(x => x.e.id)), closed = opt.closed || new Set(), off = new Set([...closed, ...shut]);
+    const go = o => search(g, start, dest, { ...opt, ...o }), again = k => (e, c) => used.has(e.id) ? c * k + (e.kind === 'walk' ? 0 : RIDE) : c, time = e => e.kind === 'walk' ? walkCost(e) : e.seconds * MPS, near = e => e.kind === 'walk' ? walkCost(e) : 40;
+    const list = [go({ weigh: time }), go({ weigh: near }), go({ weigh: again(2.5) }), go({ weigh: again(6) }), go({ kinds: ['walk'], weigh: again(3) }), go({ weigh: (e, c) => again(3)(e, time(e)) })];
+    if (hubs.size) list.push(find(g, start, dest, { ...opt, closed: off }), go({ closed: off }), go({ closed: off, weigh: time }), go({ kinds: ['walk', 'lift'], closed: off }));
+    if (!opt.wheel) list.push(go({ kinds: ['walk', 'stairs'], weigh: time }));
+    const L1 = len(one), T1 = secs(one), N1 = trips(g, one), key = p => rides(p).map(x => x.e.id).sort().join(), score = p => secs(p) + 30 * flights(g, p) + 20 * trips(g, p);
+    const line = one.filter(x => x.e.kind === 'walk').map(x => [g.nodes[x.from], g.nodes[x.to]]), off1 = k => Math.min(1e3, ...line.filter(([a]) => a.floor === k.floor).map(([a, b]) => { const w = b.x - a.x, h = b.y - a.y, t = Math.max(0, Math.min(1, ((k.x - a.x) * w + (k.y - a.y) * h) / (w * w + h * h || 1))); return Math.hypot(k.x - a.x - w * t, k.y - a.y - h * t); })), apart = p => p.some(x => off1(g.nodes[x.to]) > 8); // ขนานกันในโถงเดียวไม่นับเป็นคนละทาง
+    const fair = p => { if (!p?.length || new Set(p.map(x => x.to)).size < p.length || p.some(x => x.to === start) || p.every(x => used.has(x.e.id))) return false;
+      const both = p.filter(x => used.has(x.e.id) && x.e.kind === 'walk').reduce((s, x) => s + x.e.distance_m, 0), L = len(p), T = secs(p), N = trips(g, p); // both = ช่วงที่ทับกับทางแรก
+      if (key(p) === key(one) && (both > SAME * Math.min(L, L1) || !apart(p)) || ward(p) && !ward(one) || flights(g, p) > Math.max(2, flights(g, one))) return false;
+      return N1 === 0 && N > 0 ? T < T1 - 45 : N <= N1 + 1 && T <= T1 * 1.5 + 30 && L <= L1 * 1.6 + 30; };
+    const two = list.filter(fair).sort((p, q) => score(p) - score(q))[0]; return two ? [one, two] : [one];
   }
 
   // เลือกเส้นสีบนพื้นให้แต่ละช่วง: ใช้เส้นที่พาไปได้ไกลที่สุดโดยไม่ต้องเปลี่ยนสี
@@ -130,6 +150,6 @@ const Route = (() => {
 
   const total = st => Math.round(st.reduce((s, x) => s + x.dist, 0));
   const minutes = (st, mps) => Math.max(1, Math.ceil(st.reduce((s, x) => s + x.dist / mps + (x.sec || 0), 0) / 60));
-  return { tie, index, find, steps, total, minutes, diff, mod };
+  return { tie, index, find, options, steps, total, minutes, diff, mod };
 })();
 if (typeof module !== 'undefined') module.exports = Route;

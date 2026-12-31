@@ -6,6 +6,7 @@ const I = {
   pill: '<path d="M4 9h16v11H4zM8 9V5h8v4M12 11.5v6M9 14.5h6"/>', wc: '<circle cx="7" cy="5" r="2.200"/><path d="M7 9.500v11M3.800 10h6.400M12 3v18"/><circle cx="17" cy="5" r="2.200"/><path d="M17 9.500l-3.500 7h7zM17 16.500v4"/>',
   tube: '<path d="M8 3h8M9.5 3v14.5a2.5 2.5 0 0 0 5 0V3M9.5 11h5"/>', xray: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 6v12M8 8.5c1.3 1 2.6 1 4 1s2.700 0 4-1M7.500 12c1.500 1 3 1 4.500 1s3 0 4.500-1M8.500 16c1 .7 2.300.7 3.500.7s2.500 0 3.500-.7"/>',
   drop: '<path d="M12 3.500c3.300 4.200 6 7.300 6 10.700a6 6 0 0 1-12 0c0-3.400 2.700-6.500 6-10.700zM9.500 14.500a2.600 2.600 0 0 0 2.500 2.500"/>', door: '<path d="M6 21V3h12v18M3 21h18M14.500 12v.5"/>', desk: '<path d="M3 13h18M5 13v7M19 13v7"/><circle cx="12" cy="6" r="2.500"/><path d="M8 13c0-2.500 1.600-4 4-4s4 1.500 4 4"/>',
+  play: '<path d="M8 5.500v13l11-6.500z" fill="currentColor"/>', pause: '<path d="M8.500 5.500v13M15.500 5.500v13" stroke-width="4"/>', again: '<path d="M5 12a7 7 0 1 0 2.500-5.400M4.500 4v4.500H9"/>',
   lift: '<rect x="4" y="3" width="16" height="18" rx="1.500"/><path d="M12 3v18M7 10l1.500-2L10 10M14 14l1.500 2 1.500-2"/>', stairs: '<path d="M3 20h5v-4h4v-4h4V8h5"/>', walk: '<circle cx="13" cy="4.200" r="1.900"/><path d="M10 21l2-6-2.500-2.500L11 8l3 2.500 3 .8M14 21l-1.500-5M11 8l-3 1.500L7 13"/>',
   wheel: '<circle cx="9" cy="4" r="1.800"/><path d="M9 7.500V14h6l3 6M9 10h5"/><path d="M6.500 11a5.200 5.200 0 1 0 7.300 6.500"/>',
   goUp: '<path d="M12 20V4M6 10l6-6 6 6"/>', goDown: '<path d="M12 4v16M6 14l6 6 6-6"/>', goLeft: '<path d="M20 12H4M10 6l-6 6 6 6"/>', goRight: '<path d="M4 12h16M14 6l6 6-6 6"/>', me: '<circle cx="12" cy="7.500" r="3.500"/><path d="M5 20c0-4 3-6.500 7-6.500s7 2.500 7 6.500"/>',
@@ -30,7 +31,13 @@ const node = id => g.nodes[id], bld = id => map.buildings.find(b => b.id === id)
 const floorsOf = b => Array.from({ length: b.floors }, (_, i) => i + 1).filter(f => b.walkway || map.nodes.some(n => n.building === b.id && up(n) === f)); // แสดงเฉพาะชั้นที่มีข้อมูลแล้ว
 const closed = () => new Set([...S.off].flatMap(k => CLOSE[k])), speedOf = w => w ? map.wheel_mps : map.walk_mps, speed = () => speedOf(S.wheel);
 const pl = id => id && (g.nodes[id]?.at || id); // ห้อง -> จุดในตึกที่ห้องนั้นอยู่ตอนนี้
-const route = (a, b) => { const p = Route.find(g, pl(a), pl(b), { wheel: S.wheel, closed: closed() }); return p && Route.steps(g, p); };
+// ทางที่คนไข้เลือกไว้ ใช้ต่อทุกหน้าจนถึงที่หมาย หาทางใหม่เมื่อเดินออกนอกทางนั้นหรือทางนั้นปิด
+let kept = null, memo = {};
+const ways = (a, b, wheel = S.wheel) => { const off = closed(), k = [pl(a), pl(b), wheel, Lang.en, ...off].join(); if (memo.g !== g) memo = { g }; return memo[k] ||= Route.options(g, pl(a), pl(b), { wheel, closed: off }).map(path => ({ path, st: Route.steps(g, path) })); };
+const can = (a, b, wheel) => !!Route.find(g, pl(a), pl(b), { wheel, closed: closed() });
+const keep = path => { kept = path || null; }, pack = () => kept && [kept[0].from, ...kept.map(x => x.e.id)], unpack = l => { let at = l?.[0]; const p = []; for (const id of l?.slice(1) || []) { const x = g.adj[at]?.find(x => x.e.id === id); if (!x) return keep(); p.push({ from: at, to: x.to, e: x.e, h: x.h }); at = x.to; } keep(p.length && p); };
+function rest(a, b) { if (!kept || kept[kept.length - 1].to !== b) return null; const i = kept[0].from === a ? 0 : kept.findIndex(x => x.to === a) + 1 || -1, l = i < 0 ? [] : kept.slice(i), off = closed(); return l.length && !l.some(x => x.e.closed || x.e.staff || off.has(x.e.id) || S.wheel && !x.e.wheelchair_ok) ? l : null; }
+const route = (a, b) => { const p = rest(pl(a), pl(b)) || Route.find(g, pl(a), pl(b), { wheel: S.wheel, closed: closed() }); return p && Route.steps(g, p); };
 
 // สีประจำชั้น 1-7 ใช้เหมือนกันทั้งเส้นทาง ปุ่มเลือกชั้น และป้ายชั้น (มีเลขชั้นกำกับเสมอ ตัวหนังสือขาวอ่านได้ทุกสี) เส้นสีจริงบนพื้นมาก่อน
 const FLOORS = ['#7d3fb0', '#0a7a48', '#c04a00', '#1463c4', '#c2187a', '#6f5d00', '#50606b'], ftone = f => FLOORS[(Math.max(1, f || 1) - 1) % 7];
@@ -105,9 +112,9 @@ const clock = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok',
 function shutNow(d) { if (!d.open) return ''; const th = x => x.replace(':', '.'), day = new Date().getDay(), key = Array.isArray(d.open) ? '' : Object.keys(d.open).find(k => k.includes(day)); if (key == null) return L(`${d.name_th} ไม่เปิดวันนี้`, `${nm(d)} is not open today.`); const [a, b] = key ? d.open[key] : d.open, t = clock(); return t >= a && t < b ? '' : L(`${d.name_th} เปิด ${th(a)}–${th(b)} น. ${t < a ? 'ตอนนี้ยังไม่เปิด' : 'วันนี้ปิดแล้ว'}`, `${nm(d)} is open ${a}–${b}. ${t < a ? 'It is not open yet.' : 'It is closed for today.'}`); }
 // เรื่องที่ต้องบอกก่อนออกเดิน: นอกเวลา กำลังจะย้าย ทางอ้อม ทางที่ยังไม่ได้ตรวจ
 function notes(from, id, steps) {
-  const d = node(id), t = d.soon?.to, cut = l => l.map(s => s.from + s.to).join();
+  const d = node(id), t = d.soon?.to, off = closed();
   return [shutNow(d), d.soon ? L(`ตั้งแต่ ${Moves.show(d.soon.on)} ${d.name_th} ย้าย${t ? `ไป${full(t)}` : ' ยังไม่ประกาศที่ใหม่ โทรถามก่อนมา'}`, `From ${Moves.show(d.soon.on)}, ${nm(d)} ${t ? `moves to ${full(t)}` : 'moves. The new place is not announced yet'}`) : '',
-    cut(Route.steps(g, Route.find(g, pl(from), pl(id), { wheel: S.wheel }))) === cut(steps) ? '' : L('มีทางบางช่วงปิดอยู่ ระบบเลือกทางอ้อมให้แล้ว', 'Part of the way is closed. This route goes around it.'),
+    !off.size || !Route.find(g, pl(from), pl(id), { wheel: S.wheel })?.some(x => off.has(x.e.id)) ? '' : L('มีทางบางช่วงปิดอยู่ ระบบเลือกทางอ้อมให้แล้ว', 'Part of the way is closed. This route goes around it.'),
     rough(steps) ? L('ทางบางช่วงยังไม่ได้ตรวจหน้า\u2060งาน อาจมีพื้นต่างระดับ', 'Part of this way is not checked on site yet. There may be a change of level.') : ''].filter(Boolean).join(' ');
 }
 function plan(id) {
@@ -139,7 +146,7 @@ function launch(from, to, look) {
   begin(); if (S.view === 'nav') startCam(); else S.ar = 'cam';
 }
 function begin(face) {
-  const n = node(S.start), first = S.steps[0]; store.set('trip', { dest: S.dest, wheel: S.wheel, exp: Date.now() + HOLD });
+  const n = node(S.start), first = S.steps[0]; store.set('trip', { dest: S.dest, wheel: S.wheel, way: pack(), exp: Date.now() + HOLD });
   show('nav'); if (Scene.ok) Scene.stand(n, face ?? (first.kind === 'walk' ? first.h : n.door_heading)); step();
 }
 function step() {
@@ -263,7 +270,7 @@ const phone = () => innerWidth < 860 || matchMedia('(pointer: coarse)').matches;
 async function startCam(again) {
   const s = S.steps[S.idx]; if (!s) return; clearTimeout(autoT); S.auto = false;
   if (noCam) return $('dAr').showModal();
-  if (!again) store.set('back', { at: Date.now(), start: s.from, dest: S.dest, wheel: S.wheel, off: [...S.off] }); // บางเบราว์เซอร์โหลดหน้าใหม่หลังกดอนุญาต
+  if (!again) store.set('back', { at: Date.now(), start: s.from, dest: S.dest, wheel: S.wheel, way: pack(), off: [...S.off] }); // บางเบราว์เซอร์โหลดหน้าใหม่หลังกดอนุญาต
   try {
     const motion = askMotion();
     if (perm?.request) await Promise.race([perm.request(['camera', 'motion']), new Promise(r => setTimeout(r, 30000))]).catch(() => {});
@@ -354,7 +361,7 @@ $('bCam').onclick = () => { S.sim = S.real; if (S.real) { stopCam(); step(); } e
 $('auto').onclick = () => { if (S.photo) return $('file').click(); if (S.real) return askTilt(); S.auto = !S.auto; navMap(); if (S.auto) advance(); else clearTimeout(autoT); };
 $('arPhoto').onclick = () => { $('dAr').close(); $('file').click(); }; $('file').onchange = e => { usePhoto(e.target.files[0]); e.target.value = ''; };
 $('arCopy').onclick = async () => { const link = map.qr_base ? map.qr_base.split('#')[0] : location.href; $('arLink').textContent = link; $('arLink').hidden = false; try { await navigator.clipboard.writeText(link); $('arCopy').textContent = L('คัดลอกแล้ว วางใน Chrome ได้เลย', 'Copied. Paste it in Chrome.'); } catch { $('arCopy').textContent = L('กดค้างที่ลิงก์ด้านล่างเพื่อคัดลอก', 'Press and hold the link below to copy'); } };
-$('resumeGo').onclick = () => { const t = store.get('trip'); if (!t) return home(); S.wheel = !!t.wheel; launch(S.start, t.dest); };
+$('resumeGo').onclick = () => { const t = store.get('trip'); if (!t) return home(); S.wheel = !!t.wheel; unpack(t.way); launch(S.start, t.dest); };
 { let p = null; const c = $('gl'); c.addEventListener('pointerdown', e => { p = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); }); c.addEventListener('pointermove', e => { if (!p || Scene.busy) return; if (gotTilt) { off += (p[0] - e.clientX) * .25; p = [e.clientX, e.clientY]; return; } Scene.look((p[0] - e.clientX) * .28, (e.clientY - p[1]) * .18); p = [e.clientX, e.clientY]; }); for (const k of ['pointerup', 'pointercancel']) c.addEventListener(k, () => { p = null; }); }
 
 /* ---------- เริ่มทำงาน ---------- */
@@ -365,13 +372,13 @@ async function boot() {
   try { Scene.init($('gl'), map, g); Scene.ok = true; Scene.onWay = onWay; } catch { Scene.ok = false; S.showMap = true; }
   const q = new URLSearchParams(location.search), [tag, tagTo, tagWheel] = decodeURIComponent(location.hash.slice(1)).split('/'), id = q.get('start') || tag; /* #จุดเริ่ม/ปลายทาง/w ส่วนหลัง # ไม่ถูกส่งไปเซิร์ฟเวอร์ */ const bk = store.get('back'), back = bk && Date.now() - bk.at < 90000 ? bk : null; store.set('back', null);
   S.start = node(id) ? id : map.default_start; S.known = !!node(id); $('homeTools').hidden = !map.demo; $('lab').hidden = !!window.claude;
-  document.body.classList.toggle('realmap', !!map.draft); Moves.start(raw, () => { map = Moves.view(); g = Route.index(map); if (Scene.ok) Scene.swap(map, g); if (!node(S.start)) S.start = map.default_start; signs(); /^(desk|pass)$/.test(S.view) ? Desk.open() : home(); });
+  document.body.classList.toggle('realmap', !!map.draft); Moves.start(raw, () => { map = Moves.view(); g = Route.index(map); keep(); if (Scene.ok) Scene.swap(map, g); if (!node(S.start)) S.start = map.default_start; signs(); /^(desk|pass)$/.test(S.view) ? Desk.open() : home(); });
   signs(); if (tag === 'staff') return home(), Moves.open(); if (tag === 'desk' || !location.hash && !location.search && Desk.on) return home(), Desk.open(); // เครื่องที่เปิดโหมดเจ้าหน้าที่ค้างไว้ เปิดใหม่ก็ยังอยู่โหมดเดิม
-  if (tagWheel === 'w') S.wheel = true; home(true); const to = map.resolve(q.get('dest') || tagTo); if (back && node(back.start) && node(back.dest)) { S.start = back.start; S.known = true; S.wheel = back.wheel; S.off = new Set(back.off); plan(back.dest); begin(); startCam(true); } else if (node(to) && to !== (S.known && S.start)) go(to);
+  if (tagWheel === 'w') S.wheel = true; home(true); const to = map.resolve(q.get('dest') || tagTo); if (back && node(back.start) && node(back.dest)) { S.start = back.start; S.known = true; S.wheel = back.wheel; S.off = new Set(back.off); unpack(back.way); plan(back.dest); begin(); startCam(true); } else if (node(to) && to !== (S.known && S.start)) go(to);
   addEventListener('hashchange', () => { const [h, dst] = decodeURIComponent(location.hash.slice(1)).split('/'), to = map.resolve(dst); if (h === 'staff') return Moves.open(); if (h === 'desk') return Desk.open(); if (!h && node(to)) return go(to); if (node(h)) { S.start = h; S.known = true; S.manual = false; home(true); if (node(to) && to !== h) go(to); } });
 }
 if (window.claude?.use) claude.use('permissions').then(async p => { perm = p; try { if (await p?.state?.('camera') === 'unavailable') noCam = true; } catch {} }).catch(() => {});
-window.app = { recent, visit, reach(id) { S.dest = id; S.steps = []; S.known = true; arrive(); }, forget() { store.set('recent', null); }, launch, notes, tie, rough, climb, shutNow, speedOf, pl, floorsOf, mapSvg, maps, routeZones, S, node, go, ic, nm, sh, fl, full, bld, show, route, speed, tone, ftone, zoneName, tip, scanSign, found, get map() { return map; }, speak, plan, begin, advance, home, toggleClose, Scene, Route };
+window.app = { recent, visit, reach(id) { S.dest = id; S.steps = []; S.known = true; arrive(); }, forget() { store.set('recent', null); }, launch, notes, tie, rough, climb, shutNow, speedOf, pl, floorsOf, mapSvg, maps, routeZones, S, node, go, ic, nm, sh, fl, full, bld, show, route, ways, can, keep, speed, tone, ftone, zoneName, tip, scanSign, found, get map() { return map; }, speak, plan, begin, advance, home, toggleClose, Scene, Route };
 boot().catch(() => { document.body.dataset.ready = 1; $('xMsg').insertAdjacentHTML('afterbegin', `<p class="glass" id="bootErr">${L('โหลดแผนที่ไม่สำเร็จ กรุณาลองใหม่ หรือโทรสอบถาม 054-719000', 'The map did not load. Try again, or call 054-719000.')}</p>`); });
 if ('serviceWorker' in navigator && !window.claude) {
   const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}); // เช็กรุ่นใหม่ทุกครั้งที่เปิด ไม่รอเบราว์เซอร์
