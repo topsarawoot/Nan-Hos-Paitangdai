@@ -170,11 +170,14 @@ def front(G):   # หน้าสิริเวชรักษ์และอ�
     to('O-J',67,70); to('S1-OUT',83,70); to('S1-DROP',78,70,0); to('S1-RP',78,64)
     P('S1-OUT').update(building='O',name_th='เชิงบันไดหน้าสิริเวชรักษ์',short_th='เชิงบันไดหน้าตึก',name_en='Foot of the front steps, Siriwetcharak',short_en='Foot of the front steps')
     P('S1-RP').update(name_th='เชิงทางลาดหน้าสิริเวชรักษ์',short_th='เชิงทางลาดหน้าตึก',name_en='Foot of the Siriwetcharak ramp',short_en='Foot of the ramp')
-    P('S1-DROP').update(building='O',name_th='จุดรับส่งผู้ป่วยรถเข็น',short_th='จุดรับส่งรถเข็น',name_en='Wheelchair Drop-off',short_en='Drop-off',note_th='หน้าสิริเวชรักษ์ ข้างทางลาด',note_en='front of Siriwetcharak, by the ramp',room_th='มาเจาะเลือด ให้จอดส่งผู้ป่วยที่นี่',room_en='For a blood draw, drop the patient off here.'); P('S1-DROP')['say']+=['จอดรถส่ง','ส่งผู้ป่วยรถเข็น']
+    P('S1-DROP').update(building='O',name_th='จุดรับส่งผู้ป่วยรถเข็น',short_th='จุดรับส่งหน้าตึก',name_en='Wheelchair Drop-off',short_en='Drop-off',note_th='หน้าสิริเวชรักษ์ ข้างทางลาด',note_en='front of Siriwetcharak, by the ramp',room_th='มาเจาะเลือด ให้จอดส่งผู้ป่วยที่นี่',room_en='For a blood draw, drop the patient off here.'); P('S1-DROP')['say']+=['จอดรถส่ง','ส่งผู้ป่วยรถเข็น']
     J('S1-RT','O',70,64,'หัวเลี้ยวทางลาดหน้าสิริเวชรักษ์','หัวเลี้ยวทางลาด','Turn on the Siriwetcharak ramp','Turn on the ramp')
     J('S1-OS',S,83,57,'หัวบันไดหน้าสิริเวชรักษ์','หัวบันไดหน้าตึก','Top of the front steps, Siriwetcharak','Top of the front steps')
     w('O-RF','O-J','S1-DROP','S1-OUT',outdoor=True); w('S1-DROP','S1-RP',outdoor=True); w('S1-RP','S1-RT','S1-FW'); w('S1-OUT','S1-OS',step=5)
-    # โถงหน้าตึก จากฝั่งรังสีไปตู้ ATM
+    # ถนนระหว่างอาคารรังสีกับสิริเวชรักษ์ เดินทะลุไปทางเดินด้านหลังได้ (ผู้ใช้ยืนยัน 31 ธ.ค. 2569 13.39 น. บันไดหน้าตึก 5 ขั้นด้วย) เป็นถนนรถวิ่ง รถเข็นจึงให้ใช้ทางลาดมีหลังคาแทน
+    J('O-LN','O',59,70,'ปากถนนระหว่างอาคารรังสีกับสิริเวชรักษ์','ปากถนนระหว่างตึก','Start of the driveway between Radiology and Siriwetcharak','Start of the driveway'); J('N-LN','N',59,33,'ถนนข้างอาคารรังสี','ถนนข้างอาคารรังสี','Driveway beside Radiology','Driveway beside Radiology')
+    cut(('O-RF','O-J'),('R1-E','N-D')); w('O-RF','O-LN','O-J',outdoor=True); w('R1-E','N-LN','N-D',outdoor=True); w('O-LN','N-LN',outdoor=True)
+    next(e for e in E if e['id']=='O-LN__N-LN').update(wheelchair_ok=False,extra=25)   # extra = มีรถวิ่ง ให้เป็นทางเลือกที่ 2 ถ้าทางในร่มไกลกว่าไม่มาก
     R('S1-BOX',S,74.5,57,0,'จุดวางพัสดุและอาหารส่ง','จุดวางพัสดุ','Parcel and Food Delivery Shelves','Parcels','desk',['พัสดุ','ส่งของ','ฝากของ','ส่งอาหาร','ไลน์แมน','แกร็บ','ไรเดอร์','parcel','delivery'],room_th='ชั้นวางของติดเลขตึก ใต้ชายคาหน้าสิริเวชรักษ์',room_en='Shelves with ward numbers, under the front porch.')
     J('S1-PX',S,81,57,'หน้าประตูทางออก สิริเวชรักษ์','หน้าประตูทางออก','Outside the exit door','Outside the exit door'); J('S1-PE',S,86,57,'หน้าประตูทางเข้า สิริเวชรักษ์','หน้าประตูทางเข้า','Outside the entrance door','Outside the entrance door')
     J('S1-KP',S,86,51,'หน้าประตูทางเข้า ข้างตู้คิว','ข้างตู้คิว','By the entrance and queue kiosk','By the queue kiosk'); to('S1-KIOSK',88,51,0)
@@ -242,7 +245,7 @@ HALLS={'2':[[77.7,18.4,33,12,'โถงผู้ป่วยนอก ชั้�
  '5':[[77.7,24.4,39.4,11.8],[77.7,36,20.7,9.8],[77.7,45.6,5.8,2.8],[113.6,14,2.6,10.6]]}
 WELLS={f:[[84.6,31.4,10.2,10.1]] for f in '2345'}
 RECT={'IM':(-55.1,-33.9,-11.6,-15.1),'OR':(3.8,-55.1,56.5,-17.6),'Y40':(70.3,-40.4,106.4,-22.4),'PRA':(70.2,-74.5,106.1,-56.6),'NAN':(68.6,-92.8,103.2,-82.8),'LEA':(108.8,-107.5,124.3,-83.2),'WAN':(131.7,-94.4,149.8,-58.6),'NUT':(-2.3,-99.9,63.3,-81.3),'PHA':(.5,-78.4,25.8,-53.4),
- 'DEN':(33.1,-76.7,61.6,-62.4),'CHA':(125.1,-10.6,158.5,14.3),'RAT':(124.6,-48.1,164.3,-30.2),'PHI':(140.2,-28.9,177.3,-11.3),'BYB':(-45.8,-8.3,-23,9.2),'SUK':(117.8,-150,129.3,-133),'LAU':(70.2,-131,85.3,-114.4)}
+ 'DEN':(33.1,-76.7,61.6,-62.4),'CHA':(125.1,-10.6,158.5,14.3),'RAT':(124.6,-48.1,164.3,-30.2),'PHI':(140.2,-28.9,177.3,-11.3),'SUK':(117.8,-150,129.3,-133),'LAU':(70.2,-131,85.3,-114.4)}
 EXTRA={'OR':[(22.6,-17.8,46,-11.9)],'Y40':[(81.4,-43.2,91.4,-40.2),(94,-45,97.8,-40.2)],'PRA':[(78.2,-56.8,91.6,-54.1),(94.2,-56.8,106.1,-51.5)],'NAN':[(80.4,-97,97.8,-92.6)],'WAN':[(126.9,-87.7,131.9,-81.6),(128.6,-79.2,131.9,-65.8)],'PHI':[(137.6,-19.6,140.4,-11.3)]}
 def rc(r): return [round(r[0],1),round(r[1],1),round(r[2]-r[0],1),round(r[3]-r[1],1)]
 def shape(blds):

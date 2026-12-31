@@ -35,7 +35,7 @@ const Route = (() => {
     return [...best.id === start ? [] : search(g, start, best.id, walk), { from: best.id, to: best.to, e: best.e, h: null }, ...best.to === dest ? [] : search(g, best.to, dest, walk)];
   }
   const usable = (e, { wheel, closed }) => !e.closed && !e.staff && !closed?.has(e.id) && !(wheel && !e.wheelchair_ok);
-  const walkCost = (e, wheel, to) => (e.cost_m > e.distance_m ? e.cost_m + 3 * RIDE : e.distance_m) + (e.step || 0) * STEP + (wheel ? e.wheel_extra || 0 : 0) + (to && e.against === to ? WRONG : 0); // against = เดินไปทางจุดนี้คือสวนป้ายทางเข้า/ทางออก, ตั้ง cost_m สูงไว้ = หน้าหอผู้ป่วยหรือทางเปลี่ยว ใช้เมื่อไม่มีทางอื่น
+  const walkCost = (e, wheel, to) => (e.cost_m > e.distance_m ? e.cost_m + 3 * RIDE : e.distance_m) + (e.step || 0) * STEP + (e.extra || 0) + (wheel ? e.wheel_extra || 0 : 0) + (to && e.against === to ? WRONG : 0); // against = เดินไปทางจุดนี้คือสวนป้ายทางเข้า/ทางออก, ตั้ง cost_m สูงไว้ = หน้าหอผู้ป่วยหรือทางเปลี่ยว ใช้เมื่อไม่มีทางอื่น
   function field(g, from, opt, back) { // ระยะเดินชั้นเดียวจากจุดหนึ่งไปทุกจุด
     const cost = { [from]: 0 }, open = new Set([from]), done = {};
     while (open.size) { let at = null; for (const id of open) if (at == null || cost[id] < cost[at]) at = id; open.delete(at); done[at] = cost[at]; for (const { e, to } of g.adj[at]) if (e.kind === 'walk' && done[to] == null && usable(e, opt)) { const c = cost[at] + walkCost(e, opt.wheel, back ? at : to); if (cost[to] == null || c < cost[to]) { cost[to] = c; open.add(to); } } }
