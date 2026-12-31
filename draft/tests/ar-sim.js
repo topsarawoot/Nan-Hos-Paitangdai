@@ -22,11 +22,11 @@ const workerResult = await p.evaluate(async () => {
     worker.postMessage({type,id:++id,...payload});
   });
   try {
-    await send('init',{walk,edges:map.edges,x:62,y:-21.5,heading:0,floor:3,seed:7});
-    const step=await send('step',{k:2,yaw:0});
+    await send('init',{walk,edges:map.edges,x:62,y:-21.5,heading:0,yaw:137,edge:'N3-O__N3-Y',route:['N3-O__N3-Y','N3-Y__Y3-JS'],floor:3,seed:7});
+    const step=await send('step',{k:2,yaw:137});
     const fix=await send('fix',{x:62,y:-26,heading:0,spread:0});
     const floor=await send('setFloor',{x:36,y:62,heading:0,floor:1});
-    return [step.y < -22,fix.y,floor.edge];
+    return [step.y < -22 && step.conf >= .55,fix.y,floor.edge];
   } finally { worker.terminate(); }
 });
 assert.deepEqual(workerResult,[true,-26,'R1-OUT__R1-MAIN']);

@@ -41,7 +41,7 @@ const features = edges.map(({id}) => {
     geometry:{type:'Polygon',coordinates:[[[a,b],[c,b],[c,d],[a,d],[a,b]]]} };
 });
 const fixture = { type:'FeatureCollection', units:'m', segments, features };
-const start = {walk:fixture, edges, floor:1, x:0, y:0, heading:0, n:500, seed:17};
+const start = {walk:fixture, edges, floor:1, x:0, y:0, heading:0, yaw:0, n:500, seed:17};
 function checks() {
   coverage();
   const a = Locate.create(), b = Locate.create();
@@ -55,6 +55,7 @@ function checks() {
   assert.throws(() => a.setFloor({floor:99,x:0,y:0,heading:0}));
   assert.equal(a.step({k:1,yaw:0}).edge,'HI');
   const real = Locate.create(), live = Moves.apply(raw,'2026-12-31',false);
+  confidenceChecks(live);
   const base = real.init({...start,walk,edges:live.edges,floor:3,x:62,y:-21.5,heading:0});
   assert.ok(base.conf>=.55, 'junction has a unique forward exit');
   let q;
@@ -146,3 +147,34 @@ function simulation(runs) {
 }
 if (require.main === module) { checks(); simulation(200); }
 module.exports = { checks };
+function confidenceChecks(live) {
+  const first='N3-O__N3-Y', route=[first,'N3-Y__Y3-JS'];
+  const options={walk,edges:live.edges,route,edge:first,x:62,y:-21.5,floor:3,heading:0,yaw:137,seed:91};
+  const pf=Locate.create(), single=Locate.create();
+  assert.throws(()=>pf.init({...options,yaw:undefined}),/yaw/);
+  assert.throws(()=>pf.init({...options,yaw:NaN}),/yaw/);
+  assert.equal(pf.init(options).off,-137);
+  single.init(options);
+  for(let i=0;i<10;i++) {
+    const pair=pf.step({k:2,yaw:137});
+    single.step({k:1,yaw:137});
+    const q=single.step({k:1,yaw:137});
+    assert.deepEqual([pair.edge,pair.along,pair.off],[q.edge,q.along,q.off]);
+    assert.ok(pair.conf>=.55 && pair.edge===first);
+  }
+  for(const method of ['init','fix','setFloor']) {
+    for(const heading of [90,180]) {
+      pf[method]({...options,heading});
+      const q=pf.step({k:2,yaw:137});
+      assert.ok(q.conf<.55 && q.reason==='direction', method+' '+heading);
+      pf[method](options);
+      assert.ok(pf.step({k:2,yaw:137}).conf>=.55, method+' reset');
+    }
+  }
+  for(const edge of ['R3-EX__S4-W','R4-EX__S5-W']) {
+    const q=pf.init({...options,x:70,y:33,floor:4,edge,route:[edge],heading:90});
+    assert.equal(q.edge,edge);
+    assert.equal(pf.step({k:2,yaw:137}).edge,edge);
+  }
+  console.log('ok live map route, nonzero yaw, paired steps, resets and overlapping bridges');
+}
