@@ -179,15 +179,17 @@ const Campus = (() => {
     const v = new THREE.Vector3(), used = [], box0 = c.getBoundingClientRect(); for (const id of ['cTop', 'cSheet', 'cPop', 'cCtl', 'cLvl', 'cMode', 'xTop', 'xHere', 'xDock', 'nTop', 'nFoot']) if (!$(id).hidden && $(id).offsetWidth) { const q = $(id).getBoundingClientRect(); used.push([q.left - box0.left - 6, q.top - box0.top - 6, q.right - box0.left + 6, q.bottom - box0.top + 6]); }
     for (const g of tags) {
       if (g.near && orbit.d > g.near) { g.e.style.visibility = 'hidden'; continue; }
-      const half = (g.w ||= g.e.offsetWidth) / 2, th = g.h ||= g.e.offsetHeight; let gx, gy, r, hit;
+      let half, th, gx, gy, r, hit; g.box ||= (g.b && g.e.querySelector('small') ? [true, false] : [false]).map(m => { g.e.classList.toggle('mini', m); return [g.e.offsetWidth, g.e.offsetHeight, m]; });
+      half = g.box[0][0] / 2; th = g.box[0][1]; // ป้ายตึกจองที่ด้วยชื่ออย่างเดียวก่อน ที่เหลือพอจึงเติมคำอธิบายหลังวางครบทุกป้าย
       const at = y => [gx - half - 2, y - th - 2, gx + half + 2, y + 2], bad = r => r[0] < 2 || r[2] > w - 2 || used.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
       for (const p of g.alts || [g.p]) { // ป้ายเลขชั้นเลื่อนไปตามเส้นได้จนกว่าจะไม่ทับป้ายอื่น
         v.copy(p).project(cam); gx = (v.x + 1) / 2 * w; gy = (1 - v.y) / 2 * h; if (gx > -half && gx < w + half) gx = lim(gx, half + 8, w - half - 8); // ป้ายริมจอขยับเข้ามาให้อ่านครบ
         if (g.alts) gy += th / 2; r = at(gy); hit = g.end ? r[2] < 0 || r[0] > w : bad(r); if (!hit) break;
       }
-      g.e.style.visibility = hit ? 'hidden' : ''; if (!hit && !g.me) used.push(r);
+      g.e.style.visibility = hit ? 'hidden' : ''; if (!hit && !g.me) used.push(r); g.spot = !hit && g.box.length > 1 && [r, gx, gy];
       g.e.style.transform = `translate(${gx.toFixed(1)}px,${gy.toFixed(1)}px) translate(-50%,-100%)`;
     }
+    for (const g of tags) if (g.spot) { const [r, gx, gy] = g.spot, [fw, fh] = g.box[1], q = [gx - fw / 2 - 2, gy - fh - 2, gx + fw / 2 + 2, gy + 2], mini = q[0] < 2 || q[2] > w - 2 || used.some(o => o !== r && q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1]); if (!mini) used[used.indexOf(r)] = q; if (g.mini !== mini) { g.mini = mini; g.e.classList.toggle('mini', mini); } }
     cancelAnimationFrame(loop); loop = requestAnimationFrame(frame);
   }
   const wake = () => { last = ''; if (!loop) loop = requestAnimationFrame(frame); };

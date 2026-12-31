@@ -1321,36 +1321,6 @@
       6
      ],
      [
-      124.0,
-      -117.0,
-      6,
-      6
-     ],
-     [
-      125.0,
-      -115.2,
-      6,
-      6
-     ],
-     [
-      126.0,
-      -113.5,
-      6,
-      6
-     ],
-     [
-      127.0,
-      -111.8,
-      6,
-      6
-     ],
-     [
-      128.0,
-      -110.0,
-      6,
-      6
-     ],
-     [
       95.0,
       -108.0,
       6,
@@ -1451,6 +1421,24 @@
       -113.6,
       6,
       7.6
+     ],
+     [
+      122.6,
+      -112.0,
+      6,
+      6
+     ],
+     [
+      123.3,
+      -114.5,
+      6,
+      6
+     ],
+     [
+      124.0,
+      -117.0,
+      6,
+      6
      ]
     ]
    }
@@ -1934,9 +1922,21 @@
       31.5
      ],
      [
-      114,
-      -111,
-      13.6,
+      123.6,
+      -111.0,
+      4,
+      4
+     ],
+     [
+      124.3,
+      -113.5,
+      4,
+      4
+     ],
+     [
+      125.0,
+      -116.0,
+      4,
       4
      ],
      [
@@ -2992,6 +2992,26 @@
    ],
    "frame": false,
    "icon": "desk",
+   "parts": [
+    [
+     127.6,
+     -112.6,
+     2.6,
+     2.6,
+     0,
+     2.9,
+     "#8b93a0"
+    ],
+    [
+     127.2,
+     -113,
+     3.4,
+     3.4,
+     2.9,
+     0.6,
+     "#5d5563"
+    ]
+   ],
    "blocks": [
     [
      108.8,
@@ -4139,9 +4159,9 @@
    ],
    [
     124.5,
-    -109.5,
+    -114,
     2.2,
-    27
+    31.5
    ],
    [
     126.5,
@@ -4150,10 +4170,10 @@
     4
    ],
    [
-    109,
-    -110,
-    17,
-    2.6
+    114.8,
+    -111,
+    2.4,
+    3.6
    ]
   ],
   "roads": [
@@ -14065,6 +14085,8 @@
    ],
    "checkpoint_img": null,
    "mark": 390,
+   "room_th": "ขึ้นทางลาดจากถนนหลัง ข้างป้ายศูนย์ยืมอุปกรณ์",
+   "room_en": "Go up the ramp from the rear road, beside the Equipment Lending sign.",
    "lab": [
     0,
     4.9
@@ -14454,11 +14476,11 @@
    "name_en": "Equipment Lending Center",
    "short_en": "Equipment Lending",
    "floor": 1,
-   "building": "K",
+   "building": "LEA",
    "type": "poi",
-   "x": 131,
-   "y": -107,
-   "door_heading": 150,
+   "x": 119.5,
+   "y": -106.3,
+   "door_heading": 90,
    "qr": true,
    "sign_heading": 150,
    "icon": "desk",
@@ -14470,10 +14492,14 @@
     "คืนอุปกรณ์",
     "equipment"
    ],
-   "note_th": "ก่อนถึงประตู 4",
-   "note_en": "just before Gate 4",
    "checkpoint_img": null,
-   "mark": 410
+   "mark": 410,
+   "room_th": "อยู่ระเบียงหน้าศูนย์การเรียนรู้ มองหาป้ายสีน้ำเงินข้างทางลาด",
+   "room_en": "On the front porch. Look for the blue sign beside the ramp.",
+   "lab": [
+    0,
+    -2.9
+   ]
   },
   {
    "id": "J1-H",
@@ -16238,10 +16264,10 @@
   },
   {
    "id": "G-E",
-   "name_th": "มุมหลังศูนย์การเรียนรู้ ฝั่งวันน่าน",
-   "short_th": "มุมศูนย์การเรียนรู้",
-   "name_en": "Corner of the Learning Center",
-   "short_en": "Learning Center corner",
+   "name_th": "ข้างป้อมยาม ทางเข้าไปวันน่าน",
+   "short_th": "ข้างป้อมยาม",
+   "name_en": "By the guard booth, way to Wan Nan",
+   "short_en": "By the guard booth",
    "floor": 1,
    "building": "N",
    "type": "junction",
@@ -23223,18 +23249,6 @@
    "outdoor": true
   },
   {
-   "id": "K-J__K-EQ",
-   "from": "K-J",
-   "to": "K-EQ",
-   "kind": "walk",
-   "distance_m": 8.1,
-   "heading_deg": 150,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null,
-   "outdoor": true
-  },
-  {
    "id": "J1-DOOR__J1-H",
    "from": "J1-DOOR",
    "to": "J1-H",
@@ -24948,12 +24962,24 @@
    "instruction_th": null
   },
   {
-   "id": "G-E__G-N",
+   "id": "G-E__K-J",
    "from": "G-E",
-   "to": "G-N",
+   "to": "K-J",
    "kind": "walk",
-   "distance_m": 9.6,
-   "heading_deg": 270,
+   "distance_m": 5.2,
+   "heading_deg": 16,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "outdoor": true
+  },
+  {
+   "id": "L-LC__K-EQ",
+   "from": "L-LC",
+   "to": "K-EQ",
+   "kind": "walk",
+   "distance_m": 3.5,
+   "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
