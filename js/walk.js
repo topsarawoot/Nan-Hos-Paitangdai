@@ -94,7 +94,7 @@ const Walk = (() => {
     for (const g of groups) g.s.group=null;
     const s=top.s, along=top.t/top.count;
     return {s, along, x:s.x+along*s.ux, y:s.y+along*s.uy, off:delta(top.offset+top.sum/top.count),
-      spread:Math.sqrt(Math.max(0,top.square/top.count-along*along)), share:top.count/count};
+      spread:Math.sqrt(Math.max(0,top.square/top.count-along*along))};
   }
   // Explore a neighbouring walk only when the new sample actually reaches
   // a graph endpoint. Never jump to a disconnected line in an overlapping band.
@@ -105,6 +105,84 @@ const Walk = (() => {
     const extra = Math.min(next.length,start ? -t : t-s.length);
     return {s:next,t:next.edge.from===node ? extra : next.length-extra};
   }
-  return {index, match, anchor, mode, delta, project, explore};
+  // Endpoint arrays are shared by graph neighbours on this floor. Relax only
+  // short paths: a disconnected or more distant node is outside the radius.
+  function distances(sources, radius) {
+    const dist = new Map(), queue = [];
+    function visit(node, d) {
+      if (d <= radius && d < (dist.get(node) ?? Infinity)) {
+        dist.set(node,d);
+        queue.push(node);
+      }
+    }
+    for (const [node,d] of sources) visit(node,d);
+    for (let i=0; i<queue.length; i++) {
+      const node=queue[i];
+      for (const s of node) visit(s.start===node ? s.end : s.start, dist.get(node)+s.length);
+    }
+    return ({s,along}) => Math.min((dist.get(s.start) ?? Infinity)+along,
+      (dist.get(s.end) ?? Infinity)+s.length-along);
+  }
+
+  // Compare the first actual steps to the directed route, not to the phone's
+  // pose while scanning a sign. Stop checking before the first possible turn.
+  function departure(a, route) {
+    const {s,along}=a, i=route.indexOf(s.id);
+    if (i<0) return null;
+    const next=route[i+1];
+    let forward;
+    if (next && s.end.some(e=>e.id===next)) forward=true;
+    else if (next && s.start.some(e=>e.id===next)) forward=false;
+    else if (along<.01 || s.length-along<.01) forward=along<.01;
+    else return null;
+    const room=forward ? s.length-along : along;
+    return {heading:s.heading+(forward ? 0 : 180), count:Math.min(3,Math.floor(room/.9))};
+  }
+
+  function confidence(segments, route=[], base, stride=.63) {
+    const planned=new Set(route), initial=departure(base,route);
+    const sources=[];
+    for (const s of segments) if (planned.has(s.id)) sources.push([s.start,0],[s.end,0]);
+    const toRoute=distances(sources,3);
+    let outside=0, direction=false, reference, straight=0;
+    return (a,points,n,h,quality,lost) => {
+      // A common stride bias is invisible to the particle spread. Without
+      // a turn or fix, budget 10% distance drift (5 m at 50 m) in simulation.
+      if (reference===undefined || Math.abs(delta(h-reference))>50) {
+        reference=h;
+        straight=0;
+      }
+      straight+=stride;
+      if (initial && initial.count>0) {
+        initial.count--;
+        if (Math.abs(delta(h-initial.heading))>60) direction=true;
+      }
+      const onRoute=planned.has(a.s.id);
+      outside=planned.size && !onRoute && toRoute(a)>2.5 ? outside+1 : 0;
+      if (direction) return {conf:0,reason:'direction'};
+      if (lost) return {conf:0,reason:'lost'};
+      if (outside>=3) return {conf:0,reason:'offRoute'};
+
+      // Count nearby mass across seams, even across several short edges.
+      // A parallel corridor across a wall has no shortcut through XY space.
+      let other, near=0, divergent=0;
+      for (let i=0; i<n; i++) {
+        const p=points[i];
+        if (p.s===a.s) {
+          if (Math.abs(p.along-a.along)<=3) near++;
+        } else {
+          other ??= distances([[a.s.start,a.along],[a.s.end,a.s.length-a.along]],3);
+          if (other(p)<=3) near++;
+          else if (!onRoute || !planned.has(p.s.id)) divergent++;
+        }
+      }
+      const alongLimit=.55*5/(straight*.1);
+      const conf=Math.min(near/n,quality,alongLimit);
+      if (conf>=.55) return {conf,reason:null};
+      if (near/n<.55 && divergent>=(n-near)/2) return {conf,reason:'split'};
+      return {conf,reason:near/n<.55 || alongLimit<.55 ? 'along' : 'weak'};
+    };
+  }
+  return {index, match, anchor, mode, delta, project, explore, confidence};
 })();
 if (typeof module !== 'undefined') module.exports = Walk;

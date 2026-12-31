@@ -1,9 +1,9 @@
-// Pure filter, no sensor, DOM or storage access. Yaw is relative to the gyro
-// reference (zero at init unless yaw is supplied); heading is in map degrees.
+// Pure filter, no sensor, DOM or storage access. Supply raw gyro yaw at init.
+// Heading is in map degrees. A confirmed fix resets the reference.
 const Locate = (() => {
   const W = typeof module === 'undefined' ? Walk : require('./walk.js');
   function create() {
-    let cfg, n, seed, cloud, next, anchor, floor, yaw, result, lost;
+    let cfg, n, seed, cloud, next, anchor, floor, yaw, result, lost, assess;
     const survivors=[], xy=[0,0];
     const rand = () => (seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
     const noise = () => rand()+rand()+rand()-1.5;
@@ -16,24 +16,26 @@ const Locate = (() => {
       p.dist=0; p.error=0; p.total=0;
       return p;
     }
-    function report(alive,quality) {
-      const {s,x,y,along,off,spread,share}=anchor;
-      const conf=lost || (cfg.route && !cfg.route.includes(s.id)) ? 0 :
-        Math.min(1,quality,share/(1+spread/4));
-      result={x,y,off,edge:s.id,along,conf,spread,alive};
+    function report(alive,quality,heading) {
+      const {s,x,y,along,off,spread}=anchor;
+      const state=heading===undefined ? {conf:lost ? 0 : quality,reason:lost ? 'lost' : quality<.55 ? 'direction' : null}
+        : assess(anchor,cloud,n,heading,quality,lost);
+      result={x,y,off,edge:s.id,along,spread,alive,...state};
       return {...result};
     }
     function reset(o,f) {
       const {x,y,heading,spread=.7,edge}=o, ref=o.yaw ?? yaw;
       if (![x,y,heading,spread,ref].every(Number.isFinite) || spread<0) throw RangeError('fix');
-      const base=W.anchor(W.index(cfg.walk,cfg.edges,f),x,y,heading,edge);
+      const segments=W.index(cfg.walk,cfg.edges,f), base=W.anchor(segments,x,y,heading,edge);
+      assess=W.confidence(segments,cfg.route,base,cfg.stride ?? .63);
       floor=f; yaw=ref; lost=base.ambiguous;
-      anchor={...base, off:W.delta(heading-ref), spread, share:1};
+      anchor={...base, off:W.delta(heading-ref), spread};
       cloud=Array.from({length:n},()=>spawn({},anchor,spread));
       next=cloud.map(p=>({...p}));
       return report(n,base.mismatch>60 && !edge ? .4 : 1);
     }
     function init(o) {
+      if (!Number.isFinite(o.yaw)) throw RangeError('init requires yaw');
       const size=o.n ?? 500;
       if (!Number.isInteger(size) || size<1 || size>5000 || !(o.stride == null ||
         Number.isFinite(o.stride) && o.stride>0 && o.stride<=2)) throw RangeError('init');
@@ -41,6 +43,7 @@ const Locate = (() => {
       return reset(o,o.floor);
     }
     function advance() {
+      const heading=yaw+anchor.off;
       let sum=0, alive=0;
       for (const p of cloud) {
         p.off=W.delta(p.off+noise()*.7);
@@ -53,7 +56,7 @@ const Locate = (() => {
       if (alive<n*.1) {
         lost=true;
         for (const p of cloud) spawn(p,anchor,1.5,true);
-        return report(alive,0);
+        return report(alive,0,heading);
       }
       // Systematic resampling plus 5% local exploration. Reuse both buffers.
       const keep=Math.round(.95*n), start=rand();
@@ -68,7 +71,7 @@ const Locate = (() => {
       for (let i=keep;i<n;i++) spawn(next[i],anchor,1.5,true);
       const old=cloud; cloud=next; next=old;
       if (sum/n<.05) lost=true;
-      return report(alive,Math.min(1,sum/n*1.6));
+      return report(alive,Math.min(1,sum/n*2.5),heading);
     }
     function step({k,yaw:raw}) {
       if (!result || ![1,2].includes(k) || !Number.isFinite(raw)) throw RangeError('step');
@@ -77,7 +80,7 @@ const Locate = (() => {
       if (k===2) {
         const first=q;
         q=advance();
-        result.conf=q.conf=Math.min(first.conf,q.conf);
+        if (first.conf<q.conf) { result.conf=q.conf=first.conf; result.reason=q.reason=first.reason; }
         result.alive=q.alive=Math.min(first.alive,q.alive);
       }
       return q;
