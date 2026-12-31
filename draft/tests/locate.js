@@ -28,6 +28,102 @@ function coverage() {
   assert.deepEqual(seen, expected);
   console.log('ok', seen.size, 'floor/edge pairs in', walk.features.length, 'polygons');
 }
-function checks() { coverage(); }
-if (require.main === module) checks();
+const Locate = require('../../js/locate.js');
+const { performance } = require('node:perf_hooks');
+// Synthetic route with a straight continuation at the first turn, a nearby
+// disconnected path and a copy upstairs. All truth positions use metres.
+const segments = { AB:[0,0,0,-20,2], BC:[0,-20,20,-20,2], CD:[20,-20,20,-52,2],
+  BE:[0,-20,0,-38,2], FG:[2,0,2,-35,2], HI:[0,0,0,-20,2] };
+const edges = Object.keys(segments).map(id => ({ id, from:id[0], to:id[1], kind:'walk' }));
+const features = edges.map(({id}) => {
+  const [x,y,u,v,r] = segments[id], a = x-r, b = Math.min(y,v)-r, c = u+r, d = Math.max(y,v)+r;
+  return { type:'Feature', properties:{floor:id === 'HI' ? 2 : 1,edges:[id]},
+    geometry:{type:'Polygon',coordinates:[[[a,b],[c,b],[c,d],[a,d],[a,b]]]} };
+});
+const fixture = { type:'FeatureCollection', units:'m', segments, features };
+const start = {walk:fixture, edges, floor:1, x:0, y:0, heading:0, n:500, seed:17};
+function checks() {
+  coverage();
+  const a = Locate.create(), b = Locate.create();
+  assert.deepEqual(a.init(start), b.init(start));
+  for (let i=0;i<8;i++) assert.deepEqual(a.step({k:2,yaw:0}), b.step({k:2,yaw:0}));
+  assert.equal(a.particles().length, 500);
+  assert.ok(a.particles().every(p => p.edge === 'AB' && [p.x,p.y,p.w,p.stride,p.off].every(Number.isFinite)));
+  assert.equal(a.fix({x:0,y:-8,heading:0,spread:0}).along,8);
+  assert.equal(a.setFloor({floor:2,x:0,y:0,heading:0}).edge,'HI');
+  assert.throws(() => a.step({k:1,yaw:NaN}));
+  assert.throws(() => a.setFloor({floor:99,x:0,y:0,heading:0}));
+  assert.equal(a.step({k:1,yaw:0}).edge,'HI');
+  const real = Locate.create(), live = Moves.apply(raw,'2026-12-31',false);
+  real.init({...start,walk,edges:live.edges,floor:3,x:62,y:-21.5,heading:0});
+  let q;
+  for (let i=0;i<27;i++) q=real.step({k:1,yaw:0});
+  for (let i=0;i<10;i++) q=real.step({k:1,yaw:90});
+  assert.equal(q.edge,'N3-Y__Y3-JS');
+  assert.ok(Math.hypot(q.x-68,q.y+38)<2);
+  console.log('ok seeded replay, 500 particles, batch step, fix, floors, N3-Y turn');
+}
+function simulation(runs) {
+  const errors=[], times=[];
+  let outside=0, bad20=0, bad90=0, missed=0, jumped=0, outputs=0;
+  function verify(q) {
+    outputs++;
+    assert.ok([q.x,q.y,q.off,q.along,q.spread,q.conf,q.alive].every(Number.isFinite));
+    assert.ok(q.conf>=0 && q.conf<=1 && q.alive>=0 && q.alive<=500);
+    if (!features.some(f=>f.properties.floor===1 && f.properties.edges.includes(q.edge) &&
+        inside([q.x,q.y],f))) outside++;
+    assert.ok(!['FG','HI'].includes(q.edge));
+  }
+  for (let seed=1;seed<=runs;seed++) {
+    for (const scenario of ['normal','20','90','miss','duplicate']) {
+      let state=seed;
+      function rand(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
+      // Warm up LCG to distribute the first stride across the whole ±15% interval.
+      rand(); rand();
+      const stride=.6*(.85+.30*rand()), pf=Locate.create();
+      let q=pf.init({...start, seed, heading:Number(scenario)||0, route:['AB','BC','CD']});
+      verify(q);
+      let steps=0, warned=false, detected=false;
+      function leg(distance,heading) {
+        let remaining=distance;
+        while (remaining>1e-8) {
+          remaining-=stride; steps++;
+          if (rand()<.05) continue;
+          const yaw=heading+16*rand()-8+3*steps/(60*1.7);
+          const t=performance.now();
+          q=pf.step({k:1,yaw});
+          times.push(performance.now()-t);
+          verify(q);
+          if (q.conf<.55) warned=true;
+          if (q.conf<.55 || q.edge==='BE') detected=true;
+        }
+      }
+      if (scenario==='duplicate') {
+        leg(8,0);
+        const old=q;
+        for(let i=0;i<2;i++) q=pf.fix({places:[{floor:1,x:0,y:-8},{floor:1,x:20,y:-30}]});
+        verify(q);
+        if(q.x!==old.x || q.y!==old.y || q.edge!==old.edge) jumped++;
+        continue;
+      }
+      leg(20,0);
+      if(scenario==='90') { if(!warned || q.conf>=.55) bad90++; continue; }
+      if(scenario==='miss') { detected=false; leg(8,0); if(!detected) missed++; continue; }
+      leg(20,90); leg(20,0);
+      if(scenario==='20') {
+        if(!warned && (Math.abs(q.off)>10 || q.edge!=='CD')) bad20++;
+      } else errors.push(Math.hypot(q.x-20,q.y+40));
+    }
+  }
+  const percentile=(arr,p)=>arr[Math.ceil(arr.length*p)-1];
+  errors.sort((a,b)=>a-b); times.sort((a,b)=>a-b);
+  const median=percentile(errors,.5), p95=percentile(errors,.95), max=times.at(-1);
+  console.log({runs,outputs,outside,median,p95,bad20,bad90,missed,jumped,
+    steps:times.length, medianMs:percentile(times,.5),p95Ms:percentile(times,.95),maxMs:max,
+    over8ms:times.filter(t=>t>8).length});
+  assert.equal(outside+bad20+bad90+missed+jumped,0);
+  assert.ok(median<=2 && p95<=5,'60 m accuracy');
+  assert.ok(max<=8,'slowest step exceeded 8 ms');
+}
+if (require.main === module) { checks(); simulation(200); }
 module.exports = { checks };
