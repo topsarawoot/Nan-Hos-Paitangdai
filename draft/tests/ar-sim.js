@@ -5,6 +5,32 @@ require('./survey.js').checks();
 require('./locate.js').checks();
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
 const c=await b.newContext({viewport:{width:390,height:700},deviceScaleFactor:2,hasTouch:true,isMobile:true,permissions:['camera']});const p=await c.newPage();const er=[];p.on('pageerror',e=>er.push(e.message));
+// Run a real classic Worker in Chromium with the same local assets as the draft.
+await p.goto('http://localhost:8140/manifest.json');
+const workerResult = await p.evaluate(async () => {
+  const [map, walk] = await Promise.all(['map.json','walk.geojson'].map(url=>fetch(url).then(r=>r.json())));
+  const worker = new Worker('js/locate.worker.js');
+  let id=0;
+  const send = (type, payload) => new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Error('worker timeout')),5000);
+    worker.onerror=e=>reject(Error(e.message));
+    worker.onmessage=({data})=>{
+      clearTimeout(timer);
+      if(data.error || data.id!==id) reject(Error(data.error||'worker order'));
+      else resolve(data);
+    };
+    worker.postMessage({type,id:++id,...payload});
+  });
+  try {
+    await send('init',{walk,edges:map.edges,x:62,y:-21.5,heading:0,floor:3,seed:7});
+    const step=await send('step',{k:2,yaw:0});
+    const fix=await send('fix',{x:62,y:-26,heading:0,spread:0});
+    const floor=await send('setFloor',{x:36,y:62,heading:0,floor:1});
+    return [step.y < -22,fix.y,floor.edge];
+  } finally { worker.terminate(); }
+});
+assert.deepEqual(workerResult,[true,-26,'R1-OUT__R1-MAIN']);
+console.log('ok locate Worker init, step, fix, setFloor');
 async function open(a,d,choice=0){await p.goto('http://localhost:8140/?r='+Math.random(),{waitUntil:'load'});await p.waitForFunction(()=>window.app?.map);await p.waitForTimeout(1500);
  await p.evaluate(() => {
    window.T = 0; window.base = 137; window.go = true;

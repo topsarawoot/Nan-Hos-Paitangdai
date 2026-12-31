@@ -55,16 +55,32 @@ function checks() {
   assert.throws(() => a.setFloor({floor:99,x:0,y:0,heading:0}));
   assert.equal(a.step({k:1,yaw:0}).edge,'HI');
   const real = Locate.create(), live = Moves.apply(raw,'2026-12-31',false);
-  real.init({...start,walk,edges:live.edges,floor:3,x:62,y:-21.5,heading:0});
+  const base = real.init({...start,walk,edges:live.edges,floor:3,x:62,y:-21.5,heading:0});
+  assert.ok(base.conf>=.55, 'junction has a unique forward exit');
   let q;
   for (let i=0;i<27;i++) q=real.step({k:1,yaw:0});
   for (let i=0;i<10;i++) q=real.step({k:1,yaw:90});
   assert.equal(q.edge,'N3-Y__Y3-JS');
   assert.ok(Math.hypot(q.x-68,q.y+38)<2);
+  // A physical overlap without a shared node needs confirmation, even with identical XY.
+  const overlap=real.init({...start,walk,edges:live.edges,floor:4,x:70,y:33,heading:90});
+  assert.ok(overlap.conf<.55);
+  const confirmed=real.fix({x:70,y:33,heading:90,edge:'R4-EX__S5-W',spread:0});
+  assert.ok(confirmed.conf>=.55 && confirmed.edge==='R4-EX__S5-W');
+  for (const flag of ['staff','closed']) assert.throws(()=>a.init({...start,
+    edges:edges.map(e=>e.id==='AB'?{...e,[flag]:true}:e),edge:'AB'}));
+  const narrow={...fixture,segments:{...segments,AB:[0,0,0,-20,.1]}};
+  a.init({...start,walk:narrow,heading:90});
+  const lost=a.step({k:1,yaw:0});
+  assert.ok(lost.alive<50 && lost.conf<.55);
+  assert.equal(a.particles().length,500);
+  assert.ok(a.fix({x:0,y:-3,heading:0,spread:0}).conf>=.55);
+  assert.ok(a.step({k:1,yaw:0}).y < -3);
   console.log('ok seeded replay, 500 particles, batch step, fix, floors, N3-Y turn');
 }
 function simulation(runs) {
-  const errors=[], times=[];
+  const errors=[], times=[], cpu=[];
+  let lowNormal=0, corrected20=0;
   let outside=0, bad20=0, bad90=0, missed=0, jumped=0, outputs=0;
   function verify(q) {
     outputs++;
@@ -83,18 +99,20 @@ function simulation(runs) {
       const stride=.6*(.85+.30*rand()), pf=Locate.create();
       let q=pf.init({...start, seed, heading:Number(scenario)||0, route:['AB','BC','CD']});
       verify(q);
-      let steps=0, warned=false, detected=false;
+      let steps=0, warned=false, detected=false, falseTrust=false;
       function leg(distance,heading) {
         let remaining=distance;
         while (remaining>1e-8) {
-          remaining-=stride; steps++;
+          remaining-=Math.min(remaining,stride); steps++; // shorten last stride at each corner
           if (rand()<.05) continue;
           const yaw=heading+16*rand()-8+3*steps/(60*1.7);
-          const t=performance.now();
+          const before=process.threadCpuUsage?.(), t=performance.now();
           q=pf.step({k:1,yaw});
           times.push(performance.now()-t);
+          if (before) { const cost=process.threadCpuUsage(before); cpu.push((cost.user+cost.system)/1000); }
           verify(q);
           if (q.conf<.55) warned=true;
+          else if (scenario==='90') falseTrust=true;
           if (q.conf<.55 || q.edge==='BE') detected=true;
         }
       }
@@ -107,12 +125,13 @@ function simulation(runs) {
         continue;
       }
       leg(20,0);
-      if(scenario==='90') { if(!warned || q.conf>=.55) bad90++; continue; }
+      if(scenario==='90') { if(!warned || falseTrust) bad90++; continue; }
       if(scenario==='miss') { detected=false; leg(8,0); if(!detected) missed++; continue; }
       leg(20,90); leg(20,0);
       if(scenario==='20') {
-        if(!warned && (Math.abs(q.off)>10 || q.edge!=='CD')) bad20++;
-      } else errors.push(Math.hypot(q.x-20,q.y+40));
+        if(Math.abs(q.off)<=10 && q.edge==='CD') corrected20++;
+        else if(!warned) bad20++;
+      } else { errors.push(Math.hypot(q.x-20,q.y+40)); if(q.conf<.55) lowNormal++; }
     }
   }
   const percentile=(arr,p)=>arr[Math.ceil(arr.length*p)-1];
@@ -120,7 +139,7 @@ function simulation(runs) {
   const median=percentile(errors,.5), p95=percentile(errors,.95), max=times.at(-1);
   console.log({runs,outputs,outside,median,p95,bad20,bad90,missed,jumped,
     steps:times.length, medianMs:percentile(times,.5),p95Ms:percentile(times,.95),maxMs:max,
-    over8ms:times.filter(t=>t>8).length});
+    over8ms:times.filter(t=>t>8).length, maxCpuMs:cpu.length ? Math.max(...cpu) : null,lowNormal,corrected20});
   assert.equal(outside+bad20+bad90+missed+jumped,0);
   assert.ok(median<=2 && p95<=5,'60 m accuracy');
   assert.ok(max<=8,'slowest step exceeded 8 ms');
