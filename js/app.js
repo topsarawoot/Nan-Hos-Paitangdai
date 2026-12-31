@@ -177,7 +177,7 @@ function handover(s) {
   $('liftGo').textContent = map.demo ? L(`จำลองสแกนป้ายชั้น ${b.floor}`, `Simulate scan, Floor ${b.floor}`) : L('เปิดกล้องสแกนป้าย', 'Scan the sign');  bg('liftPic', a, a.door_heading, 1.1);
   speak(`${s.title} ${s.sub}`); show('lift'); if (S.auto) autoT = setTimeout(onFloor, 3200);
 }
-function onFloor() { clearTimeout(autoT); const n = node(S.start); S.steps = route(S.start, S.dest) || []; S.idx = 0; if (!S.steps.length) return S.start === S.dest ? arrive() : plan(S.dest); begin(Route.mod(n.door_heading + 180)); if (S.view === 'nav' && S.ar === 'cam') startCam(); else if (S.view === 'nav' && S.ar === 'photo') $('file').click(); S.ar = null; }
+function onFloor() { floorExit=true; clearTimeout(autoT); const n = node(S.start); S.steps = route(S.start, S.dest) || []; S.idx = 0; if (!S.steps.length) return S.start === S.dest ? arrive() : plan(S.dest); begin(Route.mod(n.door_heading + 180)); if (S.view === 'nav' && S.ar === 'cam') startCam(); else if (S.view === 'nav' && S.ar === 'photo') $('file').click(); S.ar = null; }
 function arrive() {
   const d = node(S.dest); store.set('trip', null); visit(d.id); S.start = pl(d.id); bg('donePic', d, d.door_heading, 1.15); $('donePic').setAttribute('aria-label', L(`ภาพหน้า${d.name_th}`, `Picture of ${nm(d)}`));
   $('doneTitle').textContent = L(`ถึง${d.name_th}${/[\w)]$/.test(d.name_th) ? ' ' : ''}แล้ว`, `Arrived at ${nm(d)}`); $('doneSub').textContent = Lang.en ? `Thai sign: ${d.name_th}` : d.next ? 'ไปจุดบริการถัดไปได้เลย' : full(d);
@@ -200,7 +200,204 @@ function qr(id) {
 /* ---------- รู้ว่าเดินถึงไหน: นับก้าว + ป้ายเลขจุด + หันเลี้ยว ---------- */
 const leg = {}, seen = { id: null, at: 0 };
 let onStep, tiltAt = 0, motionAt = 0;
+// One in-flight request. Each leg owns its queue, deadline and idle release.
+// The graph stays on this device. No coordinates leave the worker/page pair.
+function createPosition(apply, fallback) {
+  let worker, walk, loading, current, serial = 0, bound;
+  function prepare() {
+    if (!loading) loading = fetch('walk.geojson').then(r => {
+      if (!r.ok) throw Error('walk');
+      return r.json();
+    }).then(data => { walk = data; }).catch(() => { loading = null; });
+    if (worker) return;
+    try {
+      const w = worker = new Worker('js/locate.worker.js');
+      w.onerror = w.onmessageerror = () => {
+        if (worker !== w) return;
+        if (current) fail(current);
+        else close();
+      };
+      w.onmessage = ({data}) => {
+        const c = current, m = c?.waiting;
+        if (worker !== w || !m || data?.id !== m.id) return;
+        if (performance.now() - m.sent > 100 || data.error ||
+            ![data.along,data.off,data.conf].every(Number.isFinite)) return fail(c);
+        clearTimeout(c.timer);
+        c.waiting = null;
+        c.pending = data.pending || 0;
+        if (m.type === 'init') bound = c.key;
+        if (m.type === 'step' || m.type === 'flush') {
+          const used = c.unapplied - c.pending - c.queue.reduce((n,r)=>n+(r.k||0),0);
+          c.unapplied -= used;
+          if (used > 0) apply(c.leg,data,used);
+        }
+        pump(c);
+      };
+    } catch { close(); }
+  }
+  function cancel() {
+    clearTimeout(current?.timer);
+    clearTimeout(current?.idle);
+    current = null;
+  }
+  function close() {
+    cancel();
+    worker?.terminate();
+    worker = bound = null;
+  }
+  function fail(c) {
+    if (current !== c) return;
+    close();
+    fallback(c.leg,c.unapplied);
+  }
+  function pump(c) {
+    if (current !== c || c.waiting) return;
+    const m = c.queue.shift();
+    if (!m) {
+      if (c.pending) c.idle = setTimeout(() => {
+        if (current !== c) return;
+        c.queue.push({type:'flush'});
+        pump(c);
+      }, Math.max(0,1500 - (performance.now()-c.lastStep)));
+      return;
+    }
+    if (m.type==='init') bound=null;
+    m.id = ++serial;
+    c.waiting = {type:m.type,id:m.id,sent:performance.now()};
+    c.timer = setTimeout(()=>fail(c),100);
+    try { worker.postMessage(m); } catch { fail(c); }
+  }
+  function start(leg,key,data,config,action) {
+    cancel();
+    if (!walk || !worker) return;
+    const queue = [];
+    if (bound!==key || action==='init') queue.push({type:'init',walk,...config(),...data});
+    if (action!=='init') queue.push({type:action,...data});
+    current = {leg,key,queue,unapplied:0};
+    pump(current);
+  }
+  function step(leg,k,yaw) {
+    const c = current;
+    if (!c || c.leg !== leg) return false;
+    clearTimeout(c.idle);
+    c.lastStep = performance.now();
+    c.unapplied += k;
+    c.queue.push({type:'step',k,yaw});
+    pump(c);
+    return true;
+  }
+  // Automatic turn during apply(): the reply has been consumed. Keep
+  // unposted steps and the posterior without inventing a confirmed fix.
+  function transfer(leg) {
+    if (!current || current.waiting) return cancel();
+    current.leg=leg;
+  }
+  return {prepare,start,step,cancel,close,transfer,get active(){return !!current;}};
+}
+
+// The PF owns both yaw and distance until the current instruction falls back.
+const pfEnabled = new URLSearchParams(location.search).get('pf') !== '0';
+const pf = createPosition(estimateStep, fallbackLeg);
+let calibrated = false, floorExit = false, failedLeg = null, passingTurn = false;
+const usePF = () => pfEnabled && map.draft && !S.wheel;
+const soft = reason => reason === 'along' || reason === 'weak';
+
+// Route.steps groups consecutive edges. along always starts at edge.from,
+// including when the instruction traverses the underlying edge in reverse.
+function spans(s) {
+  let from=s.from, start=0;
+  return s.edges.map(e=>{
+    const reverse=e.to===from, to=reverse ? e.from : e.to;
+    const a=node(from), b=node(to), length=Math.hypot(a.x-b.x,a.y-b.y);
+    const span={e,from,to,start,reverse,length};
+    start+=e.distance_m;
+    from=to;
+    return span;
+  });
+}
+function instructionDistance(s,q) {
+  const part=spans(s).find(p=>p.e.id===q.edge);
+  if (!part || !part.length) return null;
+  const ratio=Math.max(0,Math.min(1,q.along/part.length));
+  return part.start+part.e.distance_m*(part.reverse ? 1-ratio : ratio);
+}
+function syncPF(action='fix') {
+  const s=onWalk();
+  if (!usePF() || !s || failedLeg===s || !calibrated || !raw || document.hidden ||
+      leg.proposal || $('dCal').open || (leg.low && !soft(leg.low))) return;
+  pf.prepare();
+  const parts=spans(s), part=parts.find(p=>leg.pg<p.start+p.e.distance_m) || parts.at(-1);
+  const a=node(part.from), b=node(part.to), t=(leg.pg-part.start)/part.e.distance_m;
+  const yaw=rawYaw(), data={yaw,heading:Route.mod(yaw+off),floor:a.floor,edge:part.e.id,
+    x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
+  const config=()=>{
+    const shut=closed();
+    return {edges:map.edges.filter(e=>e.kind==='walk' && !e.closed && !e.staff && !shut.has(e.id))
+      .map(({id,kind,from,to})=>({id,kind,from,to})),
+      route:S.steps.slice(S.idx).flatMap(w=>w.kind==='walk' ? w.edges.map(e=>e.id) : []),
+      stride:pace(), n:500};
+  };
+  pf.start(s,S.steps,data,config,floorExit ? 'setFloor' : action);
+  if (pf.active) floorExit=false;
+}
+function fallbackLeg(s,unapplied) {
+  if (onWalk()!==s || S.wheel || document.hidden || $('dCal').open) return;
+  failedLeg=s;
+  leg.track=Sense.progress(s.dist,pace(),leg.pg);
+  if (soft(leg.low)) confidence('');
+  if (!unapplied) return;
+  leg.clean=false;
+  const result=leg.track.forward(unapplied);
+  if (result.uncertain) confidence('position');
+  else moveTo(result.position);
+}
+function checkDeparture(s,q) {
+  const blocked=closed();
+  for (const p of spans(s)) {
+    const x=g.adj[p.to].find(v=>v.e.id===q.edge);
+    if (!x || blocked.has(x.e.id)) continue;
+    const a=node(p.to), b=node(x.to), length=Math.hypot(a.x-b.x,a.y-b.y);
+    const walked=(x.e.from===p.to ? q.along : length-q.along)*x.e.distance_m/length;
+    if (Math.abs(Route.diff(rawYaw()+off,x.h))<=24 &&
+        divert(s,p.start+p.e.distance_m,x.h,walked)) return true;
+  }
+  return false;
+}
+function estimateStep(s,q,count) {
+  if (onWalk()!==s || document.hidden || S.wheel || $('dCal').open || !raw) return;
+  if (q.conf<.55 && !soft(q.reason)) {
+    pf.cancel();
+    if (q.reason==='direction') { confidence('direction'); return askTilt(); }
+    if (q.reason==='offRoute' && checkDeparture(s,q)) return;
+    confidence('position');
+    return confirmPosition();
+  }
+  const nx=S.steps[S.idx+1], here=instructionDistance(s,q);
+  const next=nx?.kind==='walk' ? instructionDistance(nx,q) : null;
+  if (here===null && (next===null || next<.75 || q.conf<.55 ||
+      node(nx.from).floor!==node(s.from).floor || Math.abs(Route.diff(rawYaw()+q.off,nx.h))>35)) {
+    confidence('weak');
+    return;
+  }
+  leg.n+=count;
+  if (q.conf>=.55) { off=q.off; orientNow(); }
+  if (here===null) {
+    passingTurn=true;
+    try { reached(true); } finally { passingTurn=false; }
+    if (onWalk()!==nx) return;
+    leg.clean=false;
+    moveTo(next);
+  } else {
+    confidence(q.conf<.55 ? q.reason : '');
+    moveTo(here);
+  }
+}
+
 function resetLeg(s, start = 0) {
+  if (passingTurn) pf.transfer(s); else pf.cancel();
+  if (failedLeg!==s) failedLeg=null;
+  const generation=leg.generation=(leg.generation||0)+1;
+  queueMicrotask(()=>{ if (leg.generation===generation && !pf.active) syncPF(); });
   Object.assign(leg, { pg: start, n: 0, clean: !start, yaws: [], rejected: [], low: '', track: null, proposal: null });
   if (s?.kind === 'walk') leg.track = Sense.progress(s.dist, pace(), start);
   onStep = Sense.stepper(walked);
@@ -212,15 +409,17 @@ function confidence(reason) {
   const s = onWalk();
   if (!s || reason === leg.low) return;
   leg.low = reason;
-  const message = reason === 'overrun' ? L('อาจเลยจุดเลี้ยว กรุณาตรวจทาง', 'You may have missed a turn. Check your route.') :
+  const message = soft(reason) ? L('ดูจุดสังเกตถัดไปตามลูกศร', 'Follow the arrow to the next landmark.') :
+    reason === 'overrun' ? L('อาจเลยจุดเลี้ยว กรุณาตรวจทาง', 'You may have missed a turn. Check your route.') :
     reason === 'reroute' ? L('อาจเดินผิดทาง คิดทางใหม่แล้ว', 'Possible wrong turn. Route updated.') :
     reason === 'direction' ? L('ทิศยังไม่แน่ชัด กรุณาตั้งทิศใหม่', 'Direction unclear. Please re-align.') :
     L('ตำแหน่งไม่แน่ชัด กรุณายืนยันจุด', 'Location unclear. Confirm your position.');
   const low = !!reason;
+  if (low && !soft(reason)) pf.cancel();
   Scene.showDetail(!low);
   $('uncertain').hidden = !low;
   $('uncertain').textContent = low ? message : '';
-  $('next').textContent = reason === 'reroute' ? L('ตรวจทางใหม่', 'Check new route') : low ? L('ยืนยันจุดที่อยู่', 'Confirm position') : L('ถึงจุดนี้แล้ว ไปต่อ', "I'm here, next");
+  $('next').textContent = reason === 'reroute' ? L('ตรวจทางใหม่', 'Check new route') : low && !soft(reason) ? L('ยืนยันจุดที่อยู่', 'Confirm position') : L('ถึงจุดนี้แล้ว ไปต่อ', "I'm here, next");
   $('say').textContent = low ? L('มองหา', 'Look for ') + sh(node(s.to)) : s.title;
   const warning = s.title.match(/ มีบันได.*| (?:ขึ้น|ลง)ทางลาด.*|, (?:[0-9]+ steps|up the ramp|down the ramp).*/);
   $('sub').textContent = low ? (s.custom || s.sub.replace(/ตามเส้น[^ ]*บนจอ |Follow the .*?line on screen */,'').trim()) + (warning?.[0] || '') : s.sub;
@@ -229,14 +428,14 @@ function confidence(reason) {
     leg.track.interrupt();
     $('tip').hidden = $('wp').hidden = true;
     $('next').classList.remove('near');
-    speak(message);
+    if (!soft(reason)) speak(message);
   }
   if (S.showMap) navMap();
   stage();
 }
 function confirmPosition() {
   const s = onWalk();
-  if (!s || !leg.low) return advance();
+  if (!s || !leg.low || soft(leg.low)) return advance();
   if (leg.proposal) return reviewRoute(s, leg.proposal);
   pick(L('ตอนนี้อยู่จุดไหน', 'Where are you now?'), L('เลือกจุดที่เห็นอยู่ตรงหน้า', 'Choose the point you can see.'), [
     { t: L('ถึงจุดนี้แล้ว · ', 'Reached · ') + sh(node(s.to)), action: 'end' },
@@ -308,6 +507,7 @@ async function watch() { // วนดูกล้องทุก 0.35 วิน�
   }
 }
 function anchor(s, at) {
+  if (raw) calibrated=true;
   confidence('');
   resetLeg(s, at);
   leg.clean = false;
@@ -318,7 +518,7 @@ function checkSensors() {
   if (!onWalk() || $('dCal').open) return;
   const now = performance.now();
   if (!raw || now - tiltAt > 3000) confidence('direction');
-  else if (!S.wheel && now - motionAt > 3000 && !leg.low) confidence('position');
+  else if (!S.wheel && now - motionAt > 3000 && (!leg.low || soft(leg.low))) confidence('position');
 }
 // ป้ายชื่อหมุดลอยบนจอ
 function onWay(p) {
@@ -342,6 +542,7 @@ function orientNow(snap = false) {
 function calibrate(h) { if (!raw) return; fv.set(0, 0, -1).applyQuaternion(raw); off = Route.diff(h, Math.atan2(fv.x, -fv.z) * 180 / Math.PI); }
 const phone = () => innerWidth < 860 || matchMedia('(pointer: coarse)').matches;
 async function startCam(again) {
+  if (usePF()) pf.prepare();
   const s = S.steps[S.idx]; if (!s) return; clearTimeout(autoT); S.auto = false;
   if (noCam) return $('dAr').showModal();
   if (!again) store.set('back', { at: Date.now(), start: s.from, dest: S.dest, wheel: S.wheel, way: pack(), off: [...S.off] }); // บางเบราว์เซอร์โหลดหน้าใหม่หลังกดอนุญาต
@@ -359,12 +560,14 @@ function usePhoto(file) {
   S.real = S.photo = true; if (Scene.ok) Scene.real(true); const s = S.steps[S.idx], prev = S.steps[S.idx - 1]; if (Scene.ok) Scene.stand(node(s.from), prev?.kind === 'walk' ? prev.h : s.h); step(); tip(L('ลากบนรูปเพื่อหมุนลูกศรให้ตรงกับทางเดิน', 'Drag on the photo to line the arrow up with the corridor'), 6000);
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && onWalk()) confidence('direction');
+  if (document.hidden && onWalk()) { pf.cancel(); confidence('direction'); }
+  else if (!document.hidden && onWalk() && leg.low==='direction' && !$('dCal').open) confirmPosition();
 });
 let sensorTimer;
-function stopCam() { clearInterval(sensorTimer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; watching++; if ($('dCal').open) $('dCal').close(); removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onMotion); gotTilt = false; raw = null; $('cam').hidden = $('photo').hidden = true; S.photo = false; if (S.real) { S.real = false; if (Scene.ok) { Scene.real(false); const s = S.steps[S.idx]; if (s?.kind === 'walk') Scene.stand(node(s.from), s.h); } } }
+function stopCam() { pf.close(); failedLeg=null; calibrated=false; floorExit=false; clearInterval(sensorTimer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; watching++; if ($('dCal').open) $('dCal').close(); removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onMotion); gotTilt = false; raw = null; $('cam').hidden = $('photo').hidden = true; S.photo = false; if (S.real) { S.real = false; if (Scene.ok) { Scene.real(false); const s = S.steps[S.idx]; if (s?.kind === 'walk') Scene.stand(node(s.from), s.h); } } }
 // ถามทิศจากของที่เห็นตรงหน้า ไม่ถามว่า "หันไปทางที่จะเดิน" เพราะคนหลงทางตอบไม่ได้ และตอบผิดแล้วลูกศรผิดทั้งเส้นทาง
 function askTilt() {
+  pf.cancel();
   const s = S.steps[S.idx], n = node(s.from), door = n.door_heading != null && leg.pg < 3, sign = n.qr && S.idx === 0; let list, cross = false;
   if (door) { cross = true; list = [['f', 0, 'goUp', L('ข้างหน้า', 'In front')], ['l', 90, 'goLeft', L('ซ้ายมือ', 'On my left')], ['r', -90, 'goRight', L('ขวามือ', 'On my right')], ['b', 180, 'goDown', L('ข้างหลัง', 'Behind me')]].map(([k, d, i, t]) => ({ k, i, t, h: Route.mod(n.door_heading + d), side: Math.abs(d) === 90 })); }
   else {
@@ -382,7 +585,7 @@ async function align({ h, side }) {
   const s = S.steps[S.idx]; trust = false;
   // เห็นห้องอยู่ข้างตัว = ยืนอยู่ในทางเดินแล้ว ไม่ต้องบอกให้เดินออกจากห้องอีก
   if (side && S.idx === 0 && s.kind === 'walk' && s.dist <= 12 && S.steps[1]?.kind === 'walk' && Math.abs(Route.diff(s.h, node(s.from).door_heading)) > 135) { const st = route(s.to, S.dest); if (st?.[0]?.h === S.steps[1].h) { S.start = s.to; S.steps = st; step(); } }
-  if (raw && performance.now() - tiltAt < 3000) { calibrate(h); orientNow(true); leg.yaws = []; leg.rejected = []; if (leg.low === 'direction') confidence('position'); tip(L('ถ้าลูกศรยังไม่ตรงทาง ลากบนจอเพื่อหมุนได้', 'If the arrow is still off, drag on the screen to turn it.'), 5000); }
+  if (raw && performance.now() - tiltAt < 3000) { calibrate(h); calibrated=true; orientNow(true); leg.yaws = []; leg.rejected = []; if (leg.low === 'direction') confidence(usePF() && failedLeg!==onWalk() ? '' : 'position'); syncPF(); tip(L('ถ้าลูกศรยังไม่ตรงทาง ลากบนจอเพื่อหมุนได้', 'If the arrow is still off, drag on the screen to turn it.'), 5000); }
   else { confidence('direction'); if (Scene.ok) Scene.stand(node(S.steps[S.idx].from), h); tip(L('เครื่องนี้ไม่ส่งค่าทิศมา ลากบนจอเพื่อหมุนลูกศรให้ตรงกับทางเดิน', 'This phone gives no direction. Drag on the screen to line the arrow up.'), 9000); }
 }
 // ทิศโทรศัพท์เป็นเพียงหลักฐานประกอบเมื่อก้าวต่อเนื่องและทิศนิ่ง
@@ -464,6 +667,7 @@ function reviewRoute(s, proposal) {
       const trip = store.get('trip');
       if (trip?.way) store.set('trip', { ...trip, way: null });
       confidence('');
+      syncPF();
       const warning = s.title.match(/ มีบันได.*| (?:ขึ้น|ลง)ทางลาด.*|, (?:[0-9]+ steps|up the ramp|down the ramp).*/);
       const text = L('ตามลูกศรไปทาง', 'Follow the arrow toward ') + sh(node(s.to)) + (warning?.[0] || '');
       $('say').textContent = text;
@@ -472,8 +676,13 @@ function reviewRoute(s, proposal) {
 }
 function walked(k) {
   const s = onWalk(), nx = S.steps[S.idx + 1];
-  if (!s || !raw || S.wheel || $('dCal').open || (leg.low && leg.low !== 'overrun') || document.hidden) return;
+  if (!s || !raw || S.wheel || $('dCal').open || (leg.low && !soft(leg.low) && leg.low !== 'overrun') || document.hidden) return;
   if (performance.now() - tiltAt > 3000) return confidence('direction');
+  if (usePF() && failedLeg!==s && calibrated) {
+    if (!pf.active) syncPF();
+    if (pf.step(s,k,rawYaw())) return;
+    fallbackLeg(s,0);
+  }
   const y = rawYaw(), h = y + off, d = Route.diff(s.h, h);
   if (leg.low === 'overrun' && Math.abs(d) > 15) return confidence('position');
   const atTurn = nx?.kind === 'walk' && Math.abs(Route.diff(nx.h, s.h)) >= 45 &&
@@ -547,7 +756,7 @@ function walked(k) {
   confidence('position');
 }
 function settle(s) {
-  if (trust || !raw || leg.low || s.kind !== 'walk') return;
+  if (pf.active || trust || !raw || leg.low || s.kind !== 'walk') return;
   const a = leg.yaws.slice(1, -1), m = mean(a);
   if (a.length < 4 || m.r < .96) return;
   const d = Route.diff(s.h, m.h + off);
@@ -561,14 +770,19 @@ function stage() {
   maps($('bigMap'), left.length ? left : hb.walkway ? [{ b: hb.id, f: 1 }] : floorsOf(hb).map(f => ({ b: hb.id, f })), { steps: S.view === 'done' ? [] : S.view === 'nav' ? S.steps.slice(S.idx) : S.steps, at, dest: S.dest, head: S.view === 'nav' && s?.kind === 'walk' ? s.h : null, same: !left.length });
   $('stSteps').innerHTML = going && S.view !== 'done' ? S.steps.map((x, i) => `<li class="${S.view === 'nav' && i < S.idx ? 'past' : S.view === 'nav' && i === S.idx ? 'on' : ''}">${ic(x.turn)}<span>${esc(x.title)}<small>${esc(x.sub)}</small></span></li>`).join('') : '';
   $('stSteps').hidden = !$('stSteps').innerHTML;
+  const uncertain = S.view==='nav' && S.real && leg.low;
+  if (uncertain) $('stSteps').hidden=true;
   $('stTitle').textContent = !going ? L('เลือกปลายทางบนมือถือด้านซ้าย', 'Choose a room on the phone at left') : S.view === 'done' ? L(`ถึง${node(S.dest).name_th}แล้ว`, `Arrived at ${nm(node(S.dest))}`) : L(`${node(at).name_th} ไป${node(S.dest).name_th}`, `${nm(node(at))} to ${nm(node(S.dest))}`);
   $('stSub').textContent = !going ? L(`${map.draft ? 'ฉบับร่าง' : 'ผังสมมติ'} ${map.nodes.filter(n => n.qr).length} ป้าย เส้นทางคำนวณในเครื่องผู้ใช้`, `Sample map with ${map.nodes.filter(n => n.qr).length} signs. Routes are worked out on the phone.`) : S.view === 'done' ? L(map.draft ? 'ฉบับร่าง' : 'ผังสมมติ', map.draft ? 'Draft map' : 'Sample map') : L(`เหลือ ${Route.total(S.steps.slice(S.view === 'nav' ? S.idx : 0))} เมตร ${S.wheel ? 'โหมดรถเข็น' : 'เดินปกติ'} ${map.draft ? 'ฉบับร่าง' : 'ผังสมมติ'}`, `${Route.total(S.steps.slice(S.view === 'nav' ? S.idx : 0))} m left, ${S.wheel ? 'wheelchair route' : 'on foot'}. Sample map.`);
+  if (uncertain) $('stSub').textContent=$('say').textContent;
   document.querySelectorAll('[data-close]').forEach(b => b.setAttribute('aria-checked', S.off.has(b.dataset.close)));
 }
 function toggleClose(k) {
+  pf.cancel();
   S.off.has(k) ? S.off.delete(k) : S.off.add(k);
   if (S.view === 'campus') Campus.back(); else if (S.view === 'plan') plan(S.dest);
   else if (S.view === 'nav' && !Scene.busy) { const at = S.steps[S.idx].from, st = route(at, S.dest); S.start = at; if (!st) return plan(S.dest); if (st.map(s => s.title).slice(1).join() !== S.steps.slice(S.idx + 1).map(s => s.title).join() || st.length !== S.steps.length - S.idx) { S.steps = st; S.idx = 0; step(); tip(L('ทางเดิมปิด เปลี่ยนเส้นทางให้แล้ว', 'That way is closed. Route updated.')); } }
+  syncPF('init');
   stage();
 }
 
@@ -592,7 +806,7 @@ $('auto').onclick = () => { if (S.photo) return $('file').click(); if (S.real) r
 $('arPhoto').onclick = () => { $('dAr').close(); $('file').click(); }; $('file').onchange = e => { usePhoto(e.target.files[0]); e.target.value = ''; };
 $('arCopy').onclick = async () => { const link = map.qr_base ? map.qr_base.split('#')[0] : location.href; $('arLink').textContent = link; $('arLink').hidden = false; try { await navigator.clipboard.writeText(link); $('arCopy').textContent = L('คัดลอกแล้ว วางใน Chrome ได้เลย', 'Copied. Paste it in Chrome.'); } catch { $('arCopy').textContent = L('กดค้างที่ลิงก์ด้านล่างเพื่อคัดลอก', 'Press and hold the link below to copy'); } };
 $('resumeGo').onclick = () => { const t = store.get('trip'); if (!t) return home(); S.wheel = !!t.wheel; unpack(t.way); launch(S.start, t.dest); };
-{ let p = null; const c = $('gl'); c.addEventListener('pointerdown', e => { p = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); }); c.addEventListener('pointermove', e => { if (!p || Scene.busy) return; if (gotTilt) { off += (p[0] - e.clientX) * .25; p = [e.clientX, e.clientY]; return; } Scene.look((p[0] - e.clientX) * .28, (e.clientY - p[1]) * .18); p = [e.clientX, e.clientY]; }); for (const k of ['pointerup', 'pointercancel']) c.addEventListener(k, () => { p = null; }); }
+{ let p = null; const c = $('gl'); c.addEventListener('pointerdown', e => { p = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); }); c.addEventListener('pointermove', e => { if (!p || Scene.busy) return; if (gotTilt) { pf.cancel(); off += (p[0] - e.clientX) * .25; p = [e.clientX, e.clientY]; return; } Scene.look((p[0] - e.clientX) * .28, (e.clientY - p[1]) * .18); p = [e.clientX, e.clientY]; }); for (const k of ['pointerup', 'pointercancel']) c.addEventListener(k, () => { if (p && !pf.active) syncPF(); p = null; }); }
 
 /* ---------- เริ่มทำงาน ---------- */
 const signs = () => { $('signs').innerHTML = map.nodes.filter(n => n.qr).map(n => `<button data-sign="${n.id}">${esc(nm(n))}<small>${esc(full(n))}</small></button>`).join(''); };

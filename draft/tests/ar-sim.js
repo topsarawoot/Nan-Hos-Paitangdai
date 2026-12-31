@@ -214,13 +214,18 @@ assert.equal((await st()).leg,'O-GATE>O-J');
 assert.ok((await st()).dlg);
 console.log('ok O closed branch cannot be inferred');
 // Worker enabled. Observe the real worker, then deliberately suppress one reply.
-async function tracked() {
-  await open('O3-OR','V3-URO',0,1);
-  await tap('ซ้ายมือ');
+async function tracked(gate=false) {
+  if (gate) await open('O-GATE','S1-DROP',0,1);
+  else await open('O3-OR','V3-URO',0,1);
+  // Isolate the real 100 ms worker deadline from software GPU and QR decoding.
+  // A–O above exercise the full renderer. The sensor events and worker stay real.
+  await p.evaluate(()=>{ document.getElementById('gl').style.display='none'; Sense.readQr=async()=>null; });
+  await p.waitForTimeout(800);
+  await tap(gate?'ข้างหน้า':'ซ้ายมือ');
   await p.waitForFunction(()=>window.requests.some(m=>m.type==='init'),null,{timeout:5000});
   const m=await p.evaluate(()=>requests.find(m=>m.type==='init'));
   assert.ok(Number.isFinite(m.yaw) && Math.abs(m.yaw)>1 && m.route[0]===m.edge);
-  assert.equal(m.edge,'N3-O__N3-Y');
+  assert.equal(m.edge,gate?'O-J__O-GATE':'N3-O__N3-Y');
 }
 await tracked();
 const initial=(await st()).pos;
@@ -256,4 +261,19 @@ await p.evaluate(()=>{document.getElementById('next').click(); window.late()});
 assert.equal((await st()).idx,1);
 assert.ok(!(await st()).dlg && !(await guidance()).low);
 console.log('ok R old leg answer ignored');
+await tracked();
+await stride(27,0); await stride(5,90);
+await p.waitForFunction(()=>app.S.idx===1,null,{timeout:5000});
+assert.equal((await st()).leg,'N3-Y>Y3-J');
+assert.ok((await st()).pos[0]>62);
+assert.equal(await p.evaluate(()=>requests.filter(m=>m.type==='fix').length),1);
+console.log('ok S automatic turn across instructions without a new fix');
+await tracked(true);
+await stride(13,0); await stride(9,270);
+await p.waitForFunction(()=>app.S.steps[0].from==='O-LN',null,{timeout:5000});
+assert.equal((await st()).leg,'O-LN>S1-DROP');
+assert.ok((await guidance()).low);
+await p.evaluate(()=>document.getElementById('next').click());
+assert.ok((await st()).opts.includes('ใช้ทางใหม่'));
+console.log('ok T PF wrong fork requires route review');
 assert.deepEqual(er, []); console.log('errors',er);await b.close()})().catch(e=>{console.error(e);process.exit(1)})
