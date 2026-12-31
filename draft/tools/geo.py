@@ -51,7 +51,7 @@ def fit(G):
     for f in(2,3,4): P(f'T{f}-PRI')['short_th']='ห้องพิเศษ'
     for f in(1,2,3,4): P(f'V{f}-BS')['short_th']='บันไดหลังลิฟต์'
     for i,t in(('I1-ICU','ICU อายุรกรรม'),('I3-F','อายุรกรรมหญิง'),('I4-M','อายุรกรรมชาย ชั้น 4'),('I5-M','อายุรกรรมชาย ชั้น 5'),('I6-P','พิเศษอายุรกรรม ชั้น 6'),('I7-P','พิเศษอายุรกรรม ชั้น 7')): P(i)['short_th']=t
-    siri(G); er(G); wan(G); nut(G); front(G)
+    siri(G); er(G); wan(G); nut(G); front(G); nan(G)
     for e in E:
         if e['kind']!='walk': continue
         p,q=P(e['from']),P(e['to']); dx,dy=q['x']-p['x'],q['y']-p['y']; e['distance_m']=round(math.hypot(dx,dy),1); e['heading_deg']=round(math.degrees(math.atan2(dx,-dy)))%360
@@ -207,6 +207,15 @@ def front(G):   # หน้าสิริเวชรักษ์และอ�
     # ชื่อที่คนไข้จะเห็นบนป้ายสีน้ำเงินข้างตู้ ATM ต้องค้นเจอ
     for i,l in(('V1-DOOR',['ห้องสมุด']),('K-FOR',['ห้องเก็บศพ']),('O2-HD',['หน่วยไตเทียม','ตึกหน่วยฟอกไต'])): P(i)['say']=[*P(i).get('say',[]),*l]
     for i,l in {'S1-DROP':(0,5.2),'S1-BOX':(0,5.2),'S1-KIOSK':(2.8,.9,'start'),'S1-INFO':(0,-2.9),'S1-PORT':(0,5.2),'S1-ATM':(0,5.2),'S1-DF':(0,-2.9),'S1-EXIT':(-2.6,.9,'end'),'S1-ENTRY':(2.8,-1,'start')}.items(): P(i)['lab']=list(l)
+def nan(G):   # หน้านันทรัตนาคาร ชั้น 1 (รูปหน้างาน 31 ธ.ค. 2569 01.31 น. ตรงกับผังบริเวณ): บันไดหน้าตึก ทางลาดซ้ายมือ เข้าโถงแล้วเลี้ยวขวา บันไดขวามือ ลิฟต์ขวามือถัดไป
+    N,E,P,n,w=[G[k] for k in('N','E','P','n','w')]
+    def to(i,x,y): q=P(i); q['x'],q['y']=x,y
+    def J(i,x,y,th,sth,en,sen): n(i,'NAN',1,'junction',(x,y),th,sth,en,sen); to(i,x,y)
+    E[:]=[e for e in E if {e['from'],e['to']} not in({'T1-J','T1-DOOR'},)]
+    to('T1-J',100.5,-90.5); to('T1-DOOR',100.5,-97); to('K-RD',100.5,-105)
+    P('T1-J').update(name_th='โถงหน้านันทรัตนาคาร ชั้น 1',short_th='โถงหน้าตึก'); P('T1-DOOR').update(name_th='หน้าตึกนันทรัตนาคาร',short_th='หน้านันทรัตนาคาร',name_en='Front of Nantharattanakhan',room_th='ทางลาดรถเข็นอยู่ซ้ายมือของบันได',room_en='The wheelchair ramp is left of the steps.')
+    J('T1-L',100.5,-93,'หัวบันไดหน้านันทรัตนาคาร','หัวบันไดหน้าตึก','Top of the front steps, Nantharattanakhan','Top of the front steps'); J('T1-RT',107,-93,'หัวเลี้ยวทางลาดนันทรัตนาคาร','หัวเลี้ยวทางลาด','Turn on the Nantharattanakhan ramp','Turn on the ramp')
+    w('T1-J','T1-L'); w('T1-L','T1-DOOR',step=7); w('T1-L','T1-RT','G-T')
 def er(G):   # แปลนอาคารอุบัติเหตุฉุกเฉิน ชั้น 1-4: x = -72 + แนว A1, y = 24.7 + แนว 1A
     N,E,P,n,w,v=[G[k] for k in('N','E','P','n','w','v')]; B='ER'; OK=dict(note_th='ตำแหน่งจากแปลน',note_en='from the plan')
     def J(i,f,x,y,th,sth,en): n(i,B,f,'junction',(x,y),th,sth,en,en); q=P(i); q['x'],q['y']=x,y

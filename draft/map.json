@@ -2129,9 +2129,9 @@
    "plates": {
     "*": [
      [
-      95,
+      97.5,
       -108,
-      6,
+      6.0,
       14
      ],
      [
@@ -2333,146 +2333,146 @@
       6
      ],
      [
-      67.0,
+      67.1,
       -107.1,
       6,
       6
      ],
      [
-      69.0,
+      69.1,
       -107.2,
       6,
       6
      ],
      [
-      71.0,
+      71.1,
       -107.2,
       6,
       6
      ],
      [
-      73.0,
+      73.1,
       -107.3,
       6,
       6
      ],
      [
-      75.0,
+      75.2,
       -107.4,
       6,
       6
      ],
      [
-      77.0,
+      77.2,
       -107.4,
       6,
       6
      ],
      [
-      79.0,
+      79.2,
       -107.5,
       6,
       6
      ],
      [
-      81.0,
+      81.3,
+      -107.5,
+      6,
+      6
+     ],
+     [
+      83.3,
       -107.6,
       6,
       6
      ],
      [
-      83.0,
+      85.3,
       -107.6,
       6,
       6
      ],
      [
-      85.0,
+      87.4,
       -107.7,
       6,
       6
      ],
      [
-      87.0,
+      89.4,
       -107.8,
       6,
       6
      ],
      [
-      89.0,
+      91.4,
       -107.8,
       6,
       6
      ],
      [
-      91.0,
+      93.4,
       -107.9,
       6,
       6
      ],
      [
-      93.0,
+      95.5,
       -107.9,
       6,
       6
      ],
      [
-      95.0,
+      97.5,
       -108.0,
       6,
       6
      ],
      [
-      95.0,
+      97.5,
       -108.0,
       6,
       6
      ],
      [
-      97.0,
-      -108.6,
+      99.4,
+      -108.7,
       6,
       6
      ],
      [
-      99.0,
-      -109.2,
+      101.4,
+      -109.4,
       6,
       6
      ],
      [
-      101.0,
-      -109.9,
+      103.3,
+      -110.1,
       6,
       6
      ],
      [
-      103.0,
-      -110.5,
+      105.2,
+      -110.8,
       6,
       6
      ],
      [
-      105.0,
-      -111.1,
+      107.2,
+      -111.5,
       6,
       6
      ],
      [
-      107.0,
-      -111.7,
+      109.1,
+      -112.2,
       6,
       6
      ],
      [
-      109.0,
-      -112.3,
-      6,
-      6
-     ],
-     [
-      111.0,
-      -113.0,
+      111.1,
+      -112.9,
       6,
       6
      ],
@@ -2868,9 +2868,9 @@
       19.5
      ],
      [
-      96,
+      98.5,
       -99,
-      13,
+      10.5,
       4
      ],
      [
@@ -3082,6 +3082,12 @@
       55,
       8.5,
       4
+     ],
+     [
+      105,
+      -99,
+      4,
+      8
      ]
     ],
     "3": [
@@ -4067,6 +4073,152 @@
    "icon": "bed",
    "note_th": "ห้องพิเศษ",
    "note_en": "Private rooms",
+   "parts": [
+    [
+     98.6,
+     -93.4,
+     4,
+     0.42,
+     0,
+     1.0,
+     "#ddd6cc"
+    ],
+    [
+     98.6,
+     -93.82000000000001,
+     4,
+     0.42,
+     0,
+     0.84,
+     "#ddd6cc"
+    ],
+    [
+     98.6,
+     -94.24000000000001,
+     4,
+     0.42,
+     0,
+     0.6799999999999999,
+     "#ddd6cc"
+    ],
+    [
+     98.6,
+     -94.66000000000001,
+     4,
+     0.42,
+     0,
+     0.52,
+     "#ddd6cc"
+    ],
+    [
+     98.6,
+     -95.08000000000001,
+     4,
+     0.42,
+     0,
+     0.36,
+     "#ddd6cc"
+    ],
+    [
+     98.6,
+     -95.5,
+     4,
+     0.42,
+     0,
+     0.19999999999999996,
+     "#ddd6cc"
+    ],
+    [
+     98.4,
+     -97.6,
+     4.6,
+     1.8,
+     0,
+     0.12,
+     "#ddd6cc"
+    ],
+    [
+     98,
+     -95.6,
+     0.4,
+     2.8,
+     0,
+     3.4,
+     "#fbf9fb"
+    ],
+    [
+     98,
+     -96,
+     5.2,
+     3.4,
+     3.4,
+     0.3,
+     "#fbf9fb"
+    ],
+    [
+     103.4,
+     -94.4,
+     5,
+     2.6,
+     2.9,
+     0.2,
+     "#8f8b96"
+    ],
+    [
+     102.8,
+     -95.9,
+     0.35,
+     0.35,
+     0,
+     3.4,
+     "#fbf9fb"
+    ],
+    [
+     98.2,
+     -95.9,
+     0.35,
+     0.35,
+     0,
+     3.4,
+     "#fbf9fb"
+    ],
+    [
+     107.9,
+     -94.2,
+     0.15,
+     0.15,
+     0,
+     2.9,
+     "#c3c5cc"
+    ],
+    [
+     107.9,
+     -92.1,
+     0.15,
+     0.15,
+     0,
+     2.9,
+     "#c3c5cc"
+    ],
+    [
+     103.4,
+     -94.2,
+     4.6,
+     1.4,
+     0,
+     0.5,
+     "#c9b89c"
+    ],
+    [
+     106.2,
+     -96.8,
+     1.6,
+     3.6,
+     0,
+     0.25,
+     "#c9b89c"
+    ]
+   ],
    "blocks": [
     [
      68.6,
@@ -13059,28 +13211,28 @@
   },
   {
    "id": "T1-J",
-   "name_th": "โถงนันทรัตนาคาร ชั้น 1",
-   "short_th": "โถงชั้น 1",
+   "name_th": "โถงหน้านันทรัตนาคาร ชั้น 1",
+   "short_th": "โถงหน้าตึก",
    "name_en": "Ground hall, Nantharattanakhan",
    "short_en": "Ground hall",
    "floor": 1,
    "building": "NAN",
    "type": "junction",
-   "x": 98,
+   "x": 100.5,
    "y": -90.5,
    "checkpoint_img": null,
    "mark": 268
   },
   {
    "id": "T1-DOOR",
-   "name_th": "ประตูหน้านันทรัตนาคาร",
+   "name_th": "หน้าตึกนันทรัตนาคาร",
    "short_th": "หน้านันทรัตนาคาร",
-   "name_en": "Nantharattanakhan Front Door",
+   "name_en": "Front of Nantharattanakhan",
    "short_en": "Nantharattanakhan Door",
    "floor": 1,
    "building": "NAN",
    "type": "entry",
-   "x": 98,
+   "x": 100.5,
    "y": -97,
    "door_heading": 180,
    "view": 180,
@@ -13092,6 +13244,8 @@
    ],
    "checkpoint_img": null,
    "mark": 269,
+   "room_th": "ทางลาดรถเข็นอยู่ซ้ายมือของบันได",
+   "room_en": "The wheelchair ramp is left of the steps.",
    "lab": [
     -2.3,
     -1.7,
@@ -13107,7 +13261,7 @@
    "floor": 1,
    "building": "K",
    "type": "junction",
-   "x": 98,
+   "x": 100.5,
    "y": -105,
    "checkpoint_img": null,
    "mark": 270
@@ -18491,6 +18645,34 @@
    "y": 47,
    "checkpoint_img": null,
    "mark": 549
+  },
+  {
+   "id": "T1-L",
+   "name_th": "หัวบันไดหน้านันทรัตนาคาร",
+   "short_th": "หัวบันไดหน้าตึก",
+   "name_en": "Top of the front steps, Nantharattanakhan",
+   "short_en": "Top of the front steps",
+   "floor": 1,
+   "building": "NAN",
+   "type": "junction",
+   "x": 100.5,
+   "y": -93,
+   "checkpoint_img": null,
+   "mark": 550
+  },
+  {
+   "id": "T1-RT",
+   "name_th": "หัวเลี้ยวทางลาดนันทรัตนาคาร",
+   "short_th": "หัวเลี้ยวทางลาด",
+   "name_en": "Turn on the Nantharattanakhan ramp",
+   "short_en": "Turn on the ramp",
+   "floor": 1,
+   "building": "NAN",
+   "type": "junction",
+   "x": 107,
+   "y": -93,
+   "checkpoint_img": null,
+   "mark": 551
   }
  ],
  "edges": [
@@ -22340,19 +22522,8 @@
    "from": "T1-SJ",
    "to": "T1-J",
    "kind": "walk",
-   "distance_m": 3.0,
+   "distance_m": 5.5,
    "heading_deg": 90,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "T1-J__T1-DOOR",
-   "from": "T1-J",
-   "to": "T1-DOOR",
-   "kind": "walk",
-   "distance_m": 6.5,
-   "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
@@ -24700,7 +24871,7 @@
    "from": "G-T",
    "to": "T1-DOOR",
    "kind": "walk",
-   "distance_m": 9.0,
+   "distance_m": 6.5,
    "heading_deg": 270,
    "wheelchair_ok": true,
    "closed": false,
@@ -25084,7 +25255,7 @@
    "from": "K-RW",
    "to": "K-RD",
    "kind": "walk",
-   "distance_m": 32.0,
+   "distance_m": 34.5,
    "heading_deg": 88,
    "wheelchair_ok": true,
    "closed": false,
@@ -26752,8 +26923,8 @@
    "from": "K-RD",
    "to": "K-LC",
    "kind": "walk",
-   "distance_m": 18.8,
-   "heading_deg": 73,
+   "distance_m": 16.5,
+   "heading_deg": 70,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null,
@@ -27449,6 +27620,51 @@
    "kind": "walk",
    "distance_m": 8.0,
    "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "T1-J__T1-L",
+   "from": "T1-J",
+   "to": "T1-L",
+   "kind": "walk",
+   "distance_m": 2.5,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "T1-L__T1-DOOR",
+   "from": "T1-L",
+   "to": "T1-DOOR",
+   "kind": "walk",
+   "distance_m": 4.0,
+   "heading_deg": 0,
+   "wheelchair_ok": false,
+   "closed": false,
+   "instruction_th": null,
+   "step": 7
+  },
+  {
+   "id": "T1-L__T1-RT",
+   "from": "T1-L",
+   "to": "T1-RT",
+   "kind": "walk",
+   "distance_m": 6.5,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "T1-RT__G-T",
+   "from": "T1-RT",
+   "to": "G-T",
+   "kind": "walk",
+   "distance_m": 4.0,
+   "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
