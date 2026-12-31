@@ -3,6 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."
 python3 draft/tools/mk.py
+python3 draft/tools/walk.py
 rm -rf .draft-site && mkdir .draft-site
-cp -r index.html signs.html manifest.json js icons fonts vendor .draft-site/ && cp draft/map.json .draft-site/
+cp -r index.html signs.html manifest.json js icons fonts vendor .draft-site/ && cp draft/map.json draft/walk.geojson .draft-site/
 cd .draft-site && exec python3 -m http.server "${1:-8140}"
