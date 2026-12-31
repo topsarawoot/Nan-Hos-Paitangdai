@@ -4,23 +4,23 @@ require('./gps-field.js').checks();
 require('./survey.js').checks();
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
 const c=await b.newContext({viewport:{width:390,height:700},deviceScaleFactor:2,hasTouch:true,isMobile:true,permissions:['camera']});const p=await c.newPage();const er=[];p.on('pageerror',e=>er.push(e.message));
-async function open(a,d){await p.goto('http://localhost:8140/?r='+Math.random(),{waitUntil:'load'});await p.waitForFunction(()=>window.app?.map);await p.waitForTimeout(1500);
+async function open(a,d,choice=0){await p.goto('http://localhost:8140/?r='+Math.random(),{waitUntil:'load'});await p.waitForFunction(()=>window.app?.map);await p.waitForTimeout(1500);
  await p.evaluate(() => {
    window.T = 0; window.base = 137; window.go = true;
    window.rotate = () => dispatchEvent(new DeviceOrientationEvent('deviceorientation', {
      alpha: ((base - T) % 360 + 360) % 360, beta: 90, gamma: 0
    }));
-   window.rest = () => dispatchEvent(new DeviceMotionEvent('devicemotion', {
+   window.steadyMotion = () => dispatchEvent(new DeviceMotionEvent('devicemotion', {
      accelerationIncludingGravity: { x: 0, y: 9.8, z: 0 }, interval: 50
    }));
-   setInterval(() => { if (go) { rotate(); rest(); } }, 50);
+   setInterval(() => { if (go) { rotate(); steadyMotion(); } }, 50);
  });
- await p.evaluate(([a,d])=>{const A=app;A.S.start=a;A.S.known=true;A.S.manual=true;A.S.sim=true;A.plan(d);A.S.sim=false;},[a,d]);await p.evaluate(()=>document.getElementById('startAr').click());await p.waitForFunction(()=>document.getElementById('dCal').open,null,{timeout:30000});await p.waitForTimeout(400)}
+ await p.evaluate(([a,d,choice])=>{const A=app;A.keep(A.ways(a,d)[choice].path);A.S.start=a;A.S.known=true;A.S.manual=true;A.S.sim=true;A.plan(d);A.S.sim=false;},[a,d,choice]);await p.evaluate(()=>document.getElementById('startAr').click());await p.waitForFunction(()=>document.getElementById('dCal').open,null,{timeout:30000});await p.waitForTimeout(400)}
 const st=()=>p.evaluate(()=>{const s=app.S.steps[app.S.idx];return{idx:app.S.idx,leg:s?.from+'>'+s?.to,want:s?.h,dist:s?.dist,cam:Math.round(((app.Scene.view.h%360)+360)%360),true:T,pos:[app.Scene.pose.x,app.Scene.pose.z].map(v=>+v.toFixed(1)),dlg:document.getElementById('dCal').open&&document.getElementById('dCalT').textContent,opts:[...document.querySelectorAll('#calPick button')].map(b=>b.textContent.trim()).join('|')}});
 const tap = async t => {
   await p.evaluate(t => {
     // ส่งตัวอย่างล่าสุดก่อนยืนยันทิศ แม้เฟรมกล้องทำให้ timer มาช้า
-    if (go) { rotate(); rest(); }
+    if (go) { rotate(); steadyMotion(); }
     const button = [...document.querySelectorAll('#calPick button')].find(b => b.textContent.includes(t));
     if (!button || !document.getElementById('dCal').open) throw Error('Missing choice: ' + t);
     button.click();
@@ -121,4 +121,50 @@ await tap('ยืนยันจุดที่อยู่'); await tap('เล
 assert.equal(await p.evaluate(()=>Campus.state.to),'V3-URO');
 assert.equal(await p.evaluate(()=>app.S.view),'campus');
 console.log('ok J mixed headings and choose another point');
+// K เดินมาถึงลานหน้า รพ. แล้วเลี้ยวผิดฝั่ง ห้ามย้ายเพราะหันเครื่องหรือแค่สองก้าว
+await open('O-GATE','S1-DROP');await tap('ข้างหน้า');
+await stride(13,0);await stride(2,270);
+assert.equal((await st()).leg,'O-GATE>O-J');
+await stride(4,270);
+assert.equal((await st()).leg,'O-LN>S1-DROP','คิดทางกลับจากแขนงที่เดินผิด');
+assert.equal(await p.evaluate(()=>app.S.dest),'S1-DROP');
+assert.ok((await st()).pos[0] > 62 && (await st()).pos[0] < 65,'ไม่กระโดดถึงปลายแขนง');
+assert.ok((await guidance()).low && !(await guidance()).detail);
+await p.evaluate(()=>document.getElementById('next').click());
+await tap('ใช้ทางใหม่');
+assert.ok(!(await guidance()).low);
+assert.ok(!/เมตร/.test((await guidance()).text),'ไม่อ่านระยะเต็มเมื่อเริ่มกลางช่วง');
+assert.equal(await p.evaluate(()=>app.S.steps.at(-1).to),'S1-DROP');
+console.log('ok K wrong turn, projected return and confirmation');
+// L ทางแยกกลางช่วงยาวที่ถูกรวมเป็นคำสั่งเดียว
+await open('N3-Y','V3-URO'); await turn(90);await tap('หน้าบันได');
+await stride(18,90); await stride(6,180);
+assert.equal((await st()).leg,'Y3-ST>Y3-JS');
+assert.equal(await p.evaluate(()=>app.S.dest),'V3-URO');
+await p.evaluate(()=>document.getElementById('next').click());
+await tap('ยังอยู่ทางเดิม');
+assert.equal((await st()).leg,'N3-Y>Y3-J');
+assert.ok((await guidance()).low,'ต้องตรวจทิศก่อนเดินต่อ');
+console.log('ok L internal fork and rejection of estimated position');
+// M เดินเลยจุดที่ต้องเลี้ยว ต้องมีทางตรงจริงจึงจะคิดใหม่
+await open('O-GATE','S1-RP');await tap('ข้างหน้า');
+await stride(13,0);await stride(3,90);assert.equal((await st()).leg,'O-J>S1-DROP');
+await stride(18,90);
+assert.ok((await guidance()).low && !(await guidance()).detail, 'เดินเลยแยกต้องซ่อนระยะระหว่างประเมิน');
+await stride(5,90);
+assert.equal((await st()).leg,'S1-OUT>S1-DROP');
+assert.equal(await p.evaluate(()=>app.S.steps.at(-1).to),'S1-RP');
+console.log('ok M missed turn with straight continuation');
+// N เคารพทางที่สอง และไม่ย้ายผู้ใช้ไปทางปิด
+await open('O-GATE','V3-URO',1);await tap('ข้างหน้า');
+assert.equal(await p.evaluate(()=>app.S.steps[1].to),'O-LN');
+await stride(13,0);await stride(3,270);
+assert.equal((await st()).leg,'O-J>O-LN');
+console.log('ok N correct turn on second choice');
+await open('O-GATE','S1-DROP');await tap('ข้างหน้า');
+await p.evaluate(()=>{app.map.edges.find(e=>e.id==='O-LN__O-J').closed=true});
+await stride(13,0);await stride(6,270);
+assert.equal((await st()).leg,'O-GATE>O-J');
+assert.ok((await st()).dlg);
+console.log('ok O closed branch cannot be inferred');
 assert.deepEqual(er, []); console.log('errors',er);await b.close()})().catch(e=>{console.error(e);process.exit(1)})
