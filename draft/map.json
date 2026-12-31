@@ -1886,12 +1886,6 @@
       4
      ],
      [
-      -37,
-      14,
-      29,
-      4
-     ],
-     [
       -12,
       -12,
       76,
@@ -1943,6 +1937,12 @@
       -22.5,
       -46,
       23.8,
+      4
+     ],
+     [
+      -23.5,
+      14,
+      15.5,
       4
      ]
     ],
@@ -4548,8 +4548,8 @@
    "short_th": "บุญยงค์บริรักษ์",
    "name_en": "Boonyong Borirak",
    "short_en": "Boonyong Borirak",
-   "floors": 2,
-   "context": true,
+   "floors": 1,
+   "context": false,
    "skin": "plain",
    "plates": {
     "*": [
@@ -4575,10 +4575,14 @@
    },
    "levels": [
     0,
-    3.3,
     6.6
    ],
-   "rim": "#a8bcc0",
+   "frame": false,
+   "bare": true,
+   "icon": "door",
+   "note_th": "บ้านลุงหมอ",
+   "note_en": "Ban Lung Mor",
+   "rim": "#d8d2da",
    "blocks": [
     [
      -45.5,
@@ -4586,8 +4590,7 @@
      18.6,
      9.6,
      0,
-     1,
-     "cafe"
+     0
     ],
     [
      -32.7,
@@ -4595,8 +4598,7 @@
      5.5,
      7.9,
      0,
-     1,
-     "cafe"
+     0
     ],
     [
      -27,
@@ -4604,8 +4606,7 @@
      3.4,
      8.8,
      0,
-     1,
-     "cafe"
+     0
     ]
    ],
    "parts": [
@@ -4626,6 +4627,114 @@
      0,
      0.06,
      "#e0b3a0"
+    ],
+    [
+     -45.5,
+     -8.2,
+     18.6,
+     9.6,
+     0,
+     3.3,
+     "skin:cafe"
+    ],
+    [
+     -32.7,
+     1.3,
+     5.5,
+     7.9,
+     0,
+     3.3,
+     "skin:cafe"
+    ],
+    [
+     -27,
+     -3.5,
+     3.4,
+     8.8,
+     0,
+     3.3,
+     "skin:cafe"
+    ],
+    [
+     -45.8,
+     -8.5,
+     19.2,
+     10.2,
+     3.1,
+     0.5,
+     "#a8bcc0"
+    ],
+    [
+     -33,
+     1.2,
+     6.1,
+     8.3,
+     3.1,
+     0.5,
+     "#a8bcc0"
+    ],
+    [
+     -27.2,
+     -3.8,
+     4.3,
+     9.4,
+     3.1,
+     0.5,
+     "#a8bcc0"
+    ],
+    [
+     -35.6,
+     1.35,
+     2.2,
+     0.2,
+     0,
+     2.6,
+     "#5e3b2c"
+    ],
+    [
+     -35.5,
+     1.5,
+     0.95,
+     0.12,
+     0.12,
+     2.3,
+     "#9fb0b4"
+    ],
+    [
+     -34.45,
+     1.5,
+     0.95,
+     0.12,
+     0.12,
+     2.3,
+     "#9fb0b4"
+    ],
+    [
+     -23.65,
+     -1.2,
+     0.2,
+     2.4,
+     0,
+     2.8,
+     "#5e3b2c"
+    ],
+    [
+     -23.5,
+     -1.1,
+     0.12,
+     1.05,
+     0.12,
+     2.5,
+     "#9fb0b4"
+    ],
+    [
+     -23.5,
+     0.05,
+     0.12,
+     1.05,
+     0.12,
+     2.5,
+     "#9fb0b4"
     ],
     [
      -45.5,
@@ -9714,7 +9823,7 @@
    "floor": 1,
    "building": "F",
    "type": "junction",
-   "x": -35,
+   "x": -34.5,
    "y": 16,
    "checkpoint_img": null,
    "mark": 105
@@ -9726,18 +9835,16 @@
    "name_en": "Boonyong Borirak and Ban Lung Mor Coffee",
    "short_en": "Boonyong Borirak",
    "floor": 1,
-   "building": "F",
+   "building": "BYB",
    "type": "poi",
-   "x": -35,
-   "y": 10,
+   "x": -29.5,
+   "y": 0,
    "door_heading": 0,
    "qr": true,
    "sign_heading": 0,
    "icon": "door",
-   "room_th": "ป้ายพิทักษ์ไทยข้างร้าน เป็นป้ายเก่าที่นำมาประดับ",
-   "room_en": "The old Phithak Thai sign here is a decoration. This is the Boonyong Borirak building.",
-   "note_th": "ถึงหน้าตึก",
-   "note_en": "to the front",
+   "room_th": "เข้าได้ 2 ประตู ใต้ซุ้มไม้ หรือใต้ป้ายบุญยงค์บริรักษ์",
+   "room_en": "Two doors: under the wooden pergola, or under the name sign.",
    "say": [
     "บุญยงค์บริรักษ์",
     "อาคารอนุรักษ์",
@@ -9746,7 +9853,12 @@
     "lung mor"
    ],
    "checkpoint_img": null,
-   "mark": 106
+   "mark": 106,
+   "lab": [
+    1.6,
+    -2.9,
+    "end"
+   ]
   },
   {
    "id": "E-N",
@@ -18131,6 +18243,82 @@
    "mark": 538
   },
   {
+   "id": "B1-S",
+   "name_th": "ประตูใต้ซุ้มไม้ บ้านลุงหมอ",
+   "short_th": "ประตูใต้ซุ้มไม้",
+   "name_en": "Door under the pergola, Ban Lung Mor",
+   "short_en": "Pergola door",
+   "floor": 1,
+   "building": "BYB",
+   "type": "entry",
+   "x": -34.5,
+   "y": 3,
+   "door_heading": 0,
+   "qr": true,
+   "sign_heading": 0,
+   "view": 0,
+   "icon": "door",
+   "checkpoint_img": null,
+   "mark": 539,
+   "lab": [
+    0,
+    4.9,
+    "middle"
+   ]
+  },
+  {
+   "id": "B1-SI",
+   "name_th": "ในบ้านลุงหมอ",
+   "short_th": "ในร้าน",
+   "name_en": "Inside",
+   "short_en": "Inside",
+   "floor": 1,
+   "building": "BYB",
+   "type": "junction",
+   "x": -34.5,
+   "y": 0,
+   "checkpoint_img": null,
+   "mark": 540
+  },
+  {
+   "id": "B1-E",
+   "name_th": "ประตูใต้ป้ายบุญยงค์บริรักษ์",
+   "short_th": "ประตูใต้ป้ายชื่อ",
+   "name_en": "Door under the Boonyong Borirak sign",
+   "short_en": "Door under the name sign",
+   "floor": 1,
+   "building": "BYB",
+   "type": "entry",
+   "x": -21.5,
+   "y": 0,
+   "door_heading": 270,
+   "qr": true,
+   "sign_heading": 270,
+   "view": 270,
+   "icon": "door",
+   "checkpoint_img": null,
+   "mark": 541,
+   "lab": [
+    -2.7,
+    0.9,
+    "end"
+   ]
+  },
+  {
+   "id": "E-BE",
+   "name_th": "ถนนหน้าลานบุญยงค์บริรักษ์",
+   "short_th": "หน้าลานบุญยงค์",
+   "name_en": "Road by the Boonyong courtyard",
+   "short_en": "By the courtyard",
+   "floor": 1,
+   "building": "F",
+   "type": "junction",
+   "x": -21.5,
+   "y": 16,
+   "checkpoint_img": null,
+   "mark": 542
+  },
+  {
    "id": "S1-BOX",
    "name_th": "จุดวางพัสดุและอาหารส่ง",
    "short_th": "จุดวางพัสดุ",
@@ -18159,7 +18347,7 @@
    "room_th": "ชั้นวางของติดเลขตึก ใต้ชายคาหน้าสิริเวชรักษ์",
    "room_en": "Shelves with ward numbers, under the front porch.",
    "checkpoint_img": null,
-   "mark": 539,
+   "mark": 543,
    "lab": [
     -1.6,
     4.9,
@@ -18178,7 +18366,7 @@
    "x": 81,
    "y": 57,
    "checkpoint_img": null,
-   "mark": 540
+   "mark": 544
   },
   {
    "id": "S1-PE",
@@ -18192,7 +18380,7 @@
    "x": 86,
    "y": 57,
    "checkpoint_img": null,
-   "mark": 541
+   "mark": 545
   },
   {
    "id": "S1-KP",
@@ -18206,7 +18394,7 @@
    "x": 86,
    "y": 51,
    "checkpoint_img": null,
-   "mark": 542
+   "mark": 546
   },
   {
    "id": "S1-PORT",
@@ -18241,7 +18429,7 @@
    "room_th": "เอกสารพร้อมแล้ว แจ้งเจ้าหน้าที่เปลให้พาไปคลินิก",
    "room_en": "When your papers are ready, ask the porters to take you to the clinic.",
    "checkpoint_img": null,
-   "mark": 543,
+   "mark": 547,
    "lab": [
     0,
     5.2
@@ -18283,7 +18471,7 @@
     "way out"
    ],
    "checkpoint_img": null,
-   "mark": 544,
+   "mark": 548,
    "lab": [
     0,
     -2.9,
@@ -18302,7 +18490,7 @@
    "x": 81,
    "y": 47,
    "checkpoint_img": null,
-   "mark": 545
+   "mark": 549
   }
  ],
  "edges": [
@@ -19597,30 +19785,6 @@
    "instruction_th": null
   },
   {
-   "id": "E-BY__B1-DOOR",
-   "from": "E-BY",
-   "to": "B1-DOOR",
-   "kind": "walk",
-   "distance_m": 6.0,
-   "heading_deg": 0,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null,
-   "outdoor": true
-  },
-  {
-   "id": "E-BY__W-RD",
-   "from": "E-BY",
-   "to": "W-RD",
-   "kind": "walk",
-   "distance_m": 25.0,
-   "heading_deg": 90,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null,
-   "outdoor": true
-  },
-  {
    "id": "E-DROP__E-N",
    "from": "E-DROP",
    "to": "E-N",
@@ -19661,7 +19825,7 @@
    "from": "E-NE",
    "to": "E-BY",
    "kind": "walk",
-   "distance_m": 28.0,
+   "distance_m": 28.5,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -26999,6 +27163,87 @@
    "instruction_th": null,
    "outdoor": true,
    "extra": 25
+  },
+  {
+   "id": "E-BY__E-BE",
+   "from": "E-BY",
+   "to": "E-BE",
+   "kind": "walk",
+   "distance_m": 13.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "outdoor": true
+  },
+  {
+   "id": "E-BE__W-RD",
+   "from": "E-BE",
+   "to": "W-RD",
+   "kind": "walk",
+   "distance_m": 11.5,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "outdoor": true
+  },
+  {
+   "id": "E-BY__B1-S",
+   "from": "E-BY",
+   "to": "B1-S",
+   "kind": "walk",
+   "distance_m": 13.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "outdoor": true
+  },
+  {
+   "id": "E-BE__B1-E",
+   "from": "E-BE",
+   "to": "B1-E",
+   "kind": "walk",
+   "distance_m": 16.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "outdoor": true
+  },
+  {
+   "id": "B1-S__B1-SI",
+   "from": "B1-S",
+   "to": "B1-SI",
+   "kind": "walk",
+   "distance_m": 3.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "B1-SI__B1-DOOR",
+   "from": "B1-SI",
+   "to": "B1-DOOR",
+   "kind": "walk",
+   "distance_m": 5.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "B1-DOOR__B1-E",
+   "from": "B1-DOOR",
+   "to": "B1-E",
+   "kind": "walk",
+   "distance_m": 8.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
   },
   {
    "id": "S1-FW__S1-BOX",
