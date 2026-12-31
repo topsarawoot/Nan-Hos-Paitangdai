@@ -1,5 +1,6 @@
 // จำลองเซนเซอร์มือถือซ้ำเหตุการณ์จริงหน้าห้องผ่าตัด 31 ธ.ค. 2569 (เปิด draft/run.sh ค้างไว้ก่อน แล้ว npm i playwright)
 const assert = require('node:assert/strict');
+require('./gps-field.js').checks();
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
 const c=await b.newContext({viewport:{width:390,height:700},deviceScaleFactor:2,hasTouch:true,isMobile:true,permissions:['camera']});const p=await c.newPage();const er=[];p.on('pageerror',e=>er.push(e.message));
 async function open(a,d){await p.goto('http://localhost:8140/?r='+Math.random(),{waitUntil:'load'});await p.waitForFunction(()=>window.app?.map);await p.waitForTimeout(1500);
