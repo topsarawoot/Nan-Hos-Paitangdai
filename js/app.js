@@ -151,7 +151,7 @@ function begin(face) {
   const n = node(S.start), first = S.steps[0]; store.set('trip', { dest: S.dest, wheel: S.wheel, way: pack(), exp: Date.now() + HOLD });
   show('nav'); if (Scene.ok) Scene.stand(n, face ?? (first.kind === 'walk' ? first.h : n.door_heading)); step();
 }
-function step() {
+function step(silent = false) {
   const s = S.steps[S.idx]; if (S.idx) visit(S.dest); resetLeg(s); $('next').classList.remove('near'); if (!s) return arrive(); if (s.kind !== 'walk') return handover(s);
   const to = node(s.to), lastWalk = !S.steps.slice(S.idx + 1).length;
   $('turn').innerHTML = ic(s.turn); $('turn').style.background = tone(s); $('wp').style.setProperty('--c', tone(s)); const onLine = tone(s) === '#e6c71e' ? '#2d1736' : '#fff'; $('wp').style.setProperty('--ct', onLine); $('turn').style.color = onLine; $('wpNo').textContent = to.mark || ''; $('wpName').textContent = sh(to); $('wp').classList.toggle('goal', lastWalk); $('say').textContent = s.title; $('sub').textContent = s.sub;
@@ -160,7 +160,7 @@ function step() {
   const door = to.door_heading != null, src = to.checkpoint_img || (map.demo && Scene.ok ? door ? Scene.snap(to, to.door_heading, 1.15) : Scene.snap(to, s.h, 4) : '');
   $('shot').hidden = !src; if (src) $('shotImg').src = src; $('shotImg').alt = L(`จุดสังเกต ${to.name_th}`, `Landmark: ${nm(to)}`); $('shotCap').textContent = Lang.en ? `Look for ${to.mark ? `point\u00a0${to.mark}, ` : ''}${nm(to)} (${to.type === 'junction' ? to.short_th : to.name_th})` : Route.tie(`มองหา${to.mark ? `จุด\u00a0${to.mark} ` : ''}${to.type === 'junction' ? to.short_th : to.name_th}`);
   if (Scene.ok) { if (S.real && !S.photo) Scene.put(node(s.from).x, node(s.from).y, node(s.from).floor); const list = []; for (const w of S.steps.slice(S.idx)) { if (w.kind !== 'walk') break; list.push({ a: node(w.from), b: node(w.to), h: w.h, line: w.line, color: tone(w) }); } Scene.path(list); Scene.mark(to, tone(s)); Scene.aim(s.h, to, s.dist, lastWalk); }
-  navMap(); speak(`${s.title} ${s.sub}`); stage();
+  navMap(); if (!silent) speak(`${s.title} ${s.sub}`); stage();
   if (S.auto && !S.real) { clearTimeout(autoT); autoT = setTimeout(advance, 1900); }
 }
 function advance() {
@@ -201,7 +201,7 @@ function qr(id) {
 const leg = {}, seen = { id: null, at: 0 };
 let onStep, tiltAt = 0, motionAt = 0;
 function resetLeg(s, start = 0) {
-  Object.assign(leg, { pg: start, n: 0, clean: !start, yaws: [], rejected: [], low: '', track: null });
+  Object.assign(leg, { pg: start, n: 0, clean: !start, yaws: [], rejected: [], low: '', track: null, proposal: null });
   if (s?.kind === 'walk') leg.track = Sense.progress(s.dist, pace(), start);
   onStep = Sense.stepper(walked);
   $('uncertain').hidden = true;
@@ -212,13 +212,15 @@ function confidence(reason) {
   const s = onWalk();
   if (!s || reason === leg.low) return;
   leg.low = reason;
-  const message = reason === 'direction' ? L('ทิศยังไม่แน่ชัด กรุณาตั้งทิศใหม่', 'Direction unclear. Please re-align.') :
+  const message = reason === 'overrun' ? L('อาจเลยจุดเลี้ยว กรุณาตรวจทาง', 'You may have missed a turn. Check your route.') :
+    reason === 'reroute' ? L('อาจเดินผิดทาง คิดทางใหม่แล้ว', 'Possible wrong turn. Route updated.') :
+    reason === 'direction' ? L('ทิศยังไม่แน่ชัด กรุณาตั้งทิศใหม่', 'Direction unclear. Please re-align.') :
     L('ตำแหน่งไม่แน่ชัด กรุณายืนยันจุด', 'Location unclear. Confirm your position.');
   const low = !!reason;
   Scene.showDetail(!low);
   $('uncertain').hidden = !low;
   $('uncertain').textContent = low ? message : '';
-  $('next').textContent = low ? L('ยืนยันจุดที่อยู่', 'Confirm position') : L('ถึงจุดนี้แล้ว ไปต่อ', "I'm here, next");
+  $('next').textContent = reason === 'reroute' ? L('ตรวจทางใหม่', 'Check new route') : low ? L('ยืนยันจุดที่อยู่', 'Confirm position') : L('ถึงจุดนี้แล้ว ไปต่อ', "I'm here, next");
   $('say').textContent = low ? L('มองหา', 'Look for ') + sh(node(s.to)) : s.title;
   const warning = s.title.match(/ มีบันได.*| (?:ขึ้น|ลง)ทางลาด.*|, (?:[0-9]+ steps|up the ramp|down the ramp).*/);
   $('sub').textContent = low ? (s.custom || s.sub.replace(/ตามเส้น[^ ]*บนจอ |Follow the .*?line on screen */,'').trim()) + (warning?.[0] || '') : s.sub;
@@ -235,6 +237,7 @@ function confidence(reason) {
 function confirmPosition() {
   const s = onWalk();
   if (!s || !leg.low) return advance();
+  if (leg.proposal) return reviewRoute(s, leg.proposal);
   pick(L('ตอนนี้อยู่จุดไหน', 'Where are you now?'), L('เลือกจุดที่เห็นอยู่ตรงหน้า', 'Choose the point you can see.'), [
     { t: L('ถึงจุดนี้แล้ว · ', 'Reached · ') + sh(node(s.to)), action: 'end' },
     { t: L('ยังอยู่ที่ · ', 'Still at · ') + sh(node(s.from)), action: 'start' },
@@ -386,11 +389,93 @@ async function align({ h, side }) {
 let trust = false; // true = ทิศมาจากการสแกนป้าย
 const rawYaw = () => { fv.set(0, 0, -1).applyQuaternion(raw); return Math.atan2(fv.x, -fv.z) * 180 / Math.PI; };
 function mean(a) { let x = 0, y = 0; for (const v of a) { x += Math.sin(v * Math.PI / 180); y += Math.cos(v * Math.PI / 180); } return { h: Math.atan2(x, y) * 180 / Math.PI, r: a.length ? Math.hypot(x, y) / a.length : 0 }; }
+// เดินผ่านแยกกลางคำสั่งได้ เพราะ Route.steps รวมหลายเส้นตรงไว้ด้วยกัน
+// พิจารณาเฉพาะแขนงเดียวที่เข้ากับทั้งระยะและทิศ ห้ามเดาชั้น หรือข้ามทางปิด
+function branchAt(s, distance, heading, endOnly = false) {
+  const matches = [], blocked = closed(), planned = new Set(s.edges);
+  const next = S.steps[S.idx + 1];
+  if (next?.kind === 'walk') planned.add(next.edges[0]);
+  let at = s.from, along = 0;
+  for (const e of s.edges) {
+    at = e.from === at ? e.to : e.from;
+    along += e.distance_m;
+    if ((endOnly && at !== s.to) || Math.abs(distance - along) > Math.min(2.5, along * .18) ||
+        node(at).floor !== node(s.from).floor || node(at).gone) continue;
+    for (const x of g.adj[at]) {
+      if (planned.has(x.e) || x.e.kind !== 'walk' || x.h == null ||
+          Math.abs(Route.diff(x.h, heading)) > 24) continue;
+      matches.push({ from: at, ...x });
+    }
+  }
+  if (matches.length !== 1) return null;
+  const x = matches[0], e = x.e;
+  if (Math.abs(Route.diff(x.h, heading)) > 15 || e.closed || blocked.has(e.id) ||
+      e.staff || e.ramp || e.step || e.quiet || e.check || e.against || e.cost_m > e.distance_m ||
+      node(x.to).gone || node(x.to).floor !== node(x.from).floor ||
+      S.wheel && !e.wheelchair_ok) return null;
+  return x;
+}
+function divert(s, distance, heading, walkedM) {
+  const x = branchAt(s, distance, heading, distance === s.dist);
+  if (!x || walkedM > x.e.distance_m || walkedM < 2 || x.to === pl(S.dest)) return false;
+  // ถ้าเส้นใหม่ย้อนกลับบนแขนงเดิม ให้เริ่มกลางเส้นตามระยะที่เดินเลยมา
+  // ไม่ย้ายผู้ใช้ไปสุดทางหรือประกาศว่าถึงปลายทางจากก้าวอย่างเดียว
+  const target = pl(S.dest);
+  const tail = rest(x.to, target) || Route.find(g, x.to, target, { wheel: S.wheel, closed: closed() });
+  if (!tail?.length) return false;
+  const reverse = tail[0].to === x.from && tail[0].e === x.e;
+  const path = reverse ? tail : [x, ...tail];
+  if (!reverse && tail.some(p => p.to === x.from)) return false;
+  const previous = { steps: S.steps, idx: S.idx, start: S.start, pg: leg.pg, kept };
+  const start = reverse ? x.e.distance_m - walkedM : walkedM;
+  S.steps = Route.steps(g, path);
+  S.idx = 0;
+  S.start = path[0].from;
+  step(true);
+  anchor(S.steps[0], start);
+  leg.proposal = { previous, x, path };
+  confidence('reroute');
+  navigator.vibrate?.(70);
+  return true;
+}
+function reviewRoute(s, proposal) {
+  const { previous, x } = proposal;
+  pick(L('ตรวจทางใหม่', 'Check new route'),
+    L('คุณเดินจาก' + sh(node(x.from)) + ' ไปทาง' + sh(node(x.to)) + ' ใช่ไหม',
+      'Did you walk from ' + sh(node(x.from)) + ' toward ' + sh(node(x.to)) + '?'), [
+      { t: L('ใช่ ใช้ทางใหม่', 'Yes, use new route'), action: 'accept' },
+      { t: L('ยังอยู่ทางเดิม', 'Still on original route'), action: 'undo' },
+      { t: L('เลือกจุดอื่นบนแผนที่', 'Choose another point on the map'), action: 'map' }
+    ], o => {
+      if (onWalk() !== s || leg.proposal !== proposal) return;
+      if (o.action === 'map') { keep(previous.kept); return Campus.open({ to: S.dest, ask: true }); }
+      if (o.action === 'undo') {
+        S.steps = previous.steps; S.idx = previous.idx; S.start = previous.start;
+        keep(previous.kept); step(true); anchor(S.steps[S.idx], previous.pg);
+        confidence('direction'); return;
+      }
+      const blocked = closed();
+      if (proposal.path.some(p => p.e.closed || p.e.staff || blocked.has(p.e.id) || S.wheel && !p.e.wheelchair_ok)) {
+        return Campus.open({ to: S.dest, ask: true });
+      }
+      keep(proposal.path);
+      leg.proposal = null;
+      // ไม่บันทึกจุดที่อนุมานจากเซนเซอร์ลง trip และไม่คืนทางเก่าเมื่อเปิดจากป้าย
+      const trip = store.get('trip');
+      if (trip?.way) store.set('trip', { ...trip, way: null });
+      confidence('');
+      const warning = s.title.match(/ มีบันได.*| (?:ขึ้น|ลง)ทางลาด.*|, (?:[0-9]+ steps|up the ramp|down the ramp).*/);
+      const text = L('ตามลูกศรไปทาง', 'Follow the arrow toward ') + sh(node(s.to)) + (warning?.[0] || '');
+      $('say').textContent = text;
+      speak(text + ' ' + s.sub);
+    });
+}
 function walked(k) {
   const s = onWalk(), nx = S.steps[S.idx + 1];
-  if (!s || !raw || S.wheel || $('dCal').open || leg.low || document.hidden) return;
+  if (!s || !raw || S.wheel || $('dCal').open || (leg.low && leg.low !== 'overrun') || document.hidden) return;
   if (performance.now() - tiltAt > 3000) return confidence('direction');
   const y = rawYaw(), h = y + off, d = Route.diff(s.h, h);
+  if (leg.low === 'overrun' && Math.abs(d) > 15) return confidence('position');
   const atTurn = nx?.kind === 'walk' && Math.abs(Route.diff(nx.h, s.h)) >= 45 &&
     Math.abs(Route.diff(nx.h, h)) < 25 && Math.abs(d) > 35;
   if (atTurn) {
@@ -411,9 +496,15 @@ function walked(k) {
 
   // ไม่ให้การมองข้างทางหรือหันกลับมาดึงทิศลูกศรและระยะให้ตามไปด้วย
   if (Math.abs(d) > 35) {
+    if (k > 1) leg.rejected = []; // เริ่มชุดก้าวใหม่หลังหยุดพัก
     for (let i = 0; i < k; i++) leg.rejected.push(y);
     if (leg.rejected.length < 6) return;
     const missed = mean(leg.rejected);
+    const approach = mean(leg.yaws.slice(-6));
+    const angle = Math.abs(Route.diff(missed.h + off, s.h));
+    if (leg.yaws.length >= 5 && approach.r >= .98 && missed.r >= .98 &&
+        Math.abs(Route.diff(approach.h + off, s.h)) <= 18 && angle >= 50 && angle <= 135 &&
+        divert(s, leg.pg, missed.h + off, leg.rejected.length * pace())) return;
     confidence('direction');
     navigator.vibrate?.(70);
     const options = [{ t: L('ยืนยันจุดที่อยู่', 'Confirm position'), action: 'point' },
@@ -444,8 +535,16 @@ function walked(k) {
   }
   leg.n += k;
   const result = leg.track.forward(k);
-  if (result.uncertain) confidence('position');
-  else moveTo(result.position);
+  if (!result.uncertain) return moveTo(result.position);
+  // เดินตรงเลยจุดเลี้ยว ต้องพบทางตรงต่อจริงและทิศนิ่งต่อเนื่อง
+  const past = result.position - s.dist;
+  if (past > 1 && nx?.kind === 'walk' && Math.abs(Route.diff(nx.h, s.h)) >= 50 &&
+      m.r >= .98 && Math.abs(Route.diff(m.h + off, s.h)) <= 15 &&
+      branchAt(s, s.dist, m.h + off, true)) {
+    if (past < 6 * pace()) return confidence('overrun');
+    if (divert(s, s.dist, m.h + off, past)) return;
+  }
+  confidence('position');
 }
 function settle(s) {
   if (trust || !raw || leg.low || s.kind !== 'walk') return;
