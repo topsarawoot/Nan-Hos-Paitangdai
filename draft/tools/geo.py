@@ -1,0 +1,217 @@
+# ปรับตำแหน่งตามผังบริเวณเข้าสเกล (ผังแม่บท มี.ค. 2569 หน้า 4) และแปลนอาคารที่ผู้ใช้ส่ง 31 ธ.ค. 2569
+# เรียกจาก mk.py หลังวางจุดครบ: แก้พิกัด คิดระยะใหม่ แล้วเติมห้องสิริเวชรักษ์ ชั้น 2-5
+import re,math
+def fit(G):
+    N,E,P,n,w,v=[G[k] for k in('N','E','P','n','w','v')]
+    has=lambda i:any(q['id']==i for q in N)
+    T={}
+    def at(ids,x,y,h=None):
+        for i in ids.split(): T[i]=(x,y,h)
+    # ทางเดินกลาง x=62 ตรงผังอยู่แล้ว ปรับเฉพาะแนวเหนือ-ใต้
+    at('N-B N2-LB',62,-10); at('W-X W2-X',-10,-10); at('N-OS N#-OS',62,-16); at('O#-ST',57,-16); at('N-O',62,-20); at('O1-DOOR',55,-20)
+    at('N#-O',62,-21.5); at('O#-OR',55,-21.5); at('O4-IN',55,-21.5); at('O#-HD O#-NICU',48,-21.5); at('O#-SNB',43,-21.5); at('O#-J',39,-21.5); at('O1-J',39,-20)
+    at('O#-LJ',39,-15.5); at('O#-LIFT',36,-15.5,270); at('O#-IS',42,-15.5,90)
+    at('N-Y N#-Y',62,-38); at('Y1-DOOR',70,-38); at('Y#-JS',73,-38); at('Y#-ST',73,-34); at('Y#-J',85,-38); at('Y#-LIFT',85,-42); at('Y1-MED2',91,-38); at('Y#-LR',88,-38); at('Y#-PP',90,-38); at('Y#-EJ',95,-38); at('Y#-ES',95,-42)
+    at('N-R N#-R',85,-48); at('P1-DOOR',85,-52); at('P#-LIFT',85,-55); at('P#-J',85,-59); at('P#-SF P#-SM',85,-61.5); at('P#-SJ',72,-59); at('P#-ST',72,-63); at('P#-EJ',95,-59); at('P#-ES',95,-55)
+    at('N#-A',114,-48); at('N#-AS',114,-44); at('N#-B',114,-52.5); at('N#-C',137,-52.5)
+    at('N-DJ',62,-59); at('N-G N#-W',66,-59); at('N1-W',66,-70); at('D1-H',59,-59); at('D1-PT',56,-59); at('D1-SJ',59,-64); at('D1-ST',61,-64); at('D2-DENT',62,-63); at('D2-ST',62,-66)
+    at('N-UR',66,-82.5); at('U2-RT',36,-82.5); at('N-U N#-U',66,-86.5); at('U1-DOOR',62,-86.5); at('U3-J',62,-86.5); at('U#-PH U#-NU',36,-86.5); at('U#-SJ',31,-86.5); at('U#-ST',31,-90); at('U3-PAY',26,-86.5)
+    at('N#-N',66,-90.5); at('T#-PRI',74,-90.5); at('T#-LIFT',91,-90.5); at('T#-SJ',95,-90.5); at('T#-ST',95,-94); at('T1-J',98,-90.5); at('T1-DOOR',98,-97)
+    at('K-RW',66,-104); at('K-RD',98,-105); at('K-J',127,-114); at('K-GATE',143,-127); at('K-FOR',124,-131,0); at('K-EQ',131,-107)
+    at('G-R',107,-59); at('G-M',107,-76); at('G-Y',117,-76); at('G-V',128,-76); at('G-L',107,-81.5); at('G-C',117,-81.5); at('G-W',128,-81.5); at('G-T',107,-97); at('L-LC',117,-84)
+    at('V#-LJ',137,-76); at('V#-LIFT',134,-76,270); at('E#-LF',-26.5,40,270); at('E-W',-94,47); at('E-DROP',-79,47); at('E1-ER',-64,47,180); at('V1-PSY',141,-76); at('V#-BJ',137,-81); at('V#-BS',134,-81); at('V#-URO V#-PAL V#-ENT',137,-86); at('V#-JS',137,-60); at('V#-ST',141,-60)
+    at('N-VF',128,-52.5); at('V1-DOOR',133,-52.5); at('V1-J',137,-52.5)
+    at('N-RV',121,-48); at('N-SJ',121,-57); at('N-SH1',118,-57); at('N-SJ2',121,-40); at('N-SH2',118,-40); at('N-HJ',121,-27.5); at('N-XB',121,-20); at('N-BUD',126,-20); at('N-XJ',121,-16); at('N-HW',121,-12.5); at('N-HC',121,-3); at('S1-RE',121,5); at('S1-EF',121,57); at('O-AMZ',121,78)
+    at('J1-T',136,-27.5); at('J1-DOOR',136,-31); at('J1-H',136,-35); at('J1-HW',130,-35); at('J1-WC',130,-40); at('J1-REH',136,-39); at('J1-HE',149,-35); at('J1-PO',149,-39); at('J1-RL',157,-35); at('H1-TB',167,-35)
+    at('H1-DOOR',137,-12.5); at('H2-DOOR',127,-3); at('H2-SJ',131,-3); at('H2-CATH',147,-3)
+    # อายุรกรรม 7 ชั้น: แปลน A-05 หมุน 180 องศา โถงลิฟต์อยู่ฝั่งตะวันออก ลิฟต์ 2 ตัวหันหน้าเข้าโถง
+    at('I#-DOOR',-12.5,-30); at('I#-J',-15.5,-30); at('I#-LIFT',-18.5,-30,270); at('I#-ST',-15.5,-22.5,180); at('I2-SM',-19.5,-25.4)
+    # ทางเชื่อมชั้น 2-3 เข้าสิริเวชรักษ์
+    at('N2-SC N3-SC S2-ND S3-ND',None,14.5); at('S2-NJ',72,14.5)
+    for q in N:
+        if q.get('x') is None: continue
+        k=q['id']; t=T.get(k) or T.get(re.sub(r'^([A-Z]+)\d-',r'\1#-',k))
+        if t:
+            if t[0] is not None: q['x']=t[0]
+            if t[1] is not None: q['y']=t[1]
+            if t[2] is not None: q['door_heading']=t[2]
+    P('S1-REC')['door_heading']=90; P('S1-REC')['sign_heading']=90
+    cut=lambda *p:E.__setitem__(slice(None),[e for e in E if (e['from'],e['to']) not in p and (e['to'],e['from']) not in p])
+    # ชั้น 1 หน้าวันน่าน: ทางเดินตะวันออกเลี้ยวเข้าประตู ไม่ได้ตรงกับทางเชื่อม 5 ชั้น
+    n('N-RV2','N',1,'junction',(121,-53),'ทางเข้าวันน่าน','ทางเข้าวันน่าน','Way into Wan Nan','Way into Wan Nan'); P('N-RV2')['y']=-52.5
+    cut(('N-RV','N-VF'),('N-RV','N-SJ')); w('N-RV','N-RV2','N-VF'); w('N-RV2','N-SJ')
+    # อายุรกรรม: ประตูหอผู้ป่วยอยู่ผนังเดียวกับลิฟต์ เยื้องไปทางบันได
+    cut(('I2-J','I2-SM'))
+    for f in range(1,8):
+        cut((f'I{f}-J',f'I{f}-ST')); n(f'I{f}-WJ','IM',f,'junction',(-15.5,-25.4),f'หน้าหอผู้ป่วย อายุรกรรม ชั้น {f}','หน้าหอผู้ป่วย','By the ward door','By the ward door'); q=P(f'I{f}-WJ'); q['x'],q['y']=-15.5,-25.4
+        w(f'I{f}-J',f'I{f}-WJ',f'I{f}-ST')
+        if f!=2:
+            u=next(q for q in N if q.get('at')==f'I{f}-LIFT'); put(G,u['id'],'IM',f,(-19.5,-25.4),270); w(f'I{f}-WJ',u['id'])
+    w('I2-WJ','I2-SM')
+    for f in(2,3,4): P(f'T{f}-PRI')['short_th']='ห้องพิเศษ'
+    for f in(1,2,3,4): P(f'V{f}-BS')['short_th']='บันไดหลังลิฟต์'
+    for i,t in(('I1-ICU','ICU อายุรกรรม'),('I3-F','อายุรกรรมหญิง'),('I4-M','อายุรกรรมชาย ชั้น 4'),('I5-M','อายุรกรรมชาย ชั้น 5'),('I6-P','พิเศษอายุรกรรม ชั้น 6'),('I7-P','พิเศษอายุรกรรม ชั้น 7')): P(i)['short_th']=t
+    siri(G); er(G)
+    for e in E:
+        if e['kind']!='walk': continue
+        p,q=P(e['from']),P(e['to']); dx,dy=q['x']-p['x'],q['y']-p['y']; e['distance_m']=round(math.hypot(dx,dy),1); e['heading_deg']=round(math.degrees(math.atan2(dx,-dy)))%360
+    bad=[(e['id'],) for e in E if e['kind']=='walk' and min(abs(P(e['from'])['x']-P(e['to'])['x']),abs(P(e['from'])['y']-P(e['to'])['y']))>.2]
+    print('เอียง',bad)
+def put(G,id,b,f,xy,h,**k):   # ห้องที่เคยรู้แค่ชั้น ตอนนี้มีตำแหน่งจริง
+    q=G['P'](id); G['mk'][0]+=1
+    for a in('at','note_th','note_en','up'): q.pop(a,None)
+    q.update(floor=f,building=b,type='poi',x=xy[0],y=xy[1],door_heading=h,qr=True,sign_heading=h,checkpoint_img=None,mark=G['mk'][0],**k)
+def siri(G):
+    N,E,P,n,w,v=[G[k] for k in('N','E','P','n','w','v')]; S='SIRI'; OLD=G['OLD']
+    def J(i,f,x,y,th,en): n(i,S,f,'junction',(x,y),th,th,en,en); q=P(i); q['x'],q['y']=x,y
+    def R(i,f,x,y,h,th,en,ic,say,sth=None,sen=None,**k): n(i,S,f,'poi',(x,y),f'{th}',sth or th,en,sen or en,h,h,icon=ic,say=say,**k)
+    WC=['ห้องน้ำ','ห้องสุขา','สุขา','ส้วม','เข้าห้องน้ำ','toilet','restroom']
+    # บันไดฝั่งตะวันออก (ST-2 ในแปลนทุกชั้น)
+    for f in range(1,6):
+        n(f'S{f}-ES',S,f,'stairs',(118,33 if f==1 else 32),f'บันไดฝั่งตะวันออก สิริเวชรักษ์ ชั้น {f}','บันไดฝั่งตะวันออก',f'East stairs, Siriwetcharak Building, Floor {f}','the east stairs',0,0)
+        if f>1: J(f'S{f}-EJ',f,112,32,f'หน้าบันไดฝั่งตะวันออก ชั้น {f}','By the east stairs'); P(f'S{f}-EJ')['short_th']='หน้าบันไดฝั่งตะวันออก'; w(f'S{f}-EJ',f'S{f}-ES')
+    w('S1-JG','S1-ES'); v('stairs',*[f'S{f}-ES' for f in range(1,6)]); P('S1-ES').update(when=OLD('opd'),shut_only=True)
+    for e in E:
+        if 'S1-ES' in(e['from'],e['to']): e['shut']=[['opd','back']]   # ชั้น 1 ปิดปรับปรุง บันไดนี้ลงมาไม่ได้
+    # ---------- ชั้น 2 (แปลนเดิม ป้ายชื่อห้องสีน้ำเงิน)
+    J('S2-A1',2,81,29,'โถงชั้น 2 ฝั่งลิฟต์','Floor 2 hall, lift side'); J('S2-A2',2,88,29,'โถงชั้น 2 หน้าคลินิกตา','Floor 2 hall, by the Eye Clinic'); J('S2-A3',2,94,29,'โถงชั้น 2 ทางไปห้องน้ำ','Floor 2 hall, way to the toilets'); J('S2-A4',2,110,29,'โถงชั้น 2 หน้าหู คอ จมูก','Floor 2 hall, by the ENT Clinic'); J('S2-A5',2,112,29,'โถงชั้น 2 ฝั่งตะวันออก','Floor 2 hall, east side')
+    J('S2-B1',2,81,44,'โถงชั้น 2 ฝั่งหน้าตึก','Floor 2 hall, front side'); J('S2-B2',2,112,44,'มุมโถงชั้น 2','Floor 2 hall corner'); J('S2-A0',2,81,18,'หน้าห้องยา ชั้น 2','By the Floor 2 pharmacy')
+    put(G,'S2-PHARM',S,2,(79,18),270); put(G,'S2-FIN',S,2,(81,16),0); put(G,'S2-EYE',S,2,(88,14),0); put(G,'S2-ENT',S,2,(110,20),0); put(G,'S2-OBG',S,2,(112,38),90); put(G,'S2-PED',S,2,(96,44),180); put(G,'S2-SSO',S,2,(81,53),180)
+    for a,b in(('SMCEYE','EYE'),('SMCENT','ENT'),('SMCOBG','OBG'),('SMCPED','PED')): P('S2-'+a)['at']='S2-'+b
+    R('S2-WC',2,94,11,90,'ห้องน้ำ สิริเวชรักษ์ ชั้น 2','Toilets, Siriwetcharak, Floor 2','wc',WC,'ห้องน้ำ','Toilets',svc='WC')
+    w('S2-HUB','S2-A1','S2-A0','S2-FIN'); w('S2-A0','S2-PHARM'); w('S2-A1','S2-A2','S2-A3','S2-A4','S2-A5','S2-EJ','S2-OBG','S2-B2'); w('S2-A2','S2-EYE'); w('S2-A3','S2-WC'); w('S2-A4','S2-ENT'); w('S2-HUB','S2-B1','S2-SSO'); w('S2-B1','S2-PED','S2-B2')
+    # ---------- ชั้น 3: ออกประตูข้างลิฟต์ไประเบียง แล้วเข้าทางเชื่อม (แปลนตรงกับที่ผู้ใช้บอกทาง)
+    E[:]=[e for e in E if not {'S3-NJ','S3-OPDS'}&{e['from'],e['to']}]
+    q=P('S3-OPDS'); q.update(type='junction',x=81,y=26); [q.pop(k,None) for k in('hub','icon','door_heading','qr','sign_heading')]
+    P('S3-NJ').update(x=74,y=14.5,name_th='ระเบียงหลังลิฟต์ ชั้น 3',short_th='ระเบียงหลังลิฟต์',name_en='Terrace behind the lifts, Floor 3',short_en='Terrace')
+    J('S3-NK',3,74,26,'ประตูข้างลิฟต์ ชั้น 3','Door beside the lifts, Floor 3'); J('S3-A2',3,97,26,'โถงชั้น 3 หน้า OPD ศัลยกรรม','Floor 3 hall, by the Surgery Clinic'); J('S3-A3',3,112,26,'โถงชั้น 3 ฝั่งตะวันออก','Floor 3 hall, east side')
+    put(G,'S3-SUR',S,3,(97,17),0); P('S3-SMC')['at']='S3-SUR'
+    # ผู้ใช้ยืนยัน 31 ธ.ค. 2569 09.24 น.: ศัลย์ทุกคลินิกและสลายนิ่วอยู่คลินิกศัลยกรรม 3, ศัลย์กระดูกอยู่ห้องเทคนิคการแพทย์เดิม ตรงข้าม OPD ศัลย์ (แก้ 09.44 น.)
+    P('S3-SUR').update(name_th='คลินิกศัลยกรรม 3',short_th='ศัลยกรรม 3',name_en='Surgery Clinic 3',short_en='Surgery Clinic 3')
+    for i in('URO','ESWL','STONE'): q=P('S3-'+i); q['at']='S3-SUR'; q.pop('note_th',None); q.pop('note_en',None); q.update(room_th='อยู่ในคลินิกศัลยกรรม 3',room_en='Inside Surgery Clinic 3.')
+    put(G,'S3-ORT',S,3,(81,44),180); P('S3-ORT')['say']=[*P('S3-ORT')['say'],'ศัลย์กระดูก','ศัลยกรรมกระดูก','ศัลยกรรมกระดูกและข้อ']; P('S3-OPDS').update(name_th='โถงชั้น 3 ฝั่งลิฟต์',short_th='โถงฝั่งลิฟต์',name_en='Floor 3 hall, lift side',short_en='Hall, lift side'); P('S3-A2').update(short_th='กลางโถงชั้น 3',short_en='Middle of the Floor 3 hall')
+    R('S3-WC',3,112,21,90,'ห้องน้ำ สิริเวชรักษ์ ชั้น 3','Toilets, Siriwetcharak, Floor 3','wc',WC,'ห้องน้ำ','Toilets',svc='WC')
+    w('S3-ND','S3-NJ','S3-NK','S3-OPDS','S3-HUB'); w('S3-OPDS','S3-A2','S3-A3','S3-EJ'); w('S3-A2','S3-SUR'); w('S3-HUB','S3-ORT'); w('S3-A3','S3-WC')
+    # ---------- ชั้น 4 สำนักงาน
+    # ทั้งชั้นใช้ชื่อเดียว ไม่แยกห้อง (ผู้ใช้สั่ง 31 ธ.ค. 2569 09.24 น.)
+    N[:]=[q for q in N if q['id']!='S4-MT4']; J('S4-A9',4,112,28,'โถงชั้น 4 ฝั่งตะวันออก','Floor 4 hall, east side')
+    put(G,'S4-ADM',S,4,(81,28),0); P('S4-ADM').update(name_th='สำนักงานผู้บริหาร',short_th='สำนักงานผู้บริหาร',name_en='Executive Office',short_en='Executive Office',say=['ผู้บริหาร','ผู้อำนวยการ','ผอ','อำนวยการ','บริหาร','นางพญาเสือโคร่ง','executive','director'])
+    R('S4-WC',4,112,22,90,'ห้องน้ำ สิริเวชรักษ์ ชั้น 4','Toilets, Siriwetcharak, Floor 4','wc',WC,'ห้องน้ำ','Toilets',svc='WC')
+    w('S4-HUB','S4-ADM','S4-A9','S4-EJ'); w('S4-A9','S4-WC')
+    # ---------- ชั้น 5 ห้องประชุม และที่ตั้งคลินิกชั่วคราว
+    J('S5-A1',5,81,28,'โถงชั้น 5 ฝั่งลิฟต์','Floor 5 hall, lift side'); J('S5-A3',5,100,28,'กลางโถงชั้น 5','Middle of the Floor 5 hall'); J('S5-A9',5,112,28,'โถงชั้น 5 ฝั่งตะวันออก','Floor 5 hall, east side'); J('S5-C1',5,100,34,'หน้าห้องประชุมเล็ก ชั้น 5','By the small meeting rooms'); J('S5-B1',5,81,44,'โถงชั้น 5 ฝั่งหน้าตึก','Floor 5 hall, front side'); J('S5-A8',5,115,28,'ทางไปห้องน้ำ ชั้น 5','Way to the toilets')
+    MR=['ห้องประชุม','ประชุม','meeting']
+    put(G,'S5-PED',S,5,(87,28),0); put(G,'S5-MT5',S,5,(96,28),0); P('S5-MT5').update(name_th='ห้องประชุมพุทธมนต์โชติคุณ',short_th='พุทธมนต์โชติคุณ',name_en='Phutthamon Chotikhun Hall',short_en='Phutthamon Hall',say=['ห้องพระครู','พุทธมนต์','ห้องประชุมใหญ่',*MR]); put(G,'S5-MED',S,5,(105,28),0)
+    R('S5-SDK',5,104,34,180,'ห้องประชุมเสี้ยวดอกขาว','Siao Dok Khao Room','desk',['เสี้ยวดอกขาว',*MR],when=OLD('women')); R('S5-CPK',5,110,34,180,'ห้องประชุมชมพูภูคา','Chomphu Phu Kha Room','desk',['ชมพูภูคา',*MR],when=OLD('opd')); R('S5-PF',5,89,44,180,'ห้องภูฟ้า','Phu Fa Room','desk',['ภูฟ้า',*MR],when=OLD('opd'))
+    put(G,'S5-HED',S,5,(81,47),180); R('S5-WC',5,115,20,90,'ห้องน้ำ สิริเวชรักษ์ ชั้น 5','Toilets, Siriwetcharak, Floor 5','wc',WC,'ห้องน้ำ','Toilets',svc='WC')
+    for a,b in(('GP','PF'),('PHARM','CPK'),('OBG','SDK')): q=P('S5-'+a); q['at']='S5-'+b; q.pop('note_th',None); q.pop('note_en',None)
+    w('S5-HUB','S5-A1','S5-PED','S5-MT5','S5-A3','S5-MED','S5-A9','S5-A8','S5-WC'); w('S5-A9','S5-EJ'); w('S5-A3','S5-C1','S5-SDK','S5-CPK'); w('S5-HUB','S5-B1','S5-HED'); w('S5-B1','S5-PF')
+    for f in(2,3,4,5): P(f'S{f}-HUB').update(short_th=f'หน้าลิฟต์',short_en='Lift lobby')
+    for f in(2,3,4): q=P(f'S{f}-HUB'); q['type']='junction'; [q.pop(k,None) for k in('hub','lobby','icon','door_heading')]
+    for i,t,e in(('S5-SDK','เสี้ยวดอกขาว','Siao Dok Khao'),('S5-CPK','ชมพูภูคา','Chomphu Phu Kha'),('S2-OBG','สูติ-นรีเวช','Women Clinic'),('S2-FIN','การเงิน','Cashier'),('S2-PHARM','ห้องยา','Pharmacy'),('S2-ENT','หู คอ จมูก','ENT')): P(i).update(short_th=t,short_en=e)
+    for i,l in {'S2-FIN':(-2.6,.9,'end'),'S2-WC':(2.8,.9,'start'),'S2-PHARM':(0,4.6),'S2-OBG':(0,-2.9),'S3-WC':(0,-2.9),'S4-WC':(2.8,.9,'start'),'S5-WC':(-2.6,.9,'end'),'S5-HED':(-2.6,.9,'end'),'S5-HUB':(2.6,-1.4,'start')}.items(): P(i)['lab']=list(l)
+    for f in range(1,6): P(f'S{f}-ES').update(short_th='บันได 2',short_en='Stairs 2',name_th=f'บันได 2 ฝั่งตะวันออก สิริเวชรักษ์ ชั้น {f}',name_en=f'Stairs 2, east side, Siriwetcharak Building, Floor {f}')
+def er(G):   # แปลนอาคารอุบัติเหตุฉุกเฉิน ชั้น 1-4: x = -72 + แนว A1, y = 24.7 + แนว 1A
+    N,E,P,n,w,v=[G[k] for k in('N','E','P','n','w','v')]; B='ER'; OK=dict(note_th='ตำแหน่งจากแปลน',note_en='from the plan')
+    def J(i,f,x,y,th,sth,en): n(i,B,f,'junction',(x,y),th,sth,en,en); q=P(i); q['x'],q['y']=x,y
+    def R(i,f,x,y,h,th,sth,en,sen,ic,say,**k): n(i,B,f,'poi',(x,y),th,sth,en,sen,h,h,icon=ic,say=say,**k); q=P(i); q['x'],q['y']=x,y
+    WC=['ห้องน้ำ','ห้องสุขา','สุขา','ส้วม','เข้าห้องน้ำ','toilet','restroom']
+    E[:]=[e for e in E if {e['from'],e['to']}!={'E1-JE','E1-ER'}]
+    # ชั้น 1: คนไข้เข้าประตูด้านถนน แล้วเดินอ้อมด้านหลังไปลิฟต์ ไม่ผ่านห้องตรวจ
+    P('E1-ER').update(note_th='โถงรอ ประตูฝั่งจุดรับส่ง',note_en='waiting hall by the drop-off',say=[*P('E1-ER')['say'],'night opd'])
+    J('E1-HB',1,-54,47,'โถงรอตึกฉุกเฉิน ด้านใน','โถงรอด้านใน','Emergency waiting hall'); J('E1-HD',1,-54,38,'หน้าห้องน้ำ ตึกฉุกเฉิน','หน้าห้องน้ำ','By the toilets'); J('E1-HE',1,-41,38,'ทางเดินไปลิฟต์ ตึกฉุกเฉิน','ทางเดินไปลิฟต์','Corridor to the lifts'); J('E1-HF',1,-41,33,'หัวมุมทางเดินไปลิฟต์','หัวมุมทางเดิน','Corridor corner'); J('E1-HA',1,-64,43,'หน้าห้องยา ตึกฉุกเฉิน','หน้าห้องยา','By the Emergency pharmacy')
+    R('E1-PH',1,-61.5,43,0,'ห้องยา ตึกฉุกเฉิน','ห้องยาฉุกเฉิน','Pharmacy, Emergency Building','Emergency Pharmacy','pill',['ห้องยาฉุกเฉิน','รับยาฉุกเฉิน']); R('E1-FIN',1,-67,43,0,'การเงิน ตึกฉุกเฉิน','การเงินฉุกเฉิน','Cashier, Emergency Building','Emergency Cashier','baht',['การเงินฉุกเฉิน','จ่ายเงินฉุกเฉิน'])
+    R('E1-WC',1,-54,36,270,'ห้องน้ำ ตึกฉุกเฉิน ชั้น 1','ห้องน้ำ','Toilets, Emergency Building, Floor 1','Toilets','wc',WC,svc='WC')
+    w('E1-ER','E1-HB','E1-HD','E1-HE','E1-HF'); w('E1-ER','E1-HA','E1-PH'); w('E1-HA','E1-FIN'); w('E1-HD','E1-WC')
+    # บันไดหลัก ข้างโถงลิฟต์ ประตูอยู่คนละด้านในแต่ละชั้น
+    for f,x,y,h in((1,-21.5,42,90),(2,-19,44.5,0),(3,-19,44.5,0),(4,-21.5,36,90)):
+        n(f'E{f}-ST',B,f,'stairs',(x,y),f'บันได ตึกฉุกเฉิน ชั้น {f}','บันไดฉุกเฉิน',f'Stairs, Emergency Building, Floor {f}','the stairs',h,0); q=P(f'E{f}-ST'); q['x'],q['y'],q['short_th']=x,y,'บันได'
+    J('E1-K',1,-24,42,'หน้าบันได ตึกฉุกเฉิน','หน้าบันได','By the stairs'); E[:]=[e for e in E if {e['from'],e['to']}!={'E1-LIFT','E1-JE'}]; w('E1-LIFT','E1-K'); w('E1-K','E1-ST'); N[:]=[q for q in N if q['id']!='E1-JE']
+    # PMC และศูนย์ส่งต่อ อยู่ห้องประชุมข้างลิฟต์ในแปลน (ผู้ใช้ยืนยัน 31 ธ.ค. 2569 10.27 น.) ใช้ประตูฝั่งทางเชื่อม
+    put(G,'E1-PMC',B,1,(-32.5,33),180); q=P('E1-REF'); q['at']='E1-PMC'; [q.pop(k,None) for k in('note_th','note_en','up')]; w('E1-J','E1-PMC','E1-HF')   # คนไข้เดินทางนี้ ไม่ผ่านห้อง ER รถเข็นและเตียงผ่านได้ (ผู้ใช้วาดเส้นฟ้า 31 ธ.ค. 2569 10.37 น.)
+    J('E4-K',4,-24,36,'หน้าบันได ตึกฉุกเฉิน ชั้น 4','หน้าบันได','By the stairs'); E[:]=[e for e in E if {e['from'],e['to']}!={'E4-J','E4-HUB'}]; w('E4-J','E4-K','E4-HUB'); w('E4-K','E4-ST')
+    # ชั้น 2: หอวิกฤต พาไปถึงประตูทางเข้าผู้ป่วย/ญาติ
+    J('E2-A',2,-24,44.5,'ทางเดินหน้าหอวิกฤต ชั้น 2','ทางเดินชั้น 2','Floor 2 corridor'); J('E2-B',2,-38,44.5,'โถงพักคอย ชั้น 2 ตึกฉุกเฉิน','โถงพักคอย','Floor 2 waiting hall'); J('E2-C',2,-38,41,'โถงพักคอย ชั้น 2 ด้านใน','โถงพักคอยด้านใน','Floor 2 waiting hall, inner side')
+    put(G,'E2-NICU',B,2,(-23,44.5),180); put(G,'E2-ICU',B,2,(-47.5,41),180); put(G,'E2-BURN',B,2,(-66.5,41),180)
+    P('E2-NICU')['x']=-24; P('E2-A')['x']=-26
+    R('E2-WC',2,-35.5,41,90,'ห้องน้ำ ตึกฉุกเฉิน ชั้น 2','ห้องน้ำ','Toilets, Emergency Building, Floor 2','Toilets','wc',WC,svc='WC')
+    w('E2-HUB','E2-NICU','E2-A','E2-B','E2-C','E2-ICU','E2-BURN'); w('E2-NICU','E2-ST'); w('E2-C','E2-WC')
+    # ชั้น 3
+    J('E3-A',3,-24,44.5,'ทางเดินชั้น 3 ตึกฉุกเฉิน','ทางเดินชั้น 3','Floor 3 corridor'); put(G,'E3-TR',B,3,(-32,44.5),180); J('E3-B',3,-39,44.5,'โถงพักคอย ชั้น 3 ตึกฉุกเฉิน','โถงพักคอย','Floor 3 waiting hall')
+    R('E3-WC',3,-39,39,270,'ห้องน้ำ ตึกฉุกเฉิน ชั้น 3','ห้องน้ำ','Toilets, Emergency Building, Floor 3','Toilets','wc',WC,svc='WC'); R('E3-MT',3,-56.5,44.5,0,'ห้องประชุม ชั้น 3 ตึกฉุกเฉิน','ห้องประชุม','Meeting Rooms, Emergency Building, Floor 3','Meeting Rooms','desk',['ห้องประชุมตึกฉุกเฉิน','ประชุม'],**OK)
+    w('E3-HUB','E3-A','E3-TR','E3-B','E3-MT'); w('E3-A','E3-ST'); w('E3-B','E3-WC')
+    # ชั้น 4: ออกประตูโถงลิฟต์ด้านทางเชื่อม แล้วไปทางตะวันตก
+    J('E4-A',4,-35.5,33,'ทางเดินชั้น 4 ตึกฉุกเฉิน','ทางเดินชั้น 4','Floor 4 corridor'); R('E4-WC',4,-35.5,39,90,'ห้องน้ำ ตึกฉุกเฉิน ชั้น 4','ห้องน้ำ','Toilets, Emergency Building, Floor 4','Toilets','wc',WC,svc='WC'); put(G,'E4-MSO',B,4,(-35.5,45),270)
+    w('E4-J','E4-A','E4-WC','E4-MSO')
+    for i,t,e in(('E2-ICU','ไอซียูศัลยกรรม','Surgical ICU'),('E2-NICU','ไอซียูประสาท','Neuro ICU'),('E2-BURN','หน่วยไฟไหม้','Burn Unit'),('E3-TR','หออุบัติเหตุ','Trauma Ward'),('E1-PH','ห้องยา','Pharmacy'),('E1-FIN','การเงิน','Cashier')): P(i).update(short_th=t,short_en=e)
+    for i in('E1-LIFT','E2-HUB','E3-HUB','E4-HUB'): q=P(i); q.update(type='junction',short_th='โถงลิฟต์',short_en='Lift hall'); [q.pop(k,None) for k in('hub','icon','door_heading')]
+    for f in(1,2,3,4): P(f'E{f}-LF').update(short_th='ลิฟต์',short_en='the lift')
+ERH={'1':[[-69,41.3,16.6,9.2,'โถงรอฉุกเฉิน','Waiting hall',47.2],[-56,34.9,3.2,6.6],[-25.8,35,4.2,7.8]],'2':[[-50,34.9,15.8,6.3,'โถงพักคอย','Waiting hall',38],[-42,41,7.8,5],[-25.8,35,4.2,7.8]],
+ '3':[[-40.3,34.9,10.9,8.2,'โถงพักคอย','Waiting hall',37.5],[-71,42.9,53,3.2],[-25.8,35,4.2,7.8]],'4':[[-25.8,35,4.2,7.8]]}
+# โถงโล่งตามแปลน [x,y,กว้าง,ลึก,ไทย,อังกฤษ,ตำแหน่งป้าย y] และช่องเปิดกลางตึก
+HALLS={'2':[[77.7,18.4,33,12,'โถงผู้ป่วยนอก ชั้น 2','Floor 2 hall',26.6],[83.7,12.4,12,6.2],[92.8,7,2.9,5.6],[77.7,30.3,20.4,15.3],[98,42.4,15.7,3.2],[110.5,18.4,3.2,27.2],[78.6,45.5,4.9,8.6],[113.6,30.3,6,3.2]],
+ '3':[[77.7,15.5,30.2,15,'โถงผู้ป่วยนอก ชั้น 3','Floor 3 hall',21.5],[107.8,24.6,6,8.9],[77.7,30.4,20.3,14.4],[111,18,2.7,6.8],[70,4.4,7.6,23],[113.6,30.3,6,3.2]],
+ '4':[[77.7,24.4,39.4,6.1],[77.7,30.4,20.4,15],[77.7,42.4,36,5.6],[111.1,18,2.6,6.6],[110.6,30.3,9,3.2]],
+ '5':[[77.7,24.4,39.4,11.8],[77.7,36,20.7,9.8],[77.7,45.6,5.8,2.8],[113.6,14,2.6,10.6]]}
+WELLS={f:[[84.6,31.4,10.2,10.1]] for f in '2345'}
+RECT={'IM':(-55.1,-33.9,-11.6,-15.1),'OR':(3.8,-55.1,56.5,-17.6),'Y40':(70.3,-40.4,106.4,-22.4),'PRA':(70.2,-74.5,106.1,-56.6),'NAN':(68.6,-92.8,103.2,-82.8),'LEA':(108.8,-107.5,124.3,-83.2),'WAN':(131.7,-94.4,149.8,-58.6),'NUT':(-2.3,-99.9,63.3,-81.3),'PHA':(.5,-78.4,25.8,-53.4),
+ 'DEN':(33.1,-76.7,61.6,-62.4),'CHA':(125.1,-10.6,158.5,14.3),'RAT':(124.6,-48.1,164.3,-30.2),'PHI':(140.2,-28.9,177.3,-11.3),'BYB':(-45.8,-8.3,-23,9.2),'SUK':(117.8,-150,129.3,-133),'LAU':(70.2,-131,85.3,-114.4)}
+EXTRA={'OR':[(22.6,-17.8,46,-11.9)],'Y40':[(81.4,-43.2,91.4,-40.2),(94,-45,97.8,-40.2)],'PRA':[(78.2,-56.8,91.6,-54.1),(94.2,-56.8,106.1,-51.5)],'NAN':[(80.4,-97,97.8,-92.6)],'WAN':[(126.9,-87.7,131.9,-81.6)],'PHI':[(137.6,-19.6,140.4,-11.3)]}
+def rc(r): return [round(r[0],1),round(r[1],1),round(r[2]-r[0],1),round(r[3]-r[1],1)]
+def shape(blds):
+    for b in blds:
+        i=b['id']
+        if i=='ER':
+            b['plates']={'*':[[-73,34.2,55.6,33.4],[-42.6,24.2,25.2,10.3]]}; b['halls']=ERH
+            for k in b['blocks']:
+                if k[1]==30.8: k[1],k[3]=34.2,33.4
+            for k in b['parts']:
+                if k[:2]==[-71.6,30]: k[1]=34.2
+        if i not in RECT: continue
+        rs=[rc(RECT[i])]+[rc(r) for r in EXTRA.get(i,[])]; b['plates']={'*':rs}
+        fl=b['floors']; b['blocks']=[[*r,0,3 if i=='OR' and not k else fl] for k,r in enumerate(rs)]
+        if i=='OR': b['blocks'].append([31.8,-55.1,24.7,37.5,3,4])
+def strips(N,E,blds,ids,wd):   # พื้นทางเดินตามเส้นทางจริง
+    Q={q['id']:q for q in N}; out={}
+    for e in E:
+        p,q=Q[e['from']],Q[e['to']]
+        if e['kind']!='walk' or p.get('floor')!=q.get('floor') or not {p['building'],q['building']}&ids: continue
+        if min(abs(p['x']-q['x']),abs(p['y']-q['y']))>.2:
+            d=max(1,int(e['distance_m']/2)); r=[[p['x']+(q['x']-p['x'])*k/d-wd,p['y']+(q['y']-p['y'])*k/d-wd,2*wd,2*wd] for k in range(d+1)]
+        else: r=[[min(p['x'],q['x'])-wd,min(p['y'],q['y'])-wd,abs(p['x']-q['x'])+2*wd,abs(p['y']-q['y'])+2*wd]]
+        out.setdefault(str(p['floor']),[]).extend([[round(v,1) for v in k] for k in r])
+    return out
+import unicodedata
+def tw(t): return 1.8*sum(1 for c in t if unicodedata.category(c) not in('Mn','Cf'))
+def labels(N,blds):   # เลือกตำแหน่งป้ายชื่อให้ทับกันน้อยที่สุด ทีละชั้นของแต่ละตึก
+    C=[(0,-2.9,'middle'),(0,4.9,'middle'),(2.7,.9,'start'),(-2.7,.9,'end'),(2.3,-1.7,'start'),(2.3,3.6,'start'),(-2.3,-1.7,'end'),(-2.3,3.6,'end'),(-1.6,-2.9,'start'),(1.6,-2.9,'end'),(-1.6,4.9,'start'),(1.6,4.9,'end')]
+    hid={b['id'] for b in blds if b.get('hidden')}; H={b['id']:b.get('halls',{}) for b in blds}; PL={b['id']:b['plates'] for b in blds}
+    G={}
+    for q in N:
+        if q.get('x') is None or q.get('at') or q['type'] not in('poi','lift','stairs','entry') or q['building'] in hid or (q.get('when') and all(a for a,_ in q['when'])): continue
+        G.setdefault((q['building'],q['floor']),[]).append(q)
+    left=[]
+    for (b,f),qs in G.items():
+        pl=PL[b].get(str(f)) or PL[b]['*']; x0=min(p[0] for p in pl); x1=max(p[0]+p[2] for p in pl)
+        def box(q,l):
+            w=tw(q['short_th']); x=q['x']+l[0]; y=q['y']+l[1]; a=l[2] if len(l)>2 else 'middle'; s=x-(w/2 if a=='middle' else w if a=='end' else 0); return (s,y-2.7,s+w,y+.7)
+        ov=lambda a,b:max(0,min(a[2],b[2])-max(a[0],b[0]))*max(0,min(a[3],b[3])-max(a[1],b[1]))
+        icon={q['id']:(q['x']-2,q['y']-2,q['x']+2,q['y']+2) for q in qs}
+        fixed=[]
+        for h in H[b].get(str(f),[]):
+            if len(h)>4: w=tw(h[4])*.85; cx=h[0]+h[2]/2; y=h[6] if len(h)>6 else h[1]+h[3]/2; fixed.append((cx-w/2,y-2.3,cx+w/2,y+.6))
+        L={q['id']:tuple(q.get('lab') or (0,-2.9 if q.get('door_heading') in(0,90) else 4.9)) for q in qs}
+        def cost(q,l):
+            bx=box(q,l); c=sum(ov(bx,box(o,L[o['id']]))*2+ov(bx,icon[o['id']])*2 for o in qs if o is not q)+sum(ov(bx,z)*2 for z in fixed)
+            return c+4*max(0,x0-bx[0])+4*max(0,bx[2]-x1)+C.index(l)*.02 if l in C else c+4*max(0,x0-bx[0])+4*max(0,bx[2]-x1)
+        for _ in range(6):
+            for q in qs:
+                now=cost(q,L[q['id']])
+                if now<.3: continue
+                m=min(C,key=lambda l:cost(q,l))
+                if cost(q,m)<now-.05: L[q['id']]=m
+        for q in qs:
+            q['lab']=[x for x in L[q['id']]]
+            c=cost(q,L[q['id']])
+            if c>3: left.append((q['id'],round(c,1)))
+    print('ป้ายยังทับ',left)

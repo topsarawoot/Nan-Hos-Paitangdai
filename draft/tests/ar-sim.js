@@ -1,0 +1,19 @@
+// จำลองเซนเซอร์มือถือซ้ำเหตุการณ์จริงหน้าห้องผ่าตัด 31 ธ.ค. 2569 (เปิด draft/run.sh ค้างไว้ก่อน แล้ว npm i playwright)
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
+const c=await b.newContext({viewport:{width:390,height:700},deviceScaleFactor:2,hasTouch:true,isMobile:true,permissions:['camera']});const p=await c.newPage();const er=[];p.on('pageerror',e=>er.push(e.message));
+async function open(a,d){await p.goto('http://localhost:8140/?r='+Math.random(),{waitUntil:'load'});await p.waitForFunction(()=>window.app?.map);await p.waitForTimeout(1500);
+ await p.evaluate(()=>{window.T=0;window.base=137;window.go=true;const R=()=>{const e=new DeviceOrientationEvent('deviceorientation',{alpha:(((base-T)%360)+360)%360,beta:90,gamma:0});dispatchEvent(e)};setInterval(R,40);window.walking=false;let k=0;setInterval(()=>{k++;const v=walking?3*Math.sin(k*.05*2*Math.PI*1.7):0;dispatchEvent(new DeviceMotionEvent('devicemotion',{accelerationIncludingGravity:{x:0,y:9.8+v,z:0},interval:50}))},50)});
+ await p.evaluate(([a,d])=>{const A=app;A.S.start=a;A.S.known=true;A.S.manual=true;A.S.sim=true;A.plan(d);A.S.sim=false;},[a,d]);await p.evaluate(()=>document.getElementById('startAr').click());await p.waitForFunction(()=>document.getElementById('dCal').open,null,{timeout:15000});await p.waitForTimeout(400)}
+const st=()=>p.evaluate(()=>{const s=app.S.steps[app.S.idx];return{idx:app.S.idx,leg:s?.from+'>'+s?.to,want:s?.h,dist:s?.dist,cam:Math.round(((app.Scene.view.h%360)+360)%360),true:T,pos:[app.Scene.pose.x,app.Scene.pose.z].map(v=>+v.toFixed(1)),dlg:document.getElementById('dCal').open&&document.getElementById('dCalT').textContent,opts:[...document.querySelectorAll('#calPick button')].map(b=>b.textContent.trim()).join('|')}});
+const tap=async t=>{await p.evaluate(t=>[...document.querySelectorAll('#calPick button')].find(b=>b.textContent.includes(t)).click(),t);await p.waitForTimeout(900)};const walk=async ms=>{await p.evaluate(()=>{walking=true});await p.waitForTimeout(ms);await p.evaluate(()=>{walking=false});await p.waitForTimeout(500)};const turn=async t=>{await p.evaluate(t=>{T=t},t);await p.waitForTimeout(1200)};
+// A เหตุการณ์จริง: ยืนในทางเดินหน้า OR หันไปทางกระถางต้นไม้ (เหนือ) ห้องอยู่ซ้าย
+await open('O3-OR','V3-URO');await turn(0);console.log('A0',await st());await p.screenshot({path:'/tmp/ar0.png'});await tap('ซ้ายมือ');console.log('A1',await st());await p.screenshot({path:'/tmp/ar1.png'});await walk(6000);console.log('A2 เดินเหนือ',await st());await p.evaluate(()=>document.getElementById('next').click());await p.waitForTimeout(700);await turn(90);console.log('A3 เลี้ยวขวาขึ้นทางลาด',await st());await p.screenshot({path:'/tmp/ar2.png'});
+// B ตอบผิด แล้วเดินไปตามทางจริง
+await open('O3-OR','V3-URO');await turn(0);await tap('ซ้ายมือ');await p.evaluate(()=>{base+=80});await p.waitForTimeout(900);console.log('B1 ทิศเพี้ยน 80',await st());await walk(6000);console.log('B2',await st());await p.screenshot({path:'/tmp/ar3.png'});if((await st()).dlg){await tap('มาถูกทาง');console.log('B3',await st())}
+// C เพี้ยน 40 องศา เดินจบช่วงแล้วกดถึงจุดนี้
+await open('O3-OR','V3-URO');await turn(0);await tap('ซ้ายมือ');await p.evaluate(()=>{base+=40});await walk(7000);console.log('C1',await st());await p.evaluate(()=>document.getElementById('next').click());await p.waitForTimeout(900);console.log('C2',await st());
+// D เริ่มที่ทางแยก
+await open('N3-Y','V3-URO');await turn(90);console.log('D0',await st());await p.screenshot({path:'/tmp/ar4.png'});
+// E เลี้ยวแล้วแต่แผนที่ยาวกว่าจริง
+await open('O3-OR','V3-URO');await turn(0);await tap('ซ้ายมือ');await walk(2500);await turn(90);await walk(5500);console.log('E',await st());await p.screenshot({path:'/tmp/ar5.png'});
+console.log('errors',er);await b.close()})()
