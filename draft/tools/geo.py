@@ -155,7 +155,7 @@ def wan(G):   # วันน่าน สวนกลาง และศูน�
     J('K-LC','K',1,116,round(y,2),'ถนนหน้าศูนย์การเรียนรู้','ถนนหน้าศูนย์ฯ','Road by the Learning Center','Road by the Learning Center'); w('K-RD','K-LC',outdoor=True,diag=1); w('K-LC','K-J',outdoor=True,diag=1); w('K-LC','G-N','L-LC'); w('G-W','G-E'); w('G-E','K-J',outdoor=True,diag=1)
     # หน้าตึกมีกระถางต้นไม้กั้น เข้าทางลาดจากถนน ศูนย์ยืมอุปกรณ์อยู่ระเบียงหน้าตึกเดียวกัน (รูปหน้างาน 31 ธ.ค. 2569 12.19 น.)
     P('L-LC').update(room_th='ขึ้นทางลาดจากถนนหลัง ข้างป้ายศูนย์ยืมอุปกรณ์',room_en='Go up the ramp from the rear road, beside the Equipment Lending sign.')
-    cut(('K-J','K-EQ')); P('K-EQ').update(building='LEA',room_th='อยู่ระเบียงหน้าศูนย์การเรียนรู้ มองหาป้ายสีน้ำเงินข้างทางลาด',room_en='On the front porch. Look for the blue sign beside the ramp.'); [P('K-EQ').pop(k,None) for k in('note_th','note_en')]; to('K-EQ',119.5,-106.3,90); w('L-LC','K-EQ')
+    cut(('K-J','K-EQ')); P('K-EQ').update(building='LEA',room_th='ป้ายสีน้ำเงินอยู่ข้างทางลาดหน้าศูนย์การเรียนรู้ ถ้าไม่พบ ถามป้อมยามข้างตึก',room_en='The blue sign is beside the Learning Center ramp. If you cannot find it, ask at the guard booth next to it.'); [P('K-EQ').pop(k,None) for k in('note_th','note_en')]; to('K-EQ',119.5,-106.3,90); w('L-LC','K-EQ')
     # ร้านสวัสดิการหันหน้ามาตามแนวทางเดิน สุดทางด้านตะวันตก (รูปจากหน้าทางเข้าวันน่าน)
     to('N-SH1',118,-52.5,270); cut(('N-RV2','N-SJ'),('N-SJ','N-SH1')); N[:]=[q for q in N if q['id']!='N-SJ']; w('N-RV2','N-SH1')
 def er(G):   # แปลนอาคารอุบัติเหตุฉุกเฉิน ชั้น 1-4: x = -72 + แนว A1, y = 24.7 + แนว 1A

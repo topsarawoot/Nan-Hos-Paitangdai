@@ -14494,8 +14494,8 @@
    ],
    "checkpoint_img": null,
    "mark": 410,
-   "room_th": "อยู่ระเบียงหน้าศูนย์การเรียนรู้ มองหาป้ายสีน้ำเงินข้างทางลาด",
-   "room_en": "On the front porch. Look for the blue sign beside the ramp.",
+   "room_th": "ป้ายสีน้ำเงินอยู่ข้างทางลาดหน้าศูนย์การเรียนรู้ ถ้าไม่พบ ถามป้อมยามข้างตึก",
+   "room_en": "The blue sign is beside the Learning Center ramp. If you cannot find it, ask at the guard booth next to it.",
    "lab": [
     0,
     -2.9
