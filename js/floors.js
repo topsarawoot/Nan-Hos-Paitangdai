@@ -16,10 +16,11 @@ const Floors = (() => {
       if (Math.abs(dx) < .6 || Math.abs(dy) < .6) halls.push([Math.min(p.x, q.x) - HALL, Math.min(p.y, q.y) - HALL, Math.abs(dx) + HALL * 2, Math.abs(dy) + HALL * 2]);
       else for (let i = 0, k = Math.ceil(Math.hypot(dx, dy) / 1.5); i <= k; i++) halls.push([p.x + dx * i / k - HALL, p.y + dy * i / k - HALL, HALL * 2, HALL * 2]);
     }
+    const W = b.wells?.[f] || []; // ช่องเปิดกลางตึก มองลงไปเห็นชั้นล่าง
     for (const h of b.halls?.[f] || []) halls.push(h.slice(0, 4)); // โถงโล่ง [x, y, กว้าง, ลึก, ชื่อไทย, ชื่ออังกฤษ, ตำแหน่งป้าย y]
     // แบ่งเป็นช่องตามเส้นขอบทั้งหมด แล้วดูทีละช่องว่าเป็นห้อง ทางเดิน หรือนอกตึก
-    const cutAt = i => { const lo = Math.min(...P.map(p => p[i])), hi = Math.max(...P.map(p => p[i] + p[i + 2])); return [...new Set([...P, ...halls].flatMap(r => [r[i], r[i] + r[i + 2]]).filter(v => v >= lo && v <= hi).map(v => +v.toFixed(2)))].sort((a, b) => a - b).filter((v, k, l) => !k || v - l[k - 1] > .04); };
-    const X = cutAt(0), Y = cutAt(1), kind = (i, j) => { if (i < 0 || j < 0 || i >= X.length - 1 || j >= Y.length - 1) return 0; const x = (X[i] + X[i + 1]) / 2, y = (Y[j] + Y[j + 1]) / 2; return !hit(P, x, y) ? 0 : hit(halls, x, y) ? 2 : 1; };
+    const cutAt = i => { const lo = Math.min(...P.map(p => p[i])), hi = Math.max(...P.map(p => p[i] + p[i + 2])); return [...new Set([...P, ...halls, ...W].flatMap(r => [r[i], r[i] + r[i + 2]]).filter(v => v >= lo && v <= hi).map(v => +v.toFixed(2)))].sort((a, b) => a - b).filter((v, k, l) => !k || v - l[k - 1] > .04); };
+    const X = cutAt(0), Y = cutAt(1), kind = (i, j) => { if (i < 0 || j < 0 || i >= X.length - 1 || j >= Y.length - 1) return 0; const x = (X[i] + X[i + 1]) / 2, y = (Y[j] + Y[j + 1]) / 2; return !hit(P, x, y) || hit(W, x, y) ? 0 : hit(halls, x, y) ? 2 : 1; };
     const G = X.slice(1).map((_, i) => Y.slice(1).map((_, j) => kind(i, j))), g = (i, j) => G[i]?.[j] ?? 0, floor = { 1: [], 2: [] };
     for (let j = 0; j < Y.length - 1; j++) for (let i = 0; i < X.length - 1;) { const k = g(i, j); let e = i + 1; while (e < X.length - 1 && g(e, j) === k) e++; if (k) floor[k].push([X[i], Y[j], X[e] - X[i], Y[j + 1] - Y[j]]); i = e; }
     // ผนัง: ขอบระหว่างห้องกับทางเดิน และขอบนอกตึก เว้นช่องประตูและทางที่เดินออกไปตึกอื่น
