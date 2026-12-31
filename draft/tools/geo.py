@@ -182,8 +182,12 @@ def front(G):   # หน้าสิริเวชรักษ์และอ�
     cut(('E-BY','B1-DOOR'),('E-BY','W-RD')); P('E-BY')['x']=-34.5; P('B1-DOOR').update(building='BYB',x=-34.5,y=-3,room_th='ทางเข้าหลักอยู่ใต้ซุ้มไม้ ข้างศาลา',room_en='The main entrance is under the wooden pergola, beside the pavilion.'); [P('B1-DOOR').pop(k,None) for k in('note_th','note_en')]
     n('B1-S','BYB',1,'entry',(-34.5,3),'ทางเข้าบุญยงค์บริรักษ์ ใต้ซุ้มไม้','ทางเข้าใต้ซุ้มไม้','Boonyong Borirak entrance, under the pergola','Pergola entrance',0,0,view=0,icon='door'); to('B1-S',-34.5,3)
     w('E-BY','W-RD',outdoor=True); w('E-BY','B1-S',outdoor=True); w('B1-S','B1-DOOR')
-    # อาคารจอดรถ: หน้าตึกจริงอยู่ y=11.1 ตามผังบริเวณ
-    P('C1-DOOR')['y']=11.5
+    # อาคารจอดรถ: คนเดินออกที่หอลิฟต์ฝั่งตะวันออก แล้วใช้ทางเดินมีหลังคาไปตึกอายุรกรรม คนไข้และรถเข็นใช้ได้ (ผังบริเวณ และผู้ใช้ยืนยัน 31 ธ.ค. 2569 14.59 น.)
+    cut(('E-CP','C1-DOOR')); P('C1-DOOR').update(x=-66.5,y=-10,door_heading=270,sign_heading=270,note_th='หน้าลิฟต์',note_en='by the lifts',room_th='จอดชั้นบน ลงลิฟต์มาชั้น 1 ก่อน แล้วเริ่มนำทางจากหน้าลิฟต์',room_en='If you parked upstairs, take the lift down to Floor 1 first, then start from the lift tower.')
+    n('C1-GATE','F',1,'entry',(-79,11.5),'ทางเข้ารถ อาคารจอดรถ','ทางเข้ารถ','Car Park vehicle entrance','Vehicle entrance',0,view=0,icon='car',say=['ทางเข้าอาคารจอดรถ','ทางเข้าลานจอดรถ']); to('C1-GATE',-79,11.5); P('C1-GATE').pop('sign_heading',None)
+    J('W-CR','W',-62.5,-10,'ทางเดินมีหลังคาหน้าอาคารจอดรถ','ทางเดินหน้าอาคารจอดรถ','Covered walkway by the Car Park','Covered walkway'); P('E-NE')['x']=-62.5
+    w('E-CP','C1-GATE',outdoor=True); w('C1-DOOR','W-CR','W-X'); w('W-CR','E-NE',outdoor=True)
+    next(e for e in E if e['id']=='W-CR__E-NE').update(wheelchair_ok=False,extra=15)   # ถนนข้างอาคารจอดรถ มีรถวิ่ง รถเข็นใช้ทางมีหลังคาแทน
     # โถงหน้าตึก จากฝั่งรังสีไปตู้ ATM
     R('S1-BOX',S,74.5,57,0,'จุดวางพัสดุและอาหารส่ง','จุดวางพัสดุ','Parcel and Food Delivery Shelves','Parcels','desk',['พัสดุ','ส่งของ','ฝากของ','ส่งอาหาร','ไลน์แมน','แกร็บ','ไรเดอร์','parcel','delivery'],room_th='ชั้นวางของติดเลขตึก ใต้ชายคาหน้าสิริเวชรักษ์',room_en='Shelves with ward numbers, under the front porch.')
     J('S1-PX',S,81,57,'หน้าประตูทางออก สิริเวชรักษ์','หน้าประตูทางออก','Outside the exit door','Outside the exit door'); J('S1-PE',S,86,57,'หน้าประตูทางเข้า สิริเวชรักษ์','หน้าประตูทางเข้า','Outside the entrance door','Outside the entrance door')

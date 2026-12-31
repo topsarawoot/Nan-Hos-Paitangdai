@@ -1944,6 +1944,24 @@
       14,
       28.5,
       4
+     ],
+     [
+      -68.5,
+      -12,
+      8.0,
+      4
+     ],
+     [
+      -64.5,
+      -12,
+      56.5,
+      4
+     ],
+     [
+      -64.5,
+      -12,
+      4.0,
+      30
      ]
     ],
     "2": [
@@ -13239,16 +13257,16 @@
    "floor": 1,
    "building": "CAR",
    "type": "poi",
-   "x": -79,
-   "y": 11.5,
-   "door_heading": 0,
+   "x": -66.5,
+   "y": -10,
+   "door_heading": 270,
    "qr": true,
-   "sign_heading": 0,
+   "sign_heading": 270,
    "icon": "car",
-   "room_th": "ชั้น 1–2 สำหรับผู้ป่วยและญาติ ชั้น 3–5 สำหรับบุคลากร จอดเกิน 10 ชั่วโมง คิด 200 บาทต่อครั้ง",
-   "room_en": "Floors 1–2 for patients and relatives, Floors 3–5 for staff. Over 10 hours: 200 baht each time.",
-   "note_th": "ถึงประตูตึก",
-   "note_en": "to the entrance",
+   "room_th": "จอดชั้นบน ลงลิฟต์มาชั้น 1 ก่อน แล้วเริ่มนำทางจากหน้าลิฟต์",
+   "room_en": "If you parked upstairs, take the lift down to Floor 1 first, then start from the lift tower.",
+   "note_th": "หน้าลิฟต์",
+   "note_en": "by the lifts",
    "say": [
     "ที่จอดรถ",
     "จอดรถ",
@@ -13259,8 +13277,9 @@
    "checkpoint_img": null,
    "mark": 104,
    "lab": [
-    0,
-    -2.9
+    -2.7,
+    0.9,
+    "end"
    ]
   },
   {
@@ -13331,7 +13350,7 @@
    "floor": 1,
    "building": "F",
    "type": "junction",
-   "x": -63,
+   "x": -62.5,
    "y": 16,
    "checkpoint_img": null,
    "mark": 108
@@ -21717,6 +21736,41 @@
    ]
   },
   {
+   "id": "C1-GATE",
+   "name_th": "ทางเข้ารถ อาคารจอดรถ",
+   "short_th": "ทางเข้ารถ",
+   "name_en": "Car Park vehicle entrance",
+   "short_en": "Vehicle entrance",
+   "floor": 1,
+   "building": "F",
+   "type": "entry",
+   "x": -79,
+   "y": 11.5,
+   "door_heading": 0,
+   "view": 0,
+   "icon": "car",
+   "say": [
+    "ทางเข้าอาคารจอดรถ",
+    "ทางเข้าลานจอดรถ"
+   ],
+   "checkpoint_img": null,
+   "mark": 540
+  },
+  {
+   "id": "W-CR",
+   "name_th": "ทางเดินมีหลังคาหน้าอาคารจอดรถ",
+   "short_th": "ทางเดินหน้าอาคารจอดรถ",
+   "name_en": "Covered walkway by the Car Park",
+   "short_en": "Covered walkway",
+   "floor": 1,
+   "building": "W",
+   "type": "junction",
+   "x": -62.5,
+   "y": -10,
+   "checkpoint_img": null,
+   "mark": 541
+  },
+  {
    "id": "S1-BOX",
    "name_th": "จุดวางพัสดุและอาหารส่ง",
    "short_th": "จุดวางพัสดุ",
@@ -21745,7 +21799,7 @@
    "room_th": "ชั้นวางของติดเลขตึก ใต้ชายคาหน้าสิริเวชรักษ์",
    "room_en": "Shelves with ward numbers, under the front porch.",
    "checkpoint_img": null,
-   "mark": 540,
+   "mark": 542,
    "lab": [
     -1.6,
     4.9,
@@ -21764,7 +21818,7 @@
    "x": 81,
    "y": 57,
    "checkpoint_img": null,
-   "mark": 541
+   "mark": 543
   },
   {
    "id": "S1-PE",
@@ -21778,7 +21832,7 @@
    "x": 86,
    "y": 57,
    "checkpoint_img": null,
-   "mark": 542
+   "mark": 544
   },
   {
    "id": "S1-KP",
@@ -21792,7 +21846,7 @@
    "x": 86,
    "y": 51,
    "checkpoint_img": null,
-   "mark": 543
+   "mark": 545
   },
   {
    "id": "S1-PORT",
@@ -21827,7 +21881,7 @@
    "room_th": "เอกสารพร้อมแล้ว แจ้งเจ้าหน้าที่เปลให้พาไปคลินิก",
    "room_en": "When your papers are ready, ask the porters to take you to the clinic.",
    "checkpoint_img": null,
-   "mark": 544,
+   "mark": 546,
    "lab": [
     0,
     5.2
@@ -21869,7 +21923,7 @@
     "way out"
    ],
    "checkpoint_img": null,
-   "mark": 545,
+   "mark": 547,
    "lab": [
     0,
     -2.9,
@@ -21888,7 +21942,7 @@
    "x": 81,
    "y": 47,
    "checkpoint_img": null,
-   "mark": 546
+   "mark": 548
   },
   {
    "id": "T1-L",
@@ -21902,7 +21956,7 @@
    "x": 100.5,
    "y": -93,
    "checkpoint_img": null,
-   "mark": 547
+   "mark": 549
   },
   {
    "id": "T1-RT",
@@ -21916,7 +21970,7 @@
    "x": 107,
    "y": -93,
    "checkpoint_img": null,
-   "mark": 548
+   "mark": 550
   }
  ],
  "edges": [
@@ -23119,18 +23173,6 @@
    "outdoor": true
   },
   {
-   "id": "E-CP__C1-DOOR",
-   "from": "E-CP",
-   "to": "C1-DOOR",
-   "kind": "walk",
-   "distance_m": 4.5,
-   "heading_deg": 0,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null,
-   "outdoor": true
-  },
-  {
    "id": "E-A__E-B",
    "from": "E-A",
    "to": "E-B",
@@ -23239,7 +23281,7 @@
    "from": "E-CP",
    "to": "E-NE",
    "kind": "walk",
-   "distance_m": 16.0,
+   "distance_m": 16.5,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -23251,7 +23293,7 @@
    "from": "E-NE",
    "to": "E-BY",
    "kind": "walk",
-   "distance_m": 28.5,
+   "distance_m": 28.0,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -30613,6 +30655,53 @@
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
+  },
+  {
+   "id": "E-CP__C1-GATE",
+   "from": "E-CP",
+   "to": "C1-GATE",
+   "kind": "walk",
+   "distance_m": 4.5,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "outdoor": true
+  },
+  {
+   "id": "C1-DOOR__W-CR",
+   "from": "C1-DOOR",
+   "to": "W-CR",
+   "kind": "walk",
+   "distance_m": 4.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "W-CR__W-X",
+   "from": "W-CR",
+   "to": "W-X",
+   "kind": "walk",
+   "distance_m": 52.5,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "W-CR__E-NE",
+   "from": "W-CR",
+   "to": "E-NE",
+   "kind": "walk",
+   "distance_m": 26.0,
+   "heading_deg": 180,
+   "wheelchair_ok": false,
+   "closed": false,
+   "instruction_th": null,
+   "outdoor": true,
+   "extra": 15
   },
   {
    "id": "S1-FW__S1-BOX",
