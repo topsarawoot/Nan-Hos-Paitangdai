@@ -31,7 +31,7 @@ const workerResult = await p.evaluate(async () => {
 });
 assert.deepEqual(workerResult,[true,-26,'R1-OUT__R1-MAIN']);
 console.log('ok locate Worker init, step, fix, setFloor');
-async function open(a,d,choice=0){await p.goto('http://localhost:8140/?r='+Math.random(),{waitUntil:'load'});await p.waitForFunction(()=>window.app?.map);await p.waitForTimeout(1500);
+async function open(a,d,choice=0,pf=0){await p.goto('http://localhost:8140/?pf='+pf+'&r='+Math.random(),{waitUntil:'load'});await p.waitForFunction(()=>window.app?.map);await p.waitForTimeout(1500);
  await p.evaluate(() => {
    window.T = 0; window.base = 137; window.go = true;
    window.rotate = () => dispatchEvent(new DeviceOrientationEvent('deviceorientation', {

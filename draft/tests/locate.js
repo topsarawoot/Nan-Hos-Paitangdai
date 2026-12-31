@@ -57,6 +57,7 @@ function checks() {
   const real = Locate.create(), live = Moves.apply(raw,'2026-12-31',false);
   confidenceChecks(live);
   confidenceReasons();
+  glanceChecks();
   const base = real.init({...start,walk,edges:live.edges,floor:3,x:62,y:-21.5,heading:0});
   assert.ok(base.conf>=.55, 'junction has a unique forward exit');
   let q;
@@ -203,4 +204,27 @@ function confidenceReasons() {
   assert.equal(straightStep(0).reason,'along');
   assert.ok(straightStep(90).conf>=.55);
   console.log('ok graph seam, separated paths, along-track spread and consecutive departures');
+}
+
+function glanceChecks() {
+  const pf=Locate.create(), straight=Locate.create();
+  for(const k of [1,2]) {
+    pf.init(start); straight.init(start);
+    pf.step({k:1,yaw:0}); straight.step({k:1,yaw:0});
+    assert.equal(pf.step({k,yaw:70}).pending,k);
+    straight.step({k,yaw:0});
+    assert.deepEqual(pf.step({k:1,yaw:0}),straight.step({k:1,yaw:0}));
+  }
+  for (const action of ['init','fix','setFloor']) {
+    pf.init(start); pf.step({k:2,yaw:70});
+    const fixed=pf[action](start);
+    assert.deepEqual(pf.flush(),fixed);
+  }
+  pf.init({...start,yaw:179});
+  assert.equal(pf.step({k:1,yaw:-179}).pending,0);
+  assert.equal(pf.step({k:2,yaw:90}).pending,2);
+  const flushed=pf.flush();
+  assert.equal(flushed.pending,0);
+  assert.deepEqual(pf.flush(),flushed);
+  console.log('ok short glances, reset, idle flush and yaw wrap');
 }
