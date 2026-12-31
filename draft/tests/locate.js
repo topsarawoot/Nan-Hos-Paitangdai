@@ -56,6 +56,7 @@ function checks() {
   assert.equal(a.step({k:1,yaw:0}).edge,'HI');
   const real = Locate.create(), live = Moves.apply(raw,'2026-12-31',false);
   confidenceChecks(live);
+  confidenceReasons();
   const base = real.init({...start,walk,edges:live.edges,floor:3,x:62,y:-21.5,heading:0});
   assert.ok(base.conf>=.55, 'junction has a unique forward exit');
   let q;
@@ -177,4 +178,29 @@ function confidenceChecks(live) {
     assert.equal(pf.step({k:2,yaw:137}).edge,edge);
   }
   console.log('ok live map route, nonzero yaw, paired steps, resets and overlapping bridges');
+}
+
+// Isolate the three confidence signals from stochastic motion.
+function confidenceReasons() {
+  const Walk=require('../../js/walk.js'), all=Walk.index(fixture,edges,1);
+  const at=(id,along)=>({s:all.find(s=>s.id===id),along});
+  const base=at('AB',19.9), assess=Walk.confidence(all,['AB','BC','CD'],base);
+  const seam=[base,base,at('BC',.2),at('BC',1)];
+  const measure=(a,ps)=>assess(a,ps,ps.length,0,1,false);
+  assert.equal(measure(base,seam).conf,1,'short graph distance across the corner');
+  const parallel=at('FG',20);
+  assert.equal(measure(base,[base,base,parallel,parallel]).reason,'split','no shortcut across a wall');
+  assert.equal(measure(base,[base,base,at('AB',14),at('AB',15)]).reason,'along');
+  const past=at('BE',3);
+  assert.equal(measure(past,[past]).reason,null);
+  assert.equal(measure(base,seam).reason,null,'rejoining the route clears the counter');
+  for (let n=1;n<=3;n++) assert.equal(measure(past,[past]).reason,n<3 ? null : 'offRoute');
+  assert.equal(measure(base,seam).reason,null);
+  // Map matching alone cannot observe stride bias in a long straight hall.
+  const straight=Walk.confidence(all,['AB','BE'],at('AB',0));
+  const straightStep=h=>straight(base,seam,seam.length,h,1,false);
+  for(let i=0;i<79;i++) assert.ok(straightStep(0).conf>=.55);
+  assert.equal(straightStep(0).reason,'along');
+  assert.ok(straightStep(90).conf>=.55);
+  console.log('ok graph seam, separated paths, along-track spread and consecutive departures');
 }
