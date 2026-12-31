@@ -156,8 +156,20 @@
      [
       68.7,
       54,
-      54.3,
-      12
+      54,
+      8.4
+     ],
+     [
+      69,
+      62.2,
+      9.6,
+      2.9
+     ],
+     [
+      79,
+      62.2,
+      8,
+      2.6
      ]
     ],
     "2": [
@@ -217,7 +229,7 @@
      ]
     ]
    },
-   "skin": "plain",
+   "skin": "wall",
    "halls": {
     "1": [
      [
@@ -392,7 +404,7 @@
      ]
     ]
    },
-   "rim": "#9a63b8",
+   "rim": "#f3f0f5",
    "levels": [
     0,
     4.1,
@@ -403,28 +415,1118 @@
    ],
    "blocks": [
     [
-     68.7,
-     3.4,
-     54,
-     51,
+     71.7,
+     6.4,
+     48,
+     48,
      0,
+     4
+    ],
+    [
+     71.7,
+     6.4,
+     48,
+     42,
+     4,
      5
     ],
     [
-     77,
-     54.4,
-     46,
+     71.7,
+     48.4,
+     24,
+     6,
      4,
-     1,
-     3
+     5
     ],
     [
-     77,
+     71.7,
      54.4,
-     25.5,
+     18,
      8,
      1,
-     3
+     5
+    ]
+   ],
+   "parts": [
+    [
+     68.75,
+     3.45,
+     53.9,
+     50.9,
+     3.6999999999999997,
+     0.4,
+     "#fbf9fb"
+    ],
+    [
+     68.7,
+     3.4,
+     0.25,
+     51,
+     3.55,
+     1.75,
+     "#fbf9fb"
+    ],
+    [
+     122.45,
+     3.4,
+     0.25,
+     51,
+     3.55,
+     1.75,
+     "#fbf9fb"
+    ],
+    [
+     68.95,
+     3.4,
+     53.5,
+     0.25,
+     3.55,
+     1.75,
+     "#fbf9fb"
+    ],
+    [
+     68.75,
+     3.45,
+     53.9,
+     50.9,
+     7.799999999999999,
+     0.4,
+     "#fbf9fb"
+    ],
+    [
+     68.7,
+     3.4,
+     0.25,
+     51,
+     7.6499999999999995,
+     1.75,
+     "#fbf9fb"
+    ],
+    [
+     122.45,
+     3.4,
+     0.25,
+     51,
+     7.6499999999999995,
+     1.75,
+     "#fbf9fb"
+    ],
+    [
+     68.95,
+     3.4,
+     53.5,
+     0.25,
+     7.6499999999999995,
+     1.75,
+     "#fbf9fb"
+    ],
+    [
+     68.75,
+     3.45,
+     53.9,
+     50.9,
+     12.0,
+     0.4,
+     "#fbf9fb"
+    ],
+    [
+     68.7,
+     3.4,
+     0.25,
+     51,
+     11.85,
+     1.75,
+     "#fbf9fb"
+    ],
+    [
+     122.45,
+     3.4,
+     0.25,
+     51,
+     11.85,
+     1.75,
+     "#fbf9fb"
+    ],
+    [
+     68.95,
+     3.4,
+     53.5,
+     0.25,
+     11.85,
+     1.75,
+     "#fbf9fb"
+    ],
+    [
+     68.75,
+     3.45,
+     53.9,
+     50.9,
+     16.1,
+     0.4,
+     "#fbf9fb"
+    ],
+    [
+     68.7,
+     3.4,
+     0.25,
+     51,
+     15.95,
+     1.75,
+     "#fbf9fb"
+    ],
+    [
+     122.45,
+     3.4,
+     0.25,
+     51,
+     15.95,
+     1.75,
+     "#fbf9fb"
+    ],
+    [
+     68.95,
+     3.4,
+     53.5,
+     0.25,
+     15.95,
+     1.75,
+     "#fbf9fb"
+    ],
+    [
+     68.7,
+     3.4,
+     54,
+     45,
+     20.3,
+     0.5,
+     "#fbf9fb"
+    ],
+    [
+     68.7,
+     48.4,
+     27,
+     6,
+     20.3,
+     0.5,
+     "#fbf9fb"
+    ],
+    [
+     68.9,
+     5.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     68.9,
+     11.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     68.9,
+     17.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     68.9,
+     23.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     68.9,
+     29.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     68.9,
+     35.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     68.9,
+     41.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     68.9,
+     47.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     68.9,
+     53.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     121.9,
+     5.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     121.9,
+     11.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     121.9,
+     17.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     121.9,
+     23.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     121.9,
+     29.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     121.9,
+     35.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     121.9,
+     41.9,
+     0.6,
+     0.8,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     121.9,
+     47.9,
+     0.6,
+     0.8,
+     0,
+     16.2,
+     "#fbf9fb"
+    ],
+    [
+     121.9,
+     53.9,
+     0.6,
+     0.8,
+     0,
+     16.2,
+     "#fbf9fb"
+    ],
+    [
+     71.3,
+     3.6,
+     0.8,
+     0.6,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     77.3,
+     3.6,
+     0.8,
+     0.6,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     83.3,
+     3.6,
+     0.8,
+     0.6,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     89.3,
+     3.6,
+     0.8,
+     0.6,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     95.3,
+     3.6,
+     0.8,
+     0.6,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     101.3,
+     3.6,
+     0.8,
+     0.6,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     107.3,
+     3.6,
+     0.8,
+     0.6,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     113.3,
+     3.6,
+     0.8,
+     0.6,
+     0,
+     20.3,
+     "#fbf9fb"
+    ],
+    [
+     69.6,
+     61,
+     2.3,
+     3.4,
+     3.7,
+     18.4,
+     "#fbf9fb"
+    ],
+    [
+     89.5,
+     61,
+     2.3,
+     3.4,
+     3.7,
+     18.4,
+     "#fbf9fb"
+    ],
+    [
+     77.4,
+     62.4,
+     0.5,
+     2,
+     7.8,
+     14.3,
+     "#fbf9fb"
+    ],
+    [
+     83.5,
+     62.4,
+     0.5,
+     2,
+     7.8,
+     14.3,
+     "#fbf9fb"
+    ],
+    [
+     69.6,
+     54.4,
+     0.4,
+     7,
+     7.7,
+     14.4,
+     "skin:loggia"
+    ],
+    [
+     91.4,
+     54.4,
+     0.4,
+     7,
+     7.7,
+     14.4,
+     "skin:loggia"
+    ],
+    [
+     71.9,
+     62.4,
+     5.5,
+     1.9,
+     7.799999999999999,
+     0.4,
+     "#fbf9fb"
+    ],
+    [
+     71.9,
+     64.1,
+     5.5,
+     0.25,
+     7.699999999999999,
+     1.6,
+     "#fbf9fb"
+    ],
+    [
+     84,
+     62.4,
+     5.5,
+     1.9,
+     7.799999999999999,
+     0.4,
+     "#fbf9fb"
+    ],
+    [
+     84,
+     64.1,
+     5.5,
+     0.25,
+     7.699999999999999,
+     1.6,
+     "#fbf9fb"
+    ],
+    [
+     71.9,
+     62.4,
+     5.5,
+     1.9,
+     12.0,
+     0.4,
+     "#fbf9fb"
+    ],
+    [
+     71.9,
+     64.1,
+     5.5,
+     0.25,
+     11.9,
+     1.6,
+     "#fbf9fb"
+    ],
+    [
+     84,
+     62.4,
+     5.5,
+     1.9,
+     12.0,
+     0.4,
+     "#fbf9fb"
+    ],
+    [
+     84,
+     64.1,
+     5.5,
+     0.25,
+     11.9,
+     1.6,
+     "#fbf9fb"
+    ],
+    [
+     71.9,
+     62.4,
+     5.5,
+     1.9,
+     16.1,
+     0.4,
+     "#fbf9fb"
+    ],
+    [
+     71.9,
+     64.1,
+     5.5,
+     0.25,
+     16.0,
+     1.6,
+     "#fbf9fb"
+    ],
+    [
+     84,
+     62.4,
+     5.5,
+     1.9,
+     16.1,
+     0.4,
+     "#fbf9fb"
+    ],
+    [
+     84,
+     64.1,
+     5.5,
+     0.25,
+     16.0,
+     1.6,
+     "#fbf9fb"
+    ],
+    [
+     71.9,
+     62.4,
+     17.6,
+     2,
+     20.6,
+     1.5,
+     "#fbf9fb"
+    ],
+    [
+     77.9,
+     62.4,
+     5.6,
+     1.7,
+     7.9,
+     13.2,
+     "glass:อาคารสิริเวชรักษ์"
+    ],
+    [
+     72.1,
+     62.3,
+     5.6,
+     0.5,
+     4.3,
+     3.5,
+     "#c3c5cc"
+    ],
+    [
+     72.4,
+     62.4,
+     5,
+     0.5,
+     4.6,
+     2.9,
+     "skin:led"
+    ],
+    [
+     91.8,
+     54.4,
+     28.6,
+     2,
+     7.799999999999999,
+     0.4,
+     "#fbf9fb"
+    ],
+    [
+     91.8,
+     56.2,
+     28.6,
+     0.25,
+     7.699999999999999,
+     1.7,
+     "#fbf9fb"
+    ],
+    [
+     91.8,
+     54.4,
+     28.6,
+     2,
+     12.0,
+     0.4,
+     "#fbf9fb"
+    ],
+    [
+     91.8,
+     56.2,
+     28.6,
+     0.25,
+     11.9,
+     1.7,
+     "#fbf9fb"
+    ],
+    [
+     91.8,
+     54.4,
+     28.6,
+     2,
+     16.1,
+     0.4,
+     "#fbf9fb"
+    ],
+    [
+     91.8,
+     56.2,
+     28.6,
+     0.25,
+     16.0,
+     1.7,
+     "#fbf9fb"
+    ],
+    [
+     95.5,
+     54.4,
+     0.4,
+     1.8,
+     7.8,
+     8.7,
+     "#fbf9fb"
+    ],
+    [
+     101.5,
+     54.4,
+     0.4,
+     1.8,
+     7.8,
+     8.7,
+     "#fbf9fb"
+    ],
+    [
+     107.5,
+     54.4,
+     0.4,
+     1.8,
+     7.8,
+     8.7,
+     "#fbf9fb"
+    ],
+    [
+     113.5,
+     54.4,
+     0.4,
+     1.8,
+     7.8,
+     8.7,
+     "#fbf9fb"
+    ],
+    [
+     119.5,
+     54.4,
+     0.4,
+     1.8,
+     7.8,
+     8.7,
+     "#fbf9fb"
+    ],
+    [
+     120.2,
+     53,
+     2.6,
+     3.6,
+     3.7,
+     14.5,
+     "#fbf9fb"
+    ],
+    [
+     97,
+     55,
+     22,
+     0.9,
+     17.2,
+     0.9,
+     "#7fae6c"
+    ],
+    [
+     68.7,
+     54.4,
+     54,
+     8,
+     0,
+     0.35,
+     "#b9b4c0"
+    ],
+    [
+     89.7,
+     54.4,
+     33,
+     8.2,
+     3.7,
+     0.7,
+     "#fbf9fb"
+    ],
+    [
+     68.7,
+     62,
+     54,
+     0.5,
+     3.2,
+     0.7,
+     "#5b2d86"
+    ],
+    [
+     89.7,
+     54.3,
+     30,
+     0.3,
+     0,
+     3.7,
+     "skin:lilac"
+    ],
+    [
+     77.7,
+     54.3,
+     12,
+     0.3,
+     0,
+     3.7,
+     "skin:doors"
+    ],
+    [
+     71.7,
+     54.3,
+     6,
+     0.3,
+     0,
+     3.7,
+     "skin:lilac"
+    ],
+    [
+     71.3,
+     61.6,
+     0.9,
+     0.9,
+     0,
+     3.7,
+     "#c3c5cc"
+    ],
+    [
+     77.3,
+     61.6,
+     0.9,
+     0.9,
+     0,
+     3.7,
+     "#c3c5cc"
+    ],
+    [
+     83.3,
+     61.6,
+     0.9,
+     0.9,
+     0,
+     3.7,
+     "#c3c5cc"
+    ],
+    [
+     89.3,
+     61.6,
+     0.9,
+     0.9,
+     0,
+     3.7,
+     "#c3c5cc"
+    ],
+    [
+     95.3,
+     61.6,
+     0.9,
+     0.9,
+     0,
+     3.7,
+     "#c3c5cc"
+    ],
+    [
+     101.3,
+     61.6,
+     0.9,
+     0.9,
+     0,
+     3.7,
+     "#c3c5cc"
+    ],
+    [
+     107.3,
+     61.6,
+     0.9,
+     0.9,
+     0,
+     3.7,
+     "#c3c5cc"
+    ],
+    [
+     113.3,
+     61.6,
+     0.9,
+     0.9,
+     0,
+     3.7,
+     "#c3c5cc"
+    ],
+    [
+     119.3,
+     61.6,
+     0.9,
+     0.9,
+     0,
+     3.7,
+     "#c3c5cc"
+    ],
+    [
+     79,
+     63,
+     42.3,
+     7.4,
+     4.7,
+     0.3,
+     "#46504f"
+    ],
+    [
+     79,
+     63,
+     42.3,
+     0.3,
+     4.2,
+     0.5,
+     "#46504f"
+    ],
+    [
+     79,
+     70.1,
+     42.3,
+     0.3,
+     4.2,
+     0.5,
+     "#46504f"
+    ],
+    [
+     83.4,
+     68.6,
+     0.7,
+     0.7,
+     0,
+     4.6,
+     "#8a4b34"
+    ],
+    [
+     83.60000000000001,
+     63,
+     0.3,
+     7.4,
+     4.2,
+     0.5,
+     "#46504f"
+    ],
+    [
+     91.4,
+     68.6,
+     0.7,
+     0.7,
+     0,
+     4.6,
+     "#8a4b34"
+    ],
+    [
+     91.60000000000001,
+     63,
+     0.3,
+     7.4,
+     4.2,
+     0.5,
+     "#46504f"
+    ],
+    [
+     99.4,
+     68.6,
+     0.7,
+     0.7,
+     0,
+     4.6,
+     "#8a4b34"
+    ],
+    [
+     99.60000000000001,
+     63,
+     0.3,
+     7.4,
+     4.2,
+     0.5,
+     "#46504f"
+    ],
+    [
+     107.4,
+     68.6,
+     0.7,
+     0.7,
+     0,
+     4.6,
+     "#8a4b34"
+    ],
+    [
+     107.60000000000001,
+     63,
+     0.3,
+     7.4,
+     4.2,
+     0.5,
+     "#46504f"
+    ],
+    [
+     115.4,
+     68.6,
+     0.7,
+     0.7,
+     0,
+     4.6,
+     "#8a4b34"
+    ],
+    [
+     115.60000000000001,
+     63,
+     0.3,
+     7.4,
+     4.2,
+     0.5,
+     "#46504f"
+    ],
+    [
+     69,
+     62.9,
+     8.8,
+     2.5,
+     2.7,
+     0.9,
+     "#fbf9fb"
+    ],
+    [
+     69.4,
+     63.2,
+     8.2,
+     0.25,
+     0,
+     0.8,
+     "#e0b684"
+    ],
+    [
+     69.4,
+     64.9,
+     8.2,
+     0.25,
+     0,
+     0.8,
+     "#e0b684"
+    ],
+    [
+     66.6,
+     56,
+     5,
+     6.4,
+     3.5,
+     0.25,
+     "#d8c27c"
+    ],
+    [
+     69.3,
+     64.9,
+     0.2,
+     0.2,
+     0,
+     2.7,
+     "#c3c5cc"
+    ],
+    [
+     73.3,
+     64.9,
+     0.2,
+     0.2,
+     0,
+     2.7,
+     "#c3c5cc"
+    ],
+    [
+     77.3,
+     64.9,
+     0.2,
+     0.2,
+     0,
+     2.7,
+     "#c3c5cc"
+    ],
+    [
+     79.4,
+     63.0,
+     6.4,
+     0.45,
+     0,
+     0.34,
+     "#d6d1d9"
+    ],
+    [
+     79.4,
+     63.45,
+     6.4,
+     0.45,
+     0,
+     0.26,
+     "#d6d1d9"
+    ],
+    [
+     79.4,
+     63.9,
+     6.4,
+     0.45,
+     0,
+     0.18000000000000002,
+     "#d6d1d9"
+    ],
+    [
+     79.4,
+     64.35,
+     6.4,
+     0.45,
+     0,
+     0.10000000000000003,
+     "#d6d1d9"
+    ],
+    [
+     75.5,
+     74.3,
+     13,
+     2.8,
+     0,
+     1.1,
+     "#6f9f5c"
+    ],
+    [
+     77.6,
+     75.2,
+     9.2,
+     0.8,
+     0.9,
+     2.5,
+     "plaque:โรงพยาบาลน่าน"
     ]
    ],
    "wells": {
@@ -1462,7 +2564,7 @@
      [
       60,
       31,
-      10,
+      12,
       4
      ],
      [
@@ -1550,7 +2652,7 @@
       4.0
      ],
      [
-      66,
+      68,
       9,
       4,
       26
@@ -1558,7 +2660,7 @@
      [
       60,
       9,
-      10,
+      12,
       4
      ],
      [
@@ -1574,25 +2676,19 @@
       4
      ],
      [
-      66,
+      68,
       31,
-      8,
+      6,
       4
      ],
      [
-      66,
+      68,
       31,
       4,
       28
      ],
      [
-      66,
-      55,
-      11,
-      4
-     ],
-     [
-      66,
+      68,
       3,
       4,
       10
@@ -1610,9 +2706,9 @@
       6
      ],
      [
-      66,
+      68,
       3,
-      26,
+      24,
       4
      ],
      [
@@ -1962,6 +3058,18 @@
       -85.2,
       8,
       4.0
+     ],
+     [
+      68,
+      55,
+      4,
+      11
+     ],
+     [
+      68,
+      55,
+      8.5,
+      4
      ]
     ],
     "3": [
@@ -4666,15 +5774,7 @@
     76
    ],
    [
-    76,
-    76
-   ],
-   [
-    84,
-    76
-   ],
-   [
-    92,
+    93,
     76
    ],
    [
@@ -4845,6 +5945,8 @@
    ],
    "checkpoint_img": null,
    "mark": 1,
+   "room_th": "ป้ายเลข 1 ข้างประตู ทางลาดมีราวจับอยู่ขวามือ",
+   "room_en": "Sign number 1 by the door. The ramp with handrails is on the right.",
    "lab": [
     0,
     4.9
@@ -4995,7 +6097,7 @@
    "floor": 1,
    "building": "N",
    "type": "junction",
-   "x": 68,
+   "x": 70,
    "y": 33,
    "checkpoint_img": null,
    "mark": 9
@@ -5289,6 +6391,8 @@
    ],
    "checkpoint_img": null,
    "mark": 21,
+   "room_th": "มาตามนัดเอกซเรย์ จอดส่งผู้ป่วยหน้าอาคารรังสี",
+   "room_en": "For an X-ray appointment, drop off in front of Radiology.",
    "lab": [
     0,
     4.9
@@ -6027,11 +7131,11 @@
    "floor": 1,
    "building": "SIRI",
    "type": "poi",
-   "x": 86,
-   "y": 43,
-   "door_heading": 90,
+   "x": 92,
+   "y": 57,
+   "door_heading": 0,
    "qr": true,
-   "sign_heading": 90,
+   "sign_heading": 0,
    "icon": "desk",
    "svc": "INFO",
    "when": [
@@ -6053,14 +7157,14 @@
     "information",
     "customer service"
    ],
-   "room_th": "รวมศูนย์บริการลูกค้าสัมพันธ์ ใกล้ประตูหน้าตึก",
-   "room_en": "Customer service is here too, near the front door.",
+   "room_th": "ช่องหน้าต่างศูนย์บริการลูกค้าสัมพันธ์ อยู่นอกตึก ขวามือของทางเข้า",
+   "room_en": "The Customer Service Center window is outside, right of the entrance.",
    "checkpoint_img": null,
    "mark": 52,
    "lab": [
-    2.8,
-    0.9,
-    "start"
+    -2.3,
+    -1.7,
+    "end"
    ]
   },
   {
@@ -6074,9 +7178,9 @@
    "type": "entry",
    "x": 86,
    "y": 49,
-   "door_heading": 180,
+   "door_heading": 0,
    "qr": true,
-   "sign_heading": 270,
+   "sign_heading": 0,
    "view": 0,
    "icon": "door",
    "svc": "ENTRY",
@@ -6094,14 +7198,14 @@
    "say": [
     "ประตูหน้า",
     "หน้าโรงพยาบาล",
-    "ทางออกตึกสิริ",
     "entrance"
    ],
    "checkpoint_img": null,
    "mark": 53,
    "lab": [
-    0,
-    4.9
+    2.8,
+    -1,
+    "start"
    ]
   },
   {
@@ -6335,14 +7439,14 @@
    "floor": 1,
    "building": "SIRI",
    "type": "poi",
-   "x": 86,
-   "y": 57,
-   "door_heading": 90,
+   "x": 88,
+   "y": 51,
+   "door_heading": 0,
    "qr": true,
-   "sign_heading": 90,
+   "sign_heading": 0,
    "icon": "desk",
-   "room_th": "มี 4 ตู้ เปิด 06.00 น.",
-   "room_en": "4 kiosks, from 06:00.",
+   "room_th": "ข้างประตูทางเข้า มี 4 ตู้ เปิด 06.00 น.",
+   "room_en": "Beside the entrance door. 4 kiosks, from 06:00.",
    "next": [
     "R4-LAB",
     "S1-MED"
@@ -6364,15 +7468,15 @@
   },
   {
    "id": "S1-OUT",
-   "name_th": "หน้าสิริเวชรักษ์",
-   "short_th": "หน้าสิริเวชรักษ์",
-   "name_en": "Outside Siriwetcharak",
-   "short_en": "Outside Siriwetcharak",
+   "name_th": "เชิงบันไดหน้าสิริเวชรักษ์",
+   "short_th": "เชิงบันไดหน้าตึก",
+   "name_en": "Foot of the front steps, Siriwetcharak",
+   "short_en": "Foot of the front steps",
    "floor": 1,
-   "building": "SIRI",
+   "building": "O",
    "type": "junction",
-   "x": 86,
-   "y": 64,
+   "x": 83,
+   "y": 70,
    "checkpoint_img": null,
    "mark": 61
   },
@@ -6470,7 +7574,7 @@
    "building": "O",
    "type": "junction",
    "x": 67,
-   "y": 64,
+   "y": 70,
    "checkpoint_img": null,
    "mark": 68
   },
@@ -8214,7 +9318,7 @@
    "floor": 1,
    "building": "N",
    "type": "junction",
-   "x": 68,
+   "x": 70,
    "y": 11,
    "checkpoint_img": null,
    "mark": 111
@@ -8762,7 +9866,8 @@
    "note_en": "to the entrance",
    "say": [
     "วันน่าน",
-    "วนส"
+    "วนส",
+    "ห้องสมุด"
    ],
    "checkpoint_img": null,
    "mark": 135,
@@ -9537,7 +10642,9 @@
     "ล้างไต",
     "ฟอกเลือด",
     "ไตเทียม",
-    "dialysis"
+    "dialysis",
+    "หน่วยไตเทียม",
+    "ตึกหน่วยฟอกไต"
    ],
    "checkpoint_img": null,
    "mark": 178,
@@ -11461,7 +12568,8 @@
     "สุขาวดี",
     "นิติเวช",
     "ตึกสุขาวดี",
-    "forensic"
+    "forensic",
+    "ห้องเก็บศพ"
    ],
    "note_th": "ข้างประตู 4",
    "note_en": "beside Gate 4",
@@ -13225,28 +14333,28 @@
    "floor": 1,
    "building": "N",
    "type": "junction",
-   "x": 68,
+   "x": 70,
    "y": 57,
    "checkpoint_img": null,
    "mark": 346
   },
   {
    "id": "S1-DROP",
-   "name_th": "จุดจอดรับส่งผู้ป่วย",
-   "short_th": "จุดรับส่ง",
-   "name_en": "Patient Drop-off",
+   "name_th": "จุดรับส่งผู้ป่วยรถเข็น",
+   "short_th": "จุดรับส่งรถเข็น",
+   "name_en": "Wheelchair Drop-off",
    "short_en": "Drop-off",
    "floor": 1,
-   "building": "SIRI",
+   "building": "O",
    "type": "poi",
-   "x": 75,
-   "y": 57,
-   "door_heading": 180,
+   "x": 78,
+   "y": 70,
+   "door_heading": 0,
    "qr": true,
-   "sign_heading": 180,
+   "sign_heading": 0,
    "icon": "car",
-   "note_th": "หน้าสิริเวชรักษ์ มีทางลาด",
-   "note_en": "front of Siriwetcharak, with a ramp",
+   "note_th": "หน้าสิริเวชรักษ์ ข้างทางลาด",
+   "note_en": "front of Siriwetcharak, by the ramp",
    "say": [
     "จุดรับส่ง",
     "รับส่งผู้ป่วย",
@@ -13254,25 +14362,29 @@
     "จอดส่ง",
     "ทางลาด",
     "drop off",
-    "drop-off"
+    "drop-off",
+    "จอดรถส่ง",
+    "ส่งผู้ป่วยรถเข็น"
    ],
    "checkpoint_img": null,
    "mark": 347,
    "lab": [
     0,
-    -2.8
-   ]
+    5.2
+   ],
+   "room_th": "มาเจาะเลือด ให้จอดส่งผู้ป่วยที่นี่",
+   "room_en": "For a blood draw, drop the patient off here."
   },
   {
    "id": "S1-RP",
-   "name_th": "ทางลาดหน้าสิริเวชรักษ์",
-   "short_th": "ทางลาดหน้าตึก",
-   "name_en": "Ramp in front of Siriwetcharak",
-   "short_en": "Front ramp",
+   "name_th": "เชิงทางลาดหน้าสิริเวชรักษ์",
+   "short_th": "เชิงทางลาดหน้าตึก",
+   "name_en": "Foot of the Siriwetcharak ramp",
+   "short_en": "Foot of the ramp",
    "floor": 1,
    "building": "O",
    "type": "junction",
-   "x": 75,
+   "x": 78,
    "y": 64,
    "checkpoint_img": null,
    "mark": 348
@@ -13286,7 +14398,7 @@
    "floor": 1,
    "building": "N",
    "type": "junction",
-   "x": 68,
+   "x": 70,
    "y": 5,
    "checkpoint_img": null,
    "mark": 349
@@ -13592,10 +14704,10 @@
   },
   {
    "id": "S1-EF",
-   "name_th": "หลังตู้ ATM ต้นทางเดินไปชยานันท์",
-   "short_th": "หลังตู้ ATM",
-   "name_en": "Behind the ATMs, start of the Chayanan walkway",
-   "short_en": "Behind the ATMs",
+   "name_th": "ต้นทางเดินข้างตู้ ATM มีป้ายสีน้ำเงิน",
+   "short_th": "ทางเดินข้างตู้ ATM",
+   "name_en": "Start of the walkway by the ATMs, blue signs",
+   "short_en": "Walkway by the ATMs",
    "floor": 1,
    "building": "O",
    "type": "junction",
@@ -13615,9 +14727,9 @@
    "type": "poi",
    "x": 117,
    "y": 57,
-   "door_heading": 180,
+   "door_heading": 0,
    "qr": true,
-   "sign_heading": 180,
+   "sign_heading": 0,
    "icon": "baht",
    "say": [
     "atm",
@@ -13630,7 +14742,7 @@
    "mark": 364,
    "lab": [
     0,
-    4.9
+    5.2
    ]
   },
   {
@@ -13706,10 +14818,10 @@
   },
   {
    "id": "S1-FX",
-   "name_th": "หน้าประตูหน้า ฝั่งตู้ ATM",
-   "short_th": "หน้าประตูฝั่ง ATM",
-   "name_en": "Outside the front door, ATM side",
-   "short_en": "Outside the ATM-side door",
+   "name_th": "หน้าประตู 2 สิริเวชรักษ์",
+   "short_th": "หน้าประตู 2",
+   "name_en": "Outside Door 2, Siriwetcharak",
+   "short_en": "Outside Door 2",
    "floor": 1,
    "building": "SIRI",
    "type": "junction",
@@ -13720,29 +14832,34 @@
   },
   {
    "id": "S1-DF",
-   "name_th": "ประตูหน้าสิริเวชรักษ์ ฝั่งตู้ ATM",
-   "short_th": "ประตูหน้า ฝั่ง ATM",
-   "name_en": "Siriwetcharak front door, ATM side",
-   "short_en": "Front door, ATM side",
+   "name_th": "ประตู 2 สิริเวชรักษ์ (อายุรกรรม)",
+   "short_th": "ประตู 2",
+   "name_en": "Siriwetcharak Door 2, Internal Medicine",
+   "short_en": "Door 2",
    "floor": 1,
    "building": "SIRI",
    "type": "entry",
    "x": 110,
-   "y": 52,
+   "y": 54,
    "door_heading": 0,
    "view": 0,
    "icon": "door",
    "say": [
+    "ประตู 2",
+    "ประตูสอง",
+    "ประตูอายุรกรรม",
     "ประตูฝั่งตู้ atm",
-    "ประตูหน้าสิริเวช"
+    "ประตูหน้าสิริเวช",
+    "door 2"
    ],
    "checkpoint_img": null,
    "mark": 370,
    "lab": [
     0,
-    -2.9,
-    "middle"
-   ]
+    -2.9
+   ],
+   "room_th": "ป้ายแผนกอายุรกรรมผู้ป่วยนอก ก่อนถึงตู้ ATM",
+   "room_en": "Sign: Internal Medicine outpatient, just before the ATMs."
   },
   {
    "id": "N-XJ",
@@ -16458,6 +17575,208 @@
     -1.7,
     "end"
    ]
+  },
+  {
+   "id": "S1-RT",
+   "name_th": "หัวเลี้ยวทางลาดหน้าสิริเวชรักษ์",
+   "short_th": "หัวเลี้ยวทางลาด",
+   "name_en": "Turn on the Siriwetcharak ramp",
+   "short_en": "Turn on the ramp",
+   "floor": 1,
+   "building": "O",
+   "type": "junction",
+   "x": 70,
+   "y": 64,
+   "checkpoint_img": null,
+   "mark": 535
+  },
+  {
+   "id": "S1-OS",
+   "name_th": "หัวบันไดหน้าสิริเวชรักษ์",
+   "short_th": "หัวบันไดหน้าตึก",
+   "name_en": "Top of the front steps, Siriwetcharak",
+   "short_en": "Top of the front steps",
+   "floor": 1,
+   "building": "SIRI",
+   "type": "junction",
+   "x": 83,
+   "y": 57,
+   "checkpoint_img": null,
+   "mark": 536
+  },
+  {
+   "id": "S1-BOX",
+   "name_th": "จุดวางพัสดุและอาหารส่ง",
+   "short_th": "จุดวางพัสดุ",
+   "name_en": "Parcel and Food Delivery Shelves",
+   "short_en": "Parcels",
+   "floor": 1,
+   "building": "SIRI",
+   "type": "poi",
+   "x": 74.5,
+   "y": 57,
+   "door_heading": 0,
+   "qr": true,
+   "sign_heading": 0,
+   "icon": "desk",
+   "say": [
+    "พัสดุ",
+    "ส่งของ",
+    "ฝากของ",
+    "ส่งอาหาร",
+    "ไลน์แมน",
+    "แกร็บ",
+    "ไรเดอร์",
+    "parcel",
+    "delivery"
+   ],
+   "room_th": "ชั้นวางของติดเลขตึก ใต้ชายคาหน้าสิริเวชรักษ์",
+   "room_en": "Shelves with ward numbers, under the front porch.",
+   "checkpoint_img": null,
+   "mark": 537,
+   "lab": [
+    -1.6,
+    4.9,
+    "start"
+   ]
+  },
+  {
+   "id": "S1-PX",
+   "name_th": "หน้าประตูทางออก สิริเวชรักษ์",
+   "short_th": "หน้าประตูทางออก",
+   "name_en": "Outside the exit door",
+   "short_en": "Outside the exit door",
+   "floor": 1,
+   "building": "SIRI",
+   "type": "junction",
+   "x": 81,
+   "y": 57,
+   "checkpoint_img": null,
+   "mark": 538
+  },
+  {
+   "id": "S1-PE",
+   "name_th": "หน้าประตูทางเข้า สิริเวชรักษ์",
+   "short_th": "หน้าประตูทางเข้า",
+   "name_en": "Outside the entrance door",
+   "short_en": "Outside the entrance door",
+   "floor": 1,
+   "building": "SIRI",
+   "type": "junction",
+   "x": 86,
+   "y": 57,
+   "checkpoint_img": null,
+   "mark": 539
+  },
+  {
+   "id": "S1-KP",
+   "name_th": "หน้าประตูทางเข้า ข้างตู้คิว",
+   "short_th": "ข้างตู้คิว",
+   "name_en": "By the entrance and queue kiosk",
+   "short_en": "By the queue kiosk",
+   "floor": 1,
+   "building": "SIRI",
+   "type": "junction",
+   "x": 86,
+   "y": 51,
+   "checkpoint_img": null,
+   "mark": 540
+  },
+  {
+   "id": "S1-PORT",
+   "name_th": "จุดพักคอยผู้ป่วยรถเข็น",
+   "short_th": "จุดรอรถเข็น",
+   "name_en": "Wheelchair Patient Waiting Point",
+   "short_en": "Wheelchair point",
+   "floor": 1,
+   "building": "SIRI",
+   "type": "poi",
+   "x": 96.5,
+   "y": 57,
+   "door_heading": 0,
+   "qr": true,
+   "sign_heading": 0,
+   "icon": "wheel",
+   "say": [
+    "เปล",
+    "เวรเปล",
+    "เจ้าหน้าที่เปล",
+    "คนเข็น",
+    "ขอรถเข็น",
+    "ยืมรถเข็น",
+    "รถเข็น",
+    "เข็นผู้ป่วย",
+    "รอญาติ",
+    "จุดพักคอย",
+    "wheelchair",
+    "porter",
+    "stretcher"
+   ],
+   "room_th": "เอกสารพร้อมแล้ว แจ้งเจ้าหน้าที่เปลให้พาไปคลินิก",
+   "room_en": "When your papers are ready, ask the porters to take you to the clinic.",
+   "checkpoint_img": null,
+   "mark": 541,
+   "lab": [
+    0,
+    5.2
+   ]
+  },
+  {
+   "id": "S1-EXIT",
+   "name_th": "ทางออกสิริเวชรักษ์",
+   "short_th": "ทางออก",
+   "name_en": "Siriwetcharak Exit",
+   "short_en": "Exit",
+   "floor": 1,
+   "building": "SIRI",
+   "type": "entry",
+   "x": 81,
+   "y": 49,
+   "door_heading": 180,
+   "qr": true,
+   "sign_heading": 180,
+   "view": 180,
+   "icon": "door",
+   "shut_only": true,
+   "when": [
+    [
+     null,
+     "opd"
+    ],
+    [
+     "back",
+     null
+    ]
+   ],
+   "say": [
+    "ทางออก",
+    "ทางออกตึกสิริ",
+    "ออกจากตึก",
+    "กลับบ้าน",
+    "exit",
+    "way out"
+   ],
+   "checkpoint_img": null,
+   "mark": 542,
+   "lab": [
+    0,
+    -2.9,
+    "middle"
+   ]
+  },
+  {
+   "id": "S1-XE",
+   "name_th": "โถงด้านในประตูทางออก",
+   "short_th": "ด้านในประตูทางออก",
+   "name_en": "Hall inside the exit door",
+   "short_en": "Inside the exit door",
+   "floor": 1,
+   "building": "SIRI",
+   "type": "junction",
+   "x": 81,
+   "y": 47,
+   "checkpoint_img": null,
+   "mark": 543
   }
  ],
  "edges": [
@@ -16599,7 +17918,7 @@
    "from": "N-D",
    "to": "R1-EX",
    "kind": "walk",
-   "distance_m": 6.0,
+   "distance_m": 8.0,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -17106,57 +18425,6 @@
    ]
   },
   {
-   "id": "S1-SCR__S1-INFO",
-   "from": "S1-SCR",
-   "to": "S1-INFO",
-   "kind": "walk",
-   "distance_m": 5.0,
-   "heading_deg": 180,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null,
-   "shut": [
-    [
-     "opd",
-     "back"
-    ]
-   ]
-  },
-  {
-   "id": "S1-INFO__S1-XA",
-   "from": "S1-INFO",
-   "to": "S1-XA",
-   "kind": "walk",
-   "distance_m": 4.0,
-   "heading_deg": 180,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null,
-   "shut": [
-    [
-     "opd",
-     "back"
-    ]
-   ]
-  },
-  {
-   "id": "S1-XA__S1-ENTRY",
-   "from": "S1-XA",
-   "to": "S1-ENTRY",
-   "kind": "walk",
-   "distance_m": 2.0,
-   "heading_deg": 180,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null,
-   "shut": [
-    [
-     "opd",
-     "back"
-    ]
-   ]
-  },
-  {
    "id": "S1-XA__S1-XC",
    "from": "S1-XA",
    "to": "S1-XC",
@@ -17344,45 +18612,11 @@
    ]
   },
   {
-   "id": "S1-ENTRY__S1-KIOSK",
-   "from": "S1-ENTRY",
-   "to": "S1-KIOSK",
-   "kind": "walk",
-   "distance_m": 8.0,
-   "heading_deg": 180,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "S1-KIOSK__S1-OUT",
-   "from": "S1-KIOSK",
-   "to": "S1-OUT",
-   "kind": "walk",
-   "distance_m": 7.0,
-   "heading_deg": 180,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "O-J__R1-OUT",
-   "from": "O-J",
-   "to": "R1-OUT",
-   "kind": "walk",
-   "distance_m": 31.0,
-   "heading_deg": 270,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null,
-   "outdoor": true
-  },
-  {
    "id": "O-J__O-GATE",
    "from": "O-J",
    "to": "O-GATE",
    "kind": "walk",
-   "distance_m": 14.0,
+   "distance_m": 8.0,
    "heading_deg": 180,
    "wheelchair_ok": true,
    "closed": false,
@@ -21191,7 +22425,7 @@
    "from": "N-V",
    "to": "N-T",
    "kind": "walk",
-   "distance_m": 6.0,
+   "distance_m": 8.0,
    "heading_deg": 270,
    "wheelchair_ok": true,
    "closed": false,
@@ -21365,7 +22599,7 @@
    "from": "R1-EX",
    "to": "S1-W",
    "kind": "walk",
-   "distance_m": 4.0,
+   "distance_m": 2.0,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -22239,64 +23473,6 @@
    "instruction_th": null
   },
   {
-   "id": "S1-FW__S1-DROP",
-   "from": "S1-FW",
-   "to": "S1-DROP",
-   "kind": "walk",
-   "distance_m": 7.0,
-   "heading_deg": 90,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "S1-DROP__S1-KIOSK",
-   "from": "S1-DROP",
-   "to": "S1-KIOSK",
-   "kind": "walk",
-   "distance_m": 11.0,
-   "heading_deg": 90,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "S1-DROP__S1-RP",
-   "from": "S1-DROP",
-   "to": "S1-RP",
-   "kind": "walk",
-   "distance_m": 7.0,
-   "heading_deg": 180,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null,
-   "outdoor": true
-  },
-  {
-   "id": "S1-OUT__S1-RP",
-   "from": "S1-OUT",
-   "to": "S1-RP",
-   "kind": "walk",
-   "distance_m": 11.0,
-   "heading_deg": 270,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null,
-   "outdoor": true
-  },
-  {
-   "id": "S1-RP__O-J",
-   "from": "S1-RP",
-   "to": "O-J",
-   "kind": "walk",
-   "distance_m": 8.0,
-   "heading_deg": 270,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null,
-   "outdoor": true
-  },
-  {
    "id": "N-V__N-RW",
    "from": "N-V",
    "to": "N-RW",
@@ -22351,7 +23527,7 @@
    "from": "N-RW",
    "to": "N-R1",
    "kind": "walk",
-   "distance_m": 22.0,
+   "distance_m": 20.0,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -22502,7 +23678,7 @@
    "from": "S1-FX",
    "to": "S1-DF",
    "kind": "walk",
-   "distance_m": 5.0,
+   "distance_m": 3.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -22513,7 +23689,7 @@
    "from": "S1-DF",
    "to": "S1-XB",
    "kind": "walk",
-   "distance_m": 5.0,
+   "distance_m": 7.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -22541,17 +23717,6 @@
      "back"
     ]
    ]
-  },
-  {
-   "id": "S1-KIOSK__S1-FX",
-   "from": "S1-KIOSK",
-   "to": "S1-FX",
-   "kind": "walk",
-   "distance_m": 24.0,
-   "heading_deg": 90,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
   },
   {
    "id": "S1-FX__S1-ATM",
@@ -25185,6 +26350,296 @@
    "to": "I1-J",
    "kind": "walk",
    "distance_m": 4.0,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "O-RF__O-J",
+   "from": "O-RF",
+   "to": "O-J",
+   "kind": "walk",
+   "distance_m": 31.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "outdoor": true
+  },
+  {
+   "id": "O-J__S1-DROP",
+   "from": "O-J",
+   "to": "S1-DROP",
+   "kind": "walk",
+   "distance_m": 11.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "outdoor": true
+  },
+  {
+   "id": "S1-DROP__S1-OUT",
+   "from": "S1-DROP",
+   "to": "S1-OUT",
+   "kind": "walk",
+   "distance_m": 5.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "outdoor": true
+  },
+  {
+   "id": "S1-DROP__S1-RP",
+   "from": "S1-DROP",
+   "to": "S1-RP",
+   "kind": "walk",
+   "distance_m": 6.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "outdoor": true
+  },
+  {
+   "id": "S1-RP__S1-RT",
+   "from": "S1-RP",
+   "to": "S1-RT",
+   "kind": "walk",
+   "distance_m": 8.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S1-RT__S1-FW",
+   "from": "S1-RT",
+   "to": "S1-FW",
+   "kind": "walk",
+   "distance_m": 7.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S1-OUT__S1-OS",
+   "from": "S1-OUT",
+   "to": "S1-OS",
+   "kind": "walk",
+   "distance_m": 13.0,
+   "heading_deg": 0,
+   "wheelchair_ok": false,
+   "closed": false,
+   "instruction_th": null,
+   "step": 5
+  },
+  {
+   "id": "S1-FW__S1-BOX",
+   "from": "S1-FW",
+   "to": "S1-BOX",
+   "kind": "walk",
+   "distance_m": 4.5,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S1-BOX__S1-PX",
+   "from": "S1-BOX",
+   "to": "S1-PX",
+   "kind": "walk",
+   "distance_m": 6.5,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S1-PX__S1-OS",
+   "from": "S1-PX",
+   "to": "S1-OS",
+   "kind": "walk",
+   "distance_m": 2.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S1-OS__S1-PE",
+   "from": "S1-OS",
+   "to": "S1-PE",
+   "kind": "walk",
+   "distance_m": 3.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S1-PE__S1-INFO",
+   "from": "S1-PE",
+   "to": "S1-INFO",
+   "kind": "walk",
+   "distance_m": 6.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S1-INFO__S1-PORT",
+   "from": "S1-INFO",
+   "to": "S1-PORT",
+   "kind": "walk",
+   "distance_m": 4.5,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S1-PORT__S1-FX",
+   "from": "S1-PORT",
+   "to": "S1-FX",
+   "kind": "walk",
+   "distance_m": 13.5,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S1-PE__S1-KP",
+   "from": "S1-PE",
+   "to": "S1-KP",
+   "kind": "walk",
+   "distance_m": 6.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S1-KP__S1-ENTRY",
+   "from": "S1-KP",
+   "to": "S1-ENTRY",
+   "kind": "walk",
+   "distance_m": 2.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S1-KP__S1-KIOSK",
+   "from": "S1-KP",
+   "to": "S1-KIOSK",
+   "kind": "walk",
+   "distance_m": 2.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S1-SCR__S1-XA",
+   "from": "S1-SCR",
+   "to": "S1-XA",
+   "kind": "walk",
+   "distance_m": 9.0,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "shut": [
+    [
+     "opd",
+     "back"
+    ]
+   ]
+  },
+  {
+   "id": "S1-JP__S1-XE",
+   "from": "S1-JP",
+   "to": "S1-XE",
+   "kind": "walk",
+   "distance_m": 14.0,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "shut": [
+    [
+     "opd",
+     "back"
+    ]
+   ]
+  },
+  {
+   "id": "S1-XE__S1-XA",
+   "from": "S1-XE",
+   "to": "S1-XA",
+   "kind": "walk",
+   "distance_m": 5.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "shut": [
+    [
+     "opd",
+     "back"
+    ]
+   ]
+  },
+  {
+   "id": "S1-XA__S1-ENTRY",
+   "from": "S1-XA",
+   "to": "S1-ENTRY",
+   "kind": "walk",
+   "distance_m": 2.0,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "against": "S1-ENTRY",
+   "shut": [
+    [
+     "opd",
+     "back"
+    ]
+   ]
+  },
+  {
+   "id": "S1-XE__S1-EXIT",
+   "from": "S1-XE",
+   "to": "S1-EXIT",
+   "kind": "walk",
+   "distance_m": 2.0,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null,
+   "against": "S1-XE",
+   "shut": [
+    [
+     "opd",
+     "back"
+    ]
+   ]
+  },
+  {
+   "id": "S1-EXIT__S1-PX",
+   "from": "S1-EXIT",
+   "to": "S1-PX",
+   "kind": "walk",
+   "distance_m": 8.0,
    "heading_deg": 180,
    "wheelchair_ok": true,
    "closed": false,
