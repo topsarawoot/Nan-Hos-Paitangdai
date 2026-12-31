@@ -18,7 +18,7 @@ const Chibi = (() => {
   /* ---------- ตัวละคร 18 ตัว โมเดลอยู่ใน assets/chibi-game (ปั้นจากชุดต้นแบบ assets/chibi) ---------- */
   const DIR = 'assets/chibi-game/', TALL = 2.3, WHO = { // รหัส: [ไฟล์, ชื่อ, ขนาด]
     doctor: ['01_Doctor', 'คุณหมอ'], nurse: ['02_Nurse', 'พยาบาล'], cat: ['03_OrangeCat', 'แมวส้ม', .94], dog: ['04_Puppy', 'หมาใจดี', .84], bear: ['05_Bear', 'หมีน้อย', .94], alpaca: ['06_Alpaca', 'อัลปากา'], pharm: ['07_Pharmacist', 'พี่เภสัช'], medic: ['08_Paramedic', 'พี่กู้ชีพ'], rabbit: ['09_Rabbit', 'กระต่ายน้อย', 1.02], penguin: ['10_Penguin', 'เพนกวิน', .88], elephant: ['11_Elephant', 'ช้างน้อย', .86], panda: ['12_RedPanda', 'แพนด้าแดง', .94], boy: ['13_Schoolboy', 'น้องนักเรียน', .92], kid: ['14_Girl', 'น้องหนู', .88], auntie: ['15_Vendor', 'แม่ค้าผลไม้'], farmer: ['16_Farmer', 'เกษตรกร'], granny: ['17_Grandma', 'คุณยาย', .97], grandpa: ['18_Grandpa', 'คุณตา'],
-  }, FILE = k => DIR + WHO[k][0] + '.glb', pic = k => `icons/chibi/${WHO[k][0].slice(0, 2)}.webp`;
+  }, EXT = '.glb', FILE = k => DIR + WHO[k][0] + EXT, pic = k => `icons/chibi/${WHO[k][0].slice(0, 2)}.webp`;
   const need = ks => Promise.all([...new Set(ks)].filter(k => WHO[k]).map(k => ChibiGLB.load(FILE(k)))), ready = k => !!ChibiGLB.get(FILE(k));
   function make(k) { // ต้องเรียก need() ให้โหลดเสร็จก่อน
     const m = ChibiGLB.spawn(ChibiGLB.get(FILE(k))), n = m.by, g = new THREE.Group(), hip = new THREE.Group(), size = TALL * (WHO[k][2] || 1); g.add(hip); hip.add(m.root); m.root.position.multiplyScalar(size); m.root.scale.setScalar(size);
