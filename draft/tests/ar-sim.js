@@ -32,6 +32,25 @@ const workerResult = await p.evaluate(async () => {
 assert.deepEqual(workerResult,[true,-26,'R1-OUT__R1-MAIN']);
 console.log('ok locate Worker init, step, fix, setFloor');
 async function open(a,d,choice=0,pf=0){await p.goto('http://localhost:8140/?pf='+pf+'&r='+Math.random(),{waitUntil:'load'});await p.waitForFunction(()=>window.app?.map);await p.waitForTimeout(1500);
+ if (pf) await p.evaluate(()=>{
+   window.requests=[]; window.replies=[];
+   const WorkerImpl=window.Worker;
+   window.Worker=class extends WorkerImpl {
+     postMessage(m) {
+       requests.push({type:m.type,id:m.id,edge:m.edge,route:m.route,yaw:m.yaw,k:m.k});
+       if (m.type==='step' && window.hang) {
+         const handler=this.onmessage;
+         window.late=()=>handler.call(this,{data:{id:m.id,conf:0,reason:'direction',edge:'N3-O__N3-Y',along:12,off:0}});
+         return;
+       }
+       super.postMessage(m);
+     }
+     constructor(...args) {
+       super(...args);
+       this.addEventListener('message',e=>replies.push(e.data));
+     }
+   };
+ });
  await p.evaluate(() => {
    window.T = 0; window.base = 137; window.go = true;
    window.rotate = () => dispatchEvent(new DeviceOrientationEvent('deviceorientation', {
@@ -194,4 +213,47 @@ await stride(13,0);await stride(6,270);
 assert.equal((await st()).leg,'O-GATE>O-J');
 assert.ok((await st()).dlg);
 console.log('ok O closed branch cannot be inferred');
+// Worker enabled. Observe the real worker, then deliberately suppress one reply.
+async function tracked() {
+  await open('O3-OR','V3-URO',0,1);
+  await tap('ซ้ายมือ');
+  await p.waitForFunction(()=>window.requests.some(m=>m.type==='init'),null,{timeout:5000});
+  const m=await p.evaluate(()=>requests.find(m=>m.type==='init'));
+  assert.ok(Number.isFinite(m.yaw) && Math.abs(m.yaw)>1 && m.route[0]===m.edge);
+  assert.equal(m.edge,'N3-O__N3-Y');
+}
+await tracked();
+const initial=(await st()).pos;
+await stride(4,0);
+await p.waitForFunction(()=>replies.some(q=>q.along>1.5),null,{timeout:5000});
+await stride(1,70); await stride(2,0);
+await p.waitForFunction(()=>replies.some(q=>q.pending===1),null,{timeout:5000});
+assert.ok(!(await guidance()).low && !(await st()).dlg);
+assert.ok((await st()).pos[1]<initial[1]-2);
+await stride(2,70);
+await p.waitForFunction(()=>requests.some(m=>m.type==='flush'),null,{timeout:5000});
+console.log('ok P active PF, short glance and idle flush');
+await tracked();
+await p.evaluate(()=>window.hang=true);
+await stride(5,0); await p.waitForTimeout(350);
+const timeoutPos=(await st()).pos;
+assert.ok(timeoutPos[1]<initial[1]-2,'use pending steps on timeout');
+const sent=await p.evaluate(()=>requests.length);
+await p.evaluate(()=>window.late());
+await p.waitForTimeout(200);
+assert.deepEqual((await st()).pos,timeoutPos);
+await stride(3,0);
+assert.equal(await p.evaluate(()=>requests.length),sent,'no retry in same leg');
+assert.ok((await st()).pos[1]<timeoutPos[1]-1);
+console.log('ok Q hung worker, delayed answer ignored, fallback locked');
+await tracked();
+await p.evaluate(()=>{
+  window.hang=true;
+  window.oldStep=app.S.idx;
+});
+await stride(3,0);
+await p.evaluate(()=>{document.getElementById('next').click(); window.late()});
+assert.equal((await st()).idx,1);
+assert.ok(!(await st()).dlg && !(await guidance()).low);
+console.log('ok R old leg answer ignored');
 assert.deepEqual(er, []); console.log('errors',er);await b.close()})().catch(e=>{console.error(e);process.exit(1)})

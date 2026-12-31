@@ -2,9 +2,37 @@
 // Heading is in map degrees. A confirmed fix resets the reference.
 const Locate = (() => {
   const W = typeof module === 'undefined' ? Walk : require('./walk.js');
+  // Hold at most two readings before moving any particles. The caller
+  // schedules flush() after 1.5 s without another step; no wall clock in replays.
+  function gate(consume, delta) {
+    let last, held=[];
+    function push(raw) {
+      if (Math.abs(delta(raw-last))<=35) {
+        for (let i=0;i<held.length;i++) consume(last);
+        held.length=0;
+        consume(last=raw);
+      } else {
+        held.push(raw);
+        if (held.length===3) {
+          for (const h of held) consume(h);
+          last=raw;
+          held.length=0;
+        }
+      }
+    }
+    return {
+      reset(h) { last=h; held.length=0; },
+      pending:()=>held.length, push,
+      flush() {
+        if (held.length) last=held[held.length-1];
+        for (let i=0;i<held.length;i++) consume(last);
+        held.length=0;
+      }
+    };
+  }
   function create() {
     let cfg, n, seed, cloud, next, anchor, floor, yaw, result, lost, assess;
-    const survivors=[], xy=[0,0];
+    const survivors=[], xy=[0,0], turns=gate(h=>{ yaw=h; advance(); },W.delta);
     const rand = () => (seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
     const noise = () => rand()+rand()+rand()-1.5;
     function spawn(p,a,spread,explore=false) {
@@ -21,14 +49,14 @@ const Locate = (() => {
       const state=heading===undefined ? {conf:lost ? 0 : quality,reason:lost ? 'lost' : quality<.55 ? 'direction' : null}
         : assess(anchor,cloud,n,heading,quality,lost);
       result={x,y,off,edge:s.id,along,spread,alive,...state};
-      return {...result};
+      return {...result,pending:turns.pending()};
     }
     function reset(o,f) {
       const {x,y,heading,spread=.7,edge}=o, ref=o.yaw ?? yaw;
       if (![x,y,heading,spread,ref].every(Number.isFinite) || spread<0) throw RangeError('fix');
       const segments=W.index(cfg.walk,cfg.edges,f), base=W.anchor(segments,x,y,heading,edge);
       assess=W.confidence(segments,cfg.route,base,cfg.stride ?? .63);
-      floor=f; yaw=ref; lost=base.ambiguous;
+      turns.reset(ref); floor=f; yaw=ref; lost=base.ambiguous;
       anchor={...base, off:W.delta(heading-ref), spread};
       cloud=Array.from({length:n},()=>spawn({},anchor,spread));
       next=cloud.map(p=>({...p}));
@@ -75,23 +103,22 @@ const Locate = (() => {
     }
     function step({k,yaw:raw}) {
       if (!result || ![1,2].includes(k) || !Number.isFinite(raw)) throw RangeError('step');
-      yaw=raw;
-      let q=advance();
-      if (k===2) {
-        const first=q;
-        q=advance();
-        if (first.conf<q.conf) { result.conf=q.conf=first.conf; result.reason=q.reason=first.reason; }
-        result.alive=q.alive=Math.min(first.alive,q.alive);
-      }
+      turns.push(raw);
+      const first=result;
+      if (k===2) turns.push(raw);
+      const q={...result,pending:turns.pending()};
+      if (first.conf<q.conf) { q.conf=first.conf; q.reason=first.reason; }
+      q.alive=Math.min(first.alive,q.alive);
       return q;
     }
+    function flush() { turns.flush(); return {...result,pending:0}; }
     // A raw multi-place detection is never a confirmed fix.
     function fix(o) {
       if (!result) throw Error('init first');
-      if (o.places) return {...result};
+      if (o.places) return {...result,pending:turns.pending()};
       return reset(o,floor);
     }
-    return {init,step,fix,setFloor:o=>reset(o,o.floor),
+    return {init,step,flush,fix,setFloor:o=>reset(o,o.floor),
       particles:()=>cloud.map(({x,y,off,stride,w,s})=>({x,y,off,stride,w,edge:s.id}))};
   }
   return {create,...create()};
