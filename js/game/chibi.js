@@ -1,10 +1,10 @@
 // ตัวละครจิบิและของน่ารักๆ ปั้นจากรูปทรงง่ายๆ ทั้งหมด ไม่มีไฟล์โมเดลหรือรูปภาพ
 const Chibi = (() => {
-  const INK = '#5a2630', cache = new Map(); let ramp = null;
+  const INK = '#7a5336', cache = new Map(); let ramp = null;
   const toon = c => { const k = 't' + c; if (!cache.has(k)) { ramp ||= (() => { const t = new THREE.DataTexture(new Uint8Array([188, 188, 188, 255, 228, 228, 228, 255, 255, 255, 255, 255]), 3, 1); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })(); cache.set(k, new THREE.MeshToonMaterial({ color: c, gradientMap: ramp })); } return cache.get(k); };
   const flat = (c, o = {}) => { const k = 'f' + c + JSON.stringify(o); if (!cache.has(k)) cache.set(k, new THREE.MeshBasicMaterial({ color: c, ...o })); return cache.get(k); };
   // เส้นขอบแบบการ์ตูน: ผิวด้านในที่พองออกเล็กน้อย
-  const line = w => { const k = 'l' + w; if (!cache.has(k)) { const m = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${w.toFixed(3)};`); }; m.customProgramCacheKey = () => k; cache.set(k, m); } return cache.get(k); };
+  const line = w => { const k = 'l' + w; if (!cache.has(k)) { const m = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${(w * .5).toFixed(4)};`); }; m.customProgramCacheKey = () => k; cache.set(k, m); } return cache.get(k); };
 
   const ball = (r, sx = 1, sy = 1, sz = 1, n = 20) => new THREE.SphereGeometry(r, n, Math.round(n * .7)).scale(sx, sy, sz), pill = (r, h) => new THREE.CapsuleGeometry(r, h, 5, 14), rod = (a, b, h, n = 16) => new THREE.CylinderGeometry(a, b, h, n), cone = (r, h, n = 14) => new THREE.ConeGeometry(r, h, n), ring = (r, t, a = Math.PI * 2) => new THREE.TorusGeometry(r, t, 8, 22, a);
   // กล่องมุมมน

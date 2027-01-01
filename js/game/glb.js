@@ -2,7 +2,7 @@
 const ChibiGLB = (() => {
   const files = new Map(); let ramp = null;
   const toonRamp = () => { if (!ramp) { ramp = new THREE.DataTexture(new Uint8Array([204, 196, 214, 255, 240, 236, 244, 255, 255, 255, 255, 255, 255, 255, 255, 255]), 4, 1); ramp.minFilter = ramp.magFilter = THREE.LinearFilter; ramp.needsUpdate = true; } return ramp; };
-  const TYPE = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }, WIDTH = .0095;
+  const TYPE = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }, WIDTH = .0055;
   // เส้นขอบ: ผิวด้านในที่พองออกตามแนวตั้งฉาก ความหนาต่อจุดมาจากช่องที่ 4 ของสี (COLOR_0.a) ในโมเดล
   function outline(color) {
     const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide }); m.onBeforeCompile = s => { s.vertexShader = 'attribute vec4 color;uniform float wide;uniform float unit;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * wide * color.a * 2.0 / unit;'); s.uniforms.wide = { value: WIDTH }; s.uniforms.unit = m.userData.unit; }; return m;
@@ -14,7 +14,7 @@ const ChibiGLB = (() => {
     const map = new THREE.Texture(img); map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; const ex = J.scenes[0].extras || {};
     const skin = new THREE.MeshToonMaterial({ map, gradientMap: toonRamp(), vertexColors: true }), face = new THREE.MeshToonMaterial({ map, gradientMap: toonRamp(), vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const geo = J.meshes.map(m => { const p = m.primitives[0], g = new THREE.BufferGeometry(); g.setAttribute('position', acc[p.attributes.POSITION]); g.setAttribute('normal', acc[p.attributes.NORMAL]); g.setAttribute('uv', acc[p.attributes.TEXCOORD_0]); g.setAttribute('color', acc[p.attributes.COLOR_0]); g.setIndex(acc[p.indices]); return g; });
-    return { J, geo, skin, face, ink: ex.ink || '#5a2630', extras: ex, lines: {} };
+    return { J, geo, skin, face, ink: '#7a5336', extras: ex, lines: {} };
   }
   const load = url => { if (!files.has(url)) files.set(url, fetch(url).then(r => { if (!r.ok) throw Error(url + ' ' + r.status); return url.endsWith('.json') ? r.json().then(j => Uint8Array.from(atob(j.glb), c => c.charCodeAt(0)).buffer) : r.arrayBuffer(); }) /* .glb.json = โมเดลเดียวกันแบบตัวอักษร ใช้กับที่ฝากไฟล์ซึ่งไม่ส่ง .glb */ .then(parse).then(F => (files.get(url).ready = F), e => { files.delete(url); throw e; })); return files.get(url); };
   // สร้างตัวละครหนึ่งตัว ใช้ผิวและลายร่วมกันทุกตัวที่มาจากไฟล์เดียวกัน
