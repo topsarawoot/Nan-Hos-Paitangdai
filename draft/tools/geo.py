@@ -67,9 +67,10 @@ def siri(G):
     def R(i,f,x,y,h,th,en,ic,say,sth=None,sen=None,**k): n(i,S,f,'poi',(x,y),f'{th}',sth or th,en,sen or en,h,h,icon=ic,say=say,**k)
     WC=['ห้องน้ำ','ห้องสุขา','สุขา','ส้วม','เข้าห้องน้ำ','toilet','restroom']
     # บันไดฝั่งตะวันออก (ST-2 ในแปลนทุกชั้น)
+    # ชั้น 2-5 ประตูบันไดอยู่ผนังฝั่งตะวันตก เข้าจากโถง (แปลน และผู้ใช้ยืนยัน 1 ม.ค. 2570 12.03 น.)
     for f in range(1,6):
-        n(f'S{f}-ES',S,f,'stairs',(118,33 if f==1 else 32),f'บันไดฝั่งตะวันออก สิริเวชรักษ์ ชั้น {f}','บันไดฝั่งตะวันออก',f'East stairs, Siriwetcharak Building, Floor {f}','the east stairs',0,0)
-        if f>1: J(f'S{f}-EJ',f,112,32,f'หน้าบันไดฝั่งตะวันออก ชั้น {f}','By the east stairs'); P(f'S{f}-EJ')['short_th']='หน้าบันไดฝั่งตะวันออก'; w(f'S{f}-EJ',f'S{f}-ES')
+        n(f'S{f}-ES',S,f,'stairs',(118,33) if f==1 else (116,29),f'บันไดฝั่งตะวันออก สิริเวชรักษ์ ชั้น {f}','บันไดฝั่งตะวันออก',f'East stairs, Siriwetcharak Building, Floor {f}','the east stairs',*((0,0) if f==1 else (90,90)))
+        if f>1: J(f'S{f}-EJ',f,112,29,f'หน้าบันไดฝั่งตะวันออก ชั้น {f}','By the east stairs'); P(f'S{f}-EJ')['short_th']='หน้าบันไดฝั่งตะวันออก'; f<5 and w(f'S{f}-EJ',f'S{f}-ES')
     w('S1-JG','S1-ES'); v('stairs',*[f'S{f}-ES' for f in range(1,6)]); P('S1-ES').update(when=OLD('opd'),shut_only=True)
     for e in E:
         if 'S1-ES' in(e['from'],e['to']): e['shut']=[['opd','back']]   # ชั้น 1 ปิดปรับปรุง บันไดนี้ลงมาไม่ได้
@@ -79,7 +80,7 @@ def siri(G):
     put(G,'S2-PHARM',S,2,(79,18),270); put(G,'S2-FIN',S,2,(81,16),0); put(G,'S2-EYE',S,2,(88,14),0); put(G,'S2-ENT',S,2,(110,20),0); put(G,'S2-OBG',S,2,(112,38),90); put(G,'S2-PED',S,2,(96,44),180); put(G,'S2-SSO',S,2,(81,53),180)
     for a,b in(('SMCEYE','EYE'),('SMCENT','ENT'),('SMCOBG','OBG'),('SMCPED','PED')): P('S2-'+a)['at']='S2-'+b
     R('S2-WC',2,94,11,90,'ห้องน้ำ สิริเวชรักษ์ ชั้น 2','Toilets, Siriwetcharak, Floor 2','wc',WC,'ห้องน้ำ','Toilets',svc='WC')
-    w('S2-HUB','S2-A1','S2-A0','S2-FIN'); w('S2-A0','S2-PHARM'); w('S2-A1','S2-A2','S2-A3','S2-A4','S2-A5','S2-EJ','S2-OBG','S2-B2'); w('S2-A2','S2-EYE'); w('S2-A3','S2-WC'); w('S2-A4','S2-ENT'); w('S2-HUB','S2-B1','S2-SSO'); w('S2-B1','S2-PED','S2-B2')
+    w('S2-HUB','S2-A1','S2-A0','S2-FIN'); w('S2-A0','S2-PHARM'); w('S2-A1','S2-A2','S2-A3','S2-A4','S2-EJ','S2-OBG','S2-B2'); w('S2-A2','S2-EYE'); w('S2-A3','S2-WC'); w('S2-A4','S2-ENT'); w('S2-HUB','S2-B1','S2-SSO'); w('S2-B1','S2-PED','S2-B2')
     # ---------- ชั้น 3: ออกประตูข้างลิฟต์ไประเบียง แล้วเข้าทางเชื่อม (แปลนตรงกับที่ผู้ใช้บอกทาง)
     E[:]=[e for e in E if not {'S3-NJ','S3-OPDS'}&{e['from'],e['to']}]
     q=P('S3-OPDS'); q.update(type='junction',x=81,y=26); [q.pop(k,None) for k in('hub','icon','door_heading','qr','sign_heading')]
@@ -95,17 +96,17 @@ def siri(G):
     # ---------- ชั้น 4 สำนักงาน
     # ทั้งชั้นใช้ชื่อเดียว ไม่แยกห้อง (ผู้ใช้สั่ง 31 ธ.ค. 2569 09.24 น.)
     N[:]=[q for q in N if q['id']!='S4-MT4']; J('S4-A9',4,112,28,'โถงชั้น 4 ฝั่งตะวันออก','Floor 4 hall, east side')
-    put(G,'S4-ADM',S,4,(81,28),0); P('S4-ADM').update(name_th='สำนักงานผู้บริหาร',short_th='สำนักงานผู้บริหาร',name_en='Executive Office',short_en='Executive Office',say=['ผู้บริหาร','ผู้อำนวยการ','ผอ','อำนวยการ','บริหาร','นางพญาเสือโคร่ง','executive','director'])
+    put(G,'S4-ADM',S,4,(81,29),0); P('S4-ADM').update(name_th='สำนักงานผู้บริหาร',short_th='สำนักงานผู้บริหาร',name_en='Executive Office',short_en='Executive Office',say=['ผู้บริหาร','ผู้อำนวยการ','ผอ','อำนวยการ','บริหาร','นางพญาเสือโคร่ง','executive','director'])
     R('S4-WC',4,112,22,90,'ห้องน้ำ สิริเวชรักษ์ ชั้น 4','Toilets, Siriwetcharak, Floor 4','wc',WC,'ห้องน้ำ','Toilets',svc='WC')
-    w('S4-HUB','S4-ADM','S4-A9','S4-EJ'); w('S4-A9','S4-WC')
+    w('S4-HUB','S4-ADM','S4-EJ','S4-WC')
     # ---------- ชั้น 5 ห้องประชุม และที่ตั้งคลินิกชั่วคราว
-    J('S5-A1',5,81,28,'โถงชั้น 5 ฝั่งลิฟต์','Floor 5 hall, lift side'); J('S5-A3',5,100,28,'กลางโถงชั้น 5','Middle of the Floor 5 hall'); J('S5-A9',5,112,28,'โถงชั้น 5 ฝั่งตะวันออก','Floor 5 hall, east side'); J('S5-C1',5,100,34,'หน้าห้องประชุมเล็ก ชั้น 5','By the small meeting rooms'); J('S5-B1',5,81,44,'โถงชั้น 5 ฝั่งหน้าตึก','Floor 5 hall, front side'); J('S5-A8',5,115,28,'ทางไปห้องน้ำ ชั้น 5','Way to the toilets')
+    J('S5-A1',5,81,29,'โถงชั้น 5 ฝั่งลิฟต์','Floor 5 hall, lift side'); J('S5-A3',5,100,29,'กลางโถงชั้น 5','Middle of the Floor 5 hall'); J('S5-A9',5,112,28,'โถงชั้น 5 ฝั่งตะวันออก','Floor 5 hall, east side'); J('S5-C1',5,100,34,'หน้าห้องประชุมเล็ก ชั้น 5','By the small meeting rooms'); J('S5-B1',5,81,44,'โถงชั้น 5 ฝั่งหน้าตึก','Floor 5 hall, front side'); J('S5-A8',5,115,29,'ทางไปห้องน้ำ ชั้น 5','Way to the toilets')
     MR=['ห้องประชุม','ประชุม','meeting']
-    put(G,'S5-PED',S,5,(87,28),0); put(G,'S5-MT5',S,5,(96,28),0); P('S5-MT5').update(name_th='ห้องประชุมพุทธมนต์โชติคุณ',short_th='พุทธมนต์โชติคุณ',name_en='Phutthamon Chotikhun Hall',short_en='Phutthamon Hall',say=['ห้องพระครู','พุทธมนต์','ห้องประชุมใหญ่',*MR]); put(G,'S5-MED',S,5,(105,28),0)
+    put(G,'S5-PED',S,5,(87,29),0); put(G,'S5-MT5',S,5,(96,29),0); P('S5-MT5').update(name_th='ห้องประชุมพุทธมนต์โชติคุณ',short_th='พุทธมนต์โชติคุณ',name_en='Phutthamon Chotikhun Hall',short_en='Phutthamon Hall',say=['ห้องพระครู','พุทธมนต์','ห้องประชุมใหญ่',*MR]); put(G,'S5-MED',S,5,(105,29),0)
     R('S5-SDK',5,104,34,180,'ห้องประชุมเสี้ยวดอกขาว','Siao Dok Khao Room','desk',['เสี้ยวดอกขาว',*MR],when=OLD('women')); R('S5-CPK',5,110,34,180,'ห้องประชุมชมพูภูคา','Chomphu Phu Kha Room','desk',['ชมพูภูคา',*MR],when=OLD('opd')); R('S5-PF',5,89,44,180,'ห้องภูฟ้า','Phu Fa Room','desk',['ภูฟ้า',*MR],when=OLD('opd'))
     put(G,'S5-HED',S,5,(81,47),180); R('S5-WC',5,115,20,90,'ห้องน้ำ สิริเวชรักษ์ ชั้น 5','Toilets, Siriwetcharak, Floor 5','wc',WC,'ห้องน้ำ','Toilets',svc='WC')
     for a,b in(('GP','PF'),('PHARM','CPK'),('OBG','SDK')): q=P('S5-'+a); q['at']='S5-'+b; q.pop('note_th',None); q.pop('note_en',None)
-    w('S5-HUB','S5-A1','S5-PED','S5-MT5','S5-A3','S5-MED','S5-A9','S5-A8','S5-WC'); w('S5-A9','S5-EJ'); w('S5-A3','S5-C1','S5-SDK','S5-CPK'); w('S5-HUB','S5-B1','S5-HED'); w('S5-B1','S5-PF')
+    w('S5-HUB','S5-A1','S5-PED','S5-MT5','S5-A3','S5-MED','S5-EJ','S5-A8','S5-WC'); w('S5-A8','S5-ES'); N[:]=[q for q in N if q['id'] not in('S2-A5','S4-A9','S5-A9')]; w('S5-A3','S5-C1','S5-SDK','S5-CPK'); w('S5-HUB','S5-B1','S5-HED'); w('S5-B1','S5-PF')
     for f in(2,3,4,5): P(f'S{f}-HUB').update(short_th=f'หน้าลิฟต์',short_en='Lift lobby')
     for f in(2,3,4): q=P(f'S{f}-HUB'); q['type']='junction'; [q.pop(k,None) for k in('hub','lobby','icon','door_heading')]
     for i,t,e in(('S5-SDK','เสี้ยวดอกขาว','Siao Dok Khao'),('S5-CPK','ชมพูภูคา','Chomphu Phu Kha'),('S2-OBG','สูติ-นรีเวช','Women Clinic'),('S2-FIN','การเงิน','Cashier'),('S2-PHARM','ห้องยา','Pharmacy'),('S2-ENT','หู คอ จมูก','ENT')): P(i).update(short_th=t,short_en=e)
@@ -259,9 +260,9 @@ def er(G):   # แปลนอาคารอุบัติเหตุฉุ�
 ERH={'1':[[-69,41.3,16.6,9.2,'โถงรอฉุกเฉิน','Waiting hall',47.2],[-56,34.9,3.2,6.6],[-25.8,35,4.2,7.8]],'2':[[-50,34.9,15.8,6.3,'โถงพักคอย','Waiting hall',38],[-42,41,7.8,5],[-25.8,35,4.2,7.8]],
  '3':[[-40.3,34.9,10.9,8.2,'โถงพักคอย','Waiting hall',37.5],[-71,42.9,53,3.2],[-25.8,35,4.2,7.8]],'4':[[-25.8,35,4.2,7.8]]}
 # โถงโล่งตามแปลน [x,y,กว้าง,ลึก,ไทย,อังกฤษ,ตำแหน่งป้าย y] และช่องเปิดกลางตึก
-HALLS={'2':[[77.7,18.4,33,12,'โถงผู้ป่วยนอก ชั้น 2','Floor 2 hall',26.6],[83.7,12.4,12,6.2],[92.8,7,2.9,5.6],[77.7,30.3,20.4,15.3],[98,42.4,15.7,3.2],[110.5,18.4,3.2,27.2],[78.6,45.5,4.9,8.6],[113.6,30.3,6,3.2]],
- '3':[[77.7,15.5,30.2,15,'โถงผู้ป่วยนอก ชั้น 3','Floor 3 hall',21.5],[107.8,24.6,6,8.9],[77.7,30.4,20.3,14.4],[111,18,2.7,6.8],[70,4.4,7.6,23],[113.6,30.3,6,3.2]],
- '4':[[77.7,24.4,39.4,6.1],[77.7,30.4,20.4,15],[77.7,42.4,36,5.6],[111.1,18,2.6,6.6],[110.6,30.3,9,3.2]],
+HALLS={'2':[[77.7,18.4,33,12,'โถงผู้ป่วยนอก ชั้น 2','Floor 2 hall',26.6],[83.7,12.4,12,6.2],[92.8,7,2.9,5.6],[77.7,30.3,20.4,15.3],[98,42.4,15.7,3.2],[110.5,18.4,3.2,27.2],[78.6,45.5,4.9,8.6],[110.7,24.5,6.5,5.9]],
+ '3':[[77.7,15.5,30.2,15,'โถงผู้ป่วยนอก ชั้น 3','Floor 3 hall',21.5],[107.8,24.5,9.4,5.9],[77.7,30.4,20.3,14.4],[111,18,2.7,6.8],[70,4.4,7.6,23]],
+ '4':[[77.7,24.4,39.4,6.1],[77.7,30.4,20.4,15],[77.7,42.4,36,5.6],[111.1,18,2.6,6.6]],
  '5':[[77.7,24.4,39.4,11.8],[77.7,36,20.7,9.8],[77.7,45.6,5.8,2.8],[113.6,14,2.6,10.6]]}
 WELLS={f:[[84.6,31.4,10.2,10.1]] for f in '2345'}
 RECT={'IM':(-55.1,-33.9,-11.6,-15.1),'OR':(3.8,-55.1,56.5,-17.6),'Y40':(70.3,-40.4,106.4,-22.4),'PRA':(70.2,-74.5,106.1,-56.6),'NAN':(68.6,-92.8,103.2,-82.8),'WAN':(131.7,-94.4,149.8,-58.6),'NUT':(-2.3,-99.9,63.3,-81.3),'PHA':(.5,-78.4,25.8,-53.4),

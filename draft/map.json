@@ -298,10 +298,10 @@
       8.6
      ],
      [
-      113.6,
-      30.3,
-      6,
-      3.2
+      110.7,
+      24.5,
+      6.5,
+      5.9
      ]
     ],
     "3": [
@@ -316,9 +316,9 @@
      ],
      [
       107.8,
-      24.6,
-      6,
-      8.9
+      24.5,
+      9.4,
+      5.9
      ],
      [
       77.7,
@@ -337,12 +337,6 @@
       4.4,
       7.6,
       23
-     ],
-     [
-      113.6,
-      30.3,
-      6,
-      3.2
      ]
     ],
     "4": [
@@ -369,12 +363,6 @@
       18,
       2.6,
       6.6
-     ],
-     [
-      110.6,
-      30.3,
-      9,
-      3.2
      ]
     ],
     "5": [
@@ -12136,8 +12124,7 @@
    "mark": 456,
    "lab": [
     0,
-    4.9,
-    "middle"
+    -2.9
    ]
   },
   {
@@ -12542,7 +12529,7 @@
    "floor": 4,
    "building": "SIRI",
    "x": 81,
-   "y": 28,
+   "y": 29,
    "door_heading": 0,
    "qr": true,
    "sign_heading": 0,
@@ -12584,7 +12571,7 @@
    "floor": 5,
    "building": "SIRI",
    "x": 96,
-   "y": 28,
+   "y": 29,
    "door_heading": 0,
    "qr": true,
    "sign_heading": 0,
@@ -12653,7 +12640,7 @@
    "floor": 5,
    "building": "SIRI",
    "x": 87,
-   "y": 28,
+   "y": 29,
    "door_heading": 0,
    "qr": true,
    "sign_heading": 0,
@@ -12690,7 +12677,7 @@
    "floor": 5,
    "building": "SIRI",
    "x": 105,
-   "y": 28,
+   "y": 29,
    "door_heading": 0,
    "qr": true,
    "sign_heading": 0,
@@ -20203,17 +20190,16 @@
    "floor": 2,
    "building": "SIRI",
    "type": "stairs",
-   "x": 118,
-   "y": 32,
-   "door_heading": 0,
+   "x": 116,
+   "y": 29,
+   "door_heading": 90,
    "qr": true,
-   "sign_heading": 0,
+   "sign_heading": 90,
    "checkpoint_img": null,
    "mark": 436,
    "lab": [
-    -2.7,
-    0.9,
-    "end"
+    0,
+    -2.9
    ]
   },
   {
@@ -20226,7 +20212,7 @@
    "building": "SIRI",
    "type": "junction",
    "x": 112,
-   "y": 32,
+   "y": 29,
    "checkpoint_img": null,
    "mark": 437
   },
@@ -20239,17 +20225,16 @@
    "floor": 3,
    "building": "SIRI",
    "type": "stairs",
-   "x": 118,
-   "y": 32,
-   "door_heading": 0,
+   "x": 116,
+   "y": 29,
+   "door_heading": 90,
    "qr": true,
-   "sign_heading": 0,
+   "sign_heading": 90,
    "checkpoint_img": null,
    "mark": 438,
    "lab": [
-    -2.7,
-    0.9,
-    "end"
+    0,
+    -2.9
    ]
   },
   {
@@ -20262,7 +20247,7 @@
    "building": "SIRI",
    "type": "junction",
    "x": 112,
-   "y": 32,
+   "y": 29,
    "checkpoint_img": null,
    "mark": 439
   },
@@ -20275,17 +20260,17 @@
    "floor": 4,
    "building": "SIRI",
    "type": "stairs",
-   "x": 118,
-   "y": 32,
-   "door_heading": 0,
+   "x": 116,
+   "y": 29,
+   "door_heading": 90,
    "qr": true,
-   "sign_heading": 0,
+   "sign_heading": 90,
    "checkpoint_img": null,
    "mark": 440,
    "lab": [
-    -2.7,
-    0.9,
-    "end"
+    0,
+    4.9,
+    "middle"
    ]
   },
   {
@@ -20298,7 +20283,7 @@
    "building": "SIRI",
    "type": "junction",
    "x": 112,
-   "y": 32,
+   "y": 29,
    "checkpoint_img": null,
    "mark": 441
   },
@@ -20311,17 +20296,16 @@
    "floor": 5,
    "building": "SIRI",
    "type": "stairs",
-   "x": 118,
-   "y": 32,
-   "door_heading": 0,
+   "x": 116,
+   "y": 29,
+   "door_heading": 90,
    "qr": true,
-   "sign_heading": 0,
+   "sign_heading": 90,
    "checkpoint_img": null,
    "mark": 442,
    "lab": [
-    -2.3,
-    -1.7,
-    "end"
+    0,
+    -2.9
    ]
   },
   {
@@ -20334,7 +20318,7 @@
    "building": "SIRI",
    "type": "junction",
    "x": 112,
-   "y": 32,
+   "y": 29,
    "checkpoint_img": null,
    "mark": 443
   },
@@ -20393,20 +20377,6 @@
    "y": 29,
    "checkpoint_img": null,
    "mark": 447
-  },
-  {
-   "id": "S2-A5",
-   "name_th": "โถงชั้น 2 ฝั่งตะวันออก",
-   "short_th": "โถงชั้น 2 ฝั่งตะวันออก",
-   "name_en": "Floor 2 hall, east side",
-   "short_en": "Floor 2 hall, east side",
-   "floor": 2,
-   "building": "SIRI",
-   "type": "junction",
-   "x": 112,
-   "y": 29,
-   "checkpoint_img": null,
-   "mark": 448
   },
   {
    "id": "S2-B1",
@@ -20558,20 +20528,6 @@
    ]
   },
   {
-   "id": "S4-A9",
-   "name_th": "โถงชั้น 4 ฝั่งตะวันออก",
-   "short_th": "โถงชั้น 4 ฝั่งตะวันออก",
-   "name_en": "Floor 4 hall, east side",
-   "short_en": "Floor 4 hall, east side",
-   "floor": 4,
-   "building": "SIRI",
-   "type": "junction",
-   "x": 112,
-   "y": 28,
-   "checkpoint_img": null,
-   "mark": 466
-  },
-  {
    "id": "S4-WC",
    "name_th": "ห้องน้ำ สิริเวชรักษ์ ชั้น 4",
    "short_th": "ห้องน้ำ",
@@ -20614,7 +20570,7 @@
    "building": "SIRI",
    "type": "junction",
    "x": 81,
-   "y": 28,
+   "y": 29,
    "checkpoint_img": null,
    "mark": 469
   },
@@ -20628,23 +20584,9 @@
    "building": "SIRI",
    "type": "junction",
    "x": 100,
-   "y": 28,
+   "y": 29,
    "checkpoint_img": null,
    "mark": 470
-  },
-  {
-   "id": "S5-A9",
-   "name_th": "โถงชั้น 5 ฝั่งตะวันออก",
-   "short_th": "โถงชั้น 5 ฝั่งตะวันออก",
-   "name_en": "Floor 5 hall, east side",
-   "short_en": "Floor 5 hall, east side",
-   "floor": 5,
-   "building": "SIRI",
-   "type": "junction",
-   "x": 112,
-   "y": 28,
-   "checkpoint_img": null,
-   "mark": 471
   },
   {
    "id": "S5-C1",
@@ -20684,7 +20626,7 @@
    "building": "SIRI",
    "type": "junction",
    "x": 115,
-   "y": 28,
+   "y": 29,
    "checkpoint_img": null,
    "mark": 474
   },
@@ -28916,7 +28858,7 @@
    "from": "S2-EJ",
    "to": "S2-ES",
    "kind": "walk",
-   "distance_m": 6.0,
+   "distance_m": 4.0,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -28927,7 +28869,7 @@
    "from": "S3-EJ",
    "to": "S3-ES",
    "kind": "walk",
-   "distance_m": 6.0,
+   "distance_m": 4.0,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -28938,18 +28880,7 @@
    "from": "S4-EJ",
    "to": "S4-ES",
    "kind": "walk",
-   "distance_m": 6.0,
-   "heading_deg": 90,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "S5-EJ__S5-ES",
-   "from": "S5-EJ",
-   "to": "S5-ES",
-   "kind": "walk",
-   "distance_m": 6.0,
+   "distance_m": 4.0,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -29204,23 +29135,12 @@
    "instruction_th": null
   },
   {
-   "id": "S2-A4__S2-A5",
+   "id": "S2-A4__S2-EJ",
    "from": "S2-A4",
-   "to": "S2-A5",
+   "to": "S2-EJ",
    "kind": "walk",
    "distance_m": 2.0,
    "heading_deg": 90,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "S2-A5__S2-EJ",
-   "from": "S2-A5",
-   "to": "S2-EJ",
-   "kind": "walk",
-   "distance_m": 3.0,
-   "heading_deg": 180,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
@@ -29230,7 +29150,7 @@
    "from": "S2-EJ",
    "to": "S2-OBG",
    "kind": "walk",
-   "distance_m": 6.0,
+   "distance_m": 9.0,
    "heading_deg": 180,
    "wheelchair_ok": true,
    "closed": false,
@@ -29395,7 +29315,7 @@
    "from": "S3-A3",
    "to": "S3-EJ",
    "kind": "walk",
-   "distance_m": 6.0,
+   "distance_m": 3.0,
    "heading_deg": 180,
    "wheelchair_ok": true,
    "closed": false,
@@ -29439,16 +29359,16 @@
    "from": "S4-HUB",
    "to": "S4-ADM",
    "kind": "walk",
-   "distance_m": 5.0,
+   "distance_m": 4.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
   },
   {
-   "id": "S4-ADM__S4-A9",
+   "id": "S4-ADM__S4-EJ",
    "from": "S4-ADM",
-   "to": "S4-A9",
+   "to": "S4-EJ",
    "kind": "walk",
    "distance_m": 31.0,
    "heading_deg": 90,
@@ -29457,22 +29377,11 @@
    "instruction_th": null
   },
   {
-   "id": "S4-A9__S4-EJ",
-   "from": "S4-A9",
-   "to": "S4-EJ",
-   "kind": "walk",
-   "distance_m": 4.0,
-   "heading_deg": 180,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "S4-A9__S4-WC",
-   "from": "S4-A9",
+   "id": "S4-EJ__S4-WC",
+   "from": "S4-EJ",
    "to": "S4-WC",
    "kind": "walk",
-   "distance_m": 6.0,
+   "distance_m": 7.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -29483,7 +29392,7 @@
    "from": "S5-HUB",
    "to": "S5-A1",
    "kind": "walk",
-   "distance_m": 5.0,
+   "distance_m": 4.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -29534,9 +29443,9 @@
    "instruction_th": null
   },
   {
-   "id": "S5-MED__S5-A9",
+   "id": "S5-MED__S5-EJ",
    "from": "S5-MED",
-   "to": "S5-A9",
+   "to": "S5-EJ",
    "kind": "walk",
    "distance_m": 7.0,
    "heading_deg": 90,
@@ -29545,8 +29454,8 @@
    "instruction_th": null
   },
   {
-   "id": "S5-A9__S5-A8",
-   "from": "S5-A9",
+   "id": "S5-EJ__S5-A8",
+   "from": "S5-EJ",
    "to": "S5-A8",
    "kind": "walk",
    "distance_m": 3.0,
@@ -29560,19 +29469,19 @@
    "from": "S5-A8",
    "to": "S5-WC",
    "kind": "walk",
-   "distance_m": 8.0,
+   "distance_m": 9.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
   },
   {
-   "id": "S5-A9__S5-EJ",
-   "from": "S5-A9",
-   "to": "S5-EJ",
+   "id": "S5-A8__S5-ES",
+   "from": "S5-A8",
+   "to": "S5-ES",
    "kind": "walk",
-   "distance_m": 4.0,
-   "heading_deg": 180,
+   "distance_m": 1.0,
+   "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
@@ -29582,7 +29491,7 @@
    "from": "S5-A3",
    "to": "S5-C1",
    "kind": "walk",
-   "distance_m": 6.0,
+   "distance_m": 5.0,
    "heading_deg": 180,
    "wheelchair_ok": true,
    "closed": false,
