@@ -2,9 +2,55 @@
 const assert = require('node:assert/strict');
 require('./gps-field.js').checks();
 require('./survey.js').checks();
+require('./locate.js').checks();
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
 const c=await b.newContext({viewport:{width:390,height:700},deviceScaleFactor:2,hasTouch:true,isMobile:true,permissions:['camera']});const p=await c.newPage();const er=[];p.on('pageerror',e=>er.push(e.message));
-async function open(a,d,choice=0){await p.goto('http://localhost:8140/?r='+Math.random(),{waitUntil:'load'});await p.waitForFunction(()=>window.app?.map);await p.waitForTimeout(1500);
+// Run a real classic Worker in Chromium with the same local assets as the draft.
+await p.goto('http://localhost:8140/manifest.json');
+const workerResult = await p.evaluate(async () => {
+  const [map, walk] = await Promise.all(['map.json','walk.geojson'].map(url=>fetch(url).then(r=>r.json())));
+  const worker = new Worker('js/locate.worker.js');
+  let id=0;
+  const send = (type, payload) => new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Error('worker timeout')),5000);
+    worker.onerror=e=>reject(Error(e.message));
+    worker.onmessage=({data})=>{
+      clearTimeout(timer);
+      if(data.error || data.id!==id) reject(Error(data.error||'worker order'));
+      else resolve(data);
+    };
+    worker.postMessage({type,id:++id,...payload});
+  });
+  try {
+    await send('init',{walk,edges:map.edges,x:62,y:-21.5,heading:0,yaw:137,edge:'N3-O__N3-Y',route:['N3-O__N3-Y','N3-Y__Y3-JS'],floor:3,seed:7});
+    const step=await send('step',{k:2,yaw:137});
+    const fix=await send('fix',{x:62,y:-26,heading:0,spread:0});
+    const floor=await send('setFloor',{x:36,y:62,heading:0,floor:1});
+    return [step.y < -22 && step.conf >= .55,fix.y,floor.edge];
+  } finally { worker.terminate(); }
+});
+assert.deepEqual(workerResult,[true,-26,'R1-OUT__R1-MAIN']);
+console.log('ok locate Worker init, step, fix, setFloor');
+async function open(a,d,choice=0,pf=0){await p.goto('http://localhost:8140/?pf='+pf+'&r='+Math.random(),{waitUntil:'load'});await p.waitForFunction(()=>window.app?.map);await p.waitForTimeout(1500);
+ if (pf) await p.evaluate(()=>{
+   window.requests=[]; window.replies=[];
+   const WorkerImpl=window.Worker;
+   window.Worker=class extends WorkerImpl {
+     postMessage(m) {
+       requests.push({type:m.type,id:m.id,edge:m.edge,route:m.route,yaw:m.yaw,k:m.k});
+       if (m.type==='step' && window.hang) {
+         const handler=this.onmessage;
+         window.late=()=>handler.call(this,{data:{id:m.id,conf:0,reason:'direction',edge:'N3-O__N3-Y',along:12,off:0}});
+         return;
+       }
+       super.postMessage(m);
+     }
+     constructor(...args) {
+       super(...args);
+       this.addEventListener('message',e=>replies.push(e.data));
+     }
+   };
+ });
  await p.evaluate(() => {
    window.T = 0; window.base = 137; window.go = true;
    window.rotate = () => dispatchEvent(new DeviceOrientationEvent('deviceorientation', {
@@ -167,4 +213,67 @@ await stride(13,0);await stride(6,270);
 assert.equal((await st()).leg,'O-GATE>O-J');
 assert.ok((await st()).dlg);
 console.log('ok O closed branch cannot be inferred');
+// Worker enabled. Observe the real worker, then deliberately suppress one reply.
+async function tracked(gate=false) {
+  if (gate) await open('O-GATE','S1-DROP',0,1);
+  else await open('O3-OR','V3-URO',0,1);
+  // Isolate the real 100 ms worker deadline from software GPU and QR decoding.
+  // A–O above exercise the full renderer. The sensor events and worker stay real.
+  await p.evaluate(()=>{ document.getElementById('gl').style.display='none'; Sense.readQr=async()=>null; });
+  await p.waitForTimeout(800);
+  await tap(gate?'ข้างหน้า':'ซ้ายมือ');
+  await p.waitForFunction(()=>window.requests.some(m=>m.type==='init'),null,{timeout:5000});
+  const m=await p.evaluate(()=>requests.find(m=>m.type==='init'));
+  assert.ok(Number.isFinite(m.yaw) && Math.abs(m.yaw)>1 && m.route[0]===m.edge);
+  assert.equal(m.edge,gate?'O-J__O-GATE':'N3-O__N3-Y');
+}
+await tracked();
+const initial=(await st()).pos;
+await stride(4,0);
+await p.waitForFunction(()=>replies.some(q=>q.along>1.5),null,{timeout:5000});
+await stride(1,70); await stride(2,0);
+await p.waitForFunction(()=>replies.some(q=>q.pending===1),null,{timeout:5000});
+assert.ok(!(await guidance()).low && !(await st()).dlg);
+assert.ok((await st()).pos[1]<initial[1]-2);
+await stride(2,70);
+await p.waitForFunction(()=>requests.some(m=>m.type==='flush'),null,{timeout:5000});
+console.log('ok P active PF, short glance and idle flush');
+await tracked();
+await p.evaluate(()=>window.hang=true);
+await stride(5,0); await p.waitForTimeout(350);
+const timeoutPos=(await st()).pos;
+assert.ok(timeoutPos[1]<initial[1]-2,'use pending steps on timeout');
+const sent=await p.evaluate(()=>requests.length);
+await p.evaluate(()=>window.late());
+await p.waitForTimeout(200);
+assert.deepEqual((await st()).pos,timeoutPos);
+await stride(3,0);
+assert.equal(await p.evaluate(()=>requests.length),sent,'no retry in same leg');
+assert.ok((await st()).pos[1]<timeoutPos[1]-1);
+console.log('ok Q hung worker, delayed answer ignored, fallback locked');
+await tracked();
+await p.evaluate(()=>{
+  window.hang=true;
+  window.oldStep=app.S.idx;
+});
+await stride(3,0);
+await p.evaluate(()=>{document.getElementById('next').click(); window.late()});
+assert.equal((await st()).idx,1);
+assert.ok(!(await st()).dlg && !(await guidance()).low);
+console.log('ok R old leg answer ignored');
+await tracked();
+await stride(27,0); await stride(5,90);
+await p.waitForFunction(()=>app.S.idx===1,null,{timeout:5000});
+assert.equal((await st()).leg,'N3-Y>Y3-J');
+assert.ok((await st()).pos[0]>62);
+assert.equal(await p.evaluate(()=>requests.filter(m=>m.type==='fix').length),1);
+console.log('ok S automatic turn across instructions without a new fix');
+await tracked(true);
+await stride(13,0); await stride(9,270);
+await p.waitForFunction(()=>app.S.steps[0].from==='O-LN',null,{timeout:5000});
+assert.equal((await st()).leg,'O-LN>S1-DROP');
+assert.ok((await guidance()).low);
+await p.evaluate(()=>document.getElementById('next').click());
+assert.ok((await st()).opts.includes('ใช้ทางใหม่'));
+console.log('ok T PF wrong fork requires route review');
 assert.deepEqual(er, []); console.log('errors',er);await b.close()})().catch(e=>{console.error(e);process.exit(1)})
