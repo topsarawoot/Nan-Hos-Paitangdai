@@ -128,7 +128,7 @@ async function run(browser,w,h,lang,theme,reduced,extra) {
   }
   for (let i=7;i>=0;i--) { await tap(p,'tPrev');await at(p,i); }
   const audit=await p.evaluate(()=>window.audit);
-  assert.equal(audit.off,0);assert.deepEqual(audit.hits,[]);assert.equal(audit.rays,20);
+  assert.equal(audit.off,0);assert.deepEqual(audit.hits,[]);assert.equal(audit.rays,22);
   if (reduced) {assert.equal(audit.interior,0); assert.ok(audit.fade>0);}
   else assert.ok(audit.interior>20);
   console.log('ok',w,h,lang,theme,reduced?'fade':'walk',audit);

@@ -51,7 +51,7 @@ def fit(G):
     for f in(2,3,4): P(f'T{f}-PRI')['short_th']='ห้องพิเศษ'
     for f in(1,2,3,4): P(f'V{f}-BS')['short_th']='บันไดหลังลิฟต์'
     for i,t in(('I1-ICU','ICU อายุรกรรม'),('I3-F','อายุรกรรมหญิง'),('I4-M','อายุรกรรมชาย ชั้น 4'),('I5-M','อายุรกรรมชาย ชั้น 5'),('I6-P','พิเศษอายุรกรรม ชั้น 6'),('I7-P','พิเศษอายุรกรรม ชั้น 7')): P(i)['short_th']=t
-    siri(G); er(G); wan(G); nut(G); front(G); nan(G); pics(G)
+    siri(G); er(G); wan(G); nut(G); front(G); nan(G); pics(G); inside(G)
     for e in E:
         if e['kind']!='walk': continue
         p,q=P(e['from']),P(e['to']); dx,dy=q['x']-p['x'],q['y']-p['y']; e['distance_m']=round(math.hypot(dx,dy),1); e['heading_deg']=round(math.degrees(math.atan2(dx,-dy)))%360
@@ -238,6 +238,16 @@ def pics(G):   # รูปหน้างาน 1 ม.ค. 2570 16.00-16.16 น.
     n('U1-LA','NUT',1,'poi',(54,-87),'หน่วยงานซักฟอกและเย็บผ้า','ซักฟอกและเย็บผ้า','Laundry and Sewing Unit','Laundry and Sewing',0,0,icon='desk',say=['ซักฟอก','ซักผ้า','เย็บผ้า','โรงซักฟอก','laundry'],room_th='ใต้ตึกโภชนาการ ข้างเชิงทางลาด ป้ายสีเขียว',room_en='Under the Nutrition Building, beside the foot of the ramp. Look for the green sign.')
     cut(('U1-DOOR','U1-SJ')); w('U1-DOOR','U1-LJ','U1-SJ'); w('U1-LJ','U1-LA')
     sv('O2-NAC','NAC','O2-OR','วิสัญญีคลินิก คัดกรองก่อนดมยาสลบ','Anaesthesia Clinic, pre-op screening',short_th='วิสัญญีคลินิก',short_en='Anaesthesia Clinic',icon='desk',say=['วิสัญญี','วิสัญญีคลินิก','ดมยา','ดมยาสลบ','คัดกรองก่อนดมยา','ก่อนผ่าตัด','nac','anesthesia','anaesthesia','pre-op'],room_th='เข้าประตูห้องผ่าตัด ชั้น 2 ห้องอยู่ขวามือ มีเก้าอี้รอหน้าห้อง',room_en='Go through the Floor 2 theatre door. The room is on the right, with waiting chairs outside.')
+    # ไตเทียม ชั้น 2: เข้าได้ทางลิฟต์และบันไดหน้าลิฟต์เท่านั้น (ผู้ใช้ยืนยัน 1 ม.ค. 2570) ทางเดินห้องผ่าตัดถึงโถงลิฟต์เป็นเขตปลอดเชื้อ ใช้ได้เฉพาะเจ้าหน้าที่
+    cut(('O2-J','O2-HD'),('O2-OR','O2-HD'),('O2-LJ','O2-J')); to('O2-HD',39,-18.5); w('O2-LJ','O2-HD'); w('O2-HD','O2-J','O2-OR',staff=True)
+    P('O2-J').update(name_th='ทางเดินห้องผ่าตัด ชั้น 2',short_th='ทางเดินห้องผ่าตัด',name_en='Operating theatre corridor, Floor 2',short_en='Theatre corridor')
+    for i in('O2-HD','O2-KID'): P(i).update(note_th='ใกล้ลิฟต์ ชั้น 2',note_en='by the Floor 2 lifts',room_th='ขึ้นลิฟต์หรือบันไดหน้าลิฟต์เท่านั้น แจ้งเจ้าหน้าที่ก่อนเข้า',room_en='Use only the lift or the stairs beside it. Please tell the staff before you go in.')
+    # สหกรณ์ออมทรัพย์: สุดทางลาดโภชนาการ เลี้ยวซ้ายเจอเลย (ผู้ใช้ชี้ในรูป 1 ม.ค. 2570)
+    n('U2-CO','NUT',2,'poi',(31,-76),'สหกรณ์ออมทรัพย์ รพ.น่าน','สหกรณ์ออมทรัพย์','Nan Hospital Savings Cooperative','Savings Cooperative',180,180,icon='desk',say=['สหกรณ์ออมทรัพย์','สหกรณ์','ออมทรัพย์','savings','cooperative'],room_th='ขึ้นทางลาดข้างตึกโภชนาการ สุดทางลาดแล้วเลี้ยวซ้าย',room_en='Go up the ramp beside the Nutrition Building and turn left at the top.'); to('U2-CO',31,-76); w('U2-RT','U2-CO')
+    # บ้านลุงหมอ: ทางพื้นแดงจากหน้าอาคารจอดรถ เลียบผนังด้านเหนือ ออกลานฝั่งตะวันออก (ผู้ใช้ยืนยัน 1 ม.ค. 2570 และรูป 31 ธ.ค.) ยังไม่ยืนยันเรื่องรถเข็น จึงให้รถเข็นใช้ทางเดิม
+    for i,x,y,th,sth,en,sen in(('B1-NE',-20.5,-8.5,'สุดทางเดินพื้นแดง ข้างบุญยงค์บริรักษ์','สุดทางเดินพื้นแดง','End of the red path by Boonyong Borirak','End of the red path'),('B1-CT',-20.5,11,'ลานหน้าบ้านลุงหมอ','ลานหน้าบ้านลุงหมอ','Forecourt, Ban Lung Mor','Forecourt'),('B1-PG',-34.5,11,'ลานหน้าซุ้มไม้ บุญยงค์บริรักษ์','ลานหน้าซุ้มไม้','Court before the pergola','Before the pergola')): n(i,'W' if i=='B1-NE' else 'F',1,'junction',(x,y),th,sth,en,sen); to(i,x,y)
+    cut(('E-BY','B1-S')); w('E-BY','B1-PG','B1-S',outdoor=True); w('W-CR','B1-NE',outdoor=True,diag=1); w('B1-NE','B1-CT','B1-PG',outdoor=True); next(e for e in E if e['id']=='W-CR__B1-NE')['wheelchair_ok']=False; next(e for e in E if e['id']=='W-CR__E-NE')['extra']=25   # ป้ายหน้างานชี้ไปทางพื้นแดง ให้ใช้ก่อนทางถนน
+    P('B1-DOOR').update(room_th='ทางเข้าหลักอยู่ใต้ซุ้มไม้ ข้างศาลา จากอาคารจอดรถ เดินตามทางพื้นแดงเลียบตึก',room_en='The main entrance is under the wooden pergola, beside the pavilion. From the Car Park, follow the red path along the building.')
     # ป้ายหน้างานเขียนว่า ประตู รพ.น่าน 5 (เดิมในแผนที่เป็นประตู 4) ใช้คำว่า ประตู รพ. ให้ต่างจากประตู 5 ของสิริเวชรักษ์
     P('K-GATE').update(name_th='ประตู รพ. 5 (ทางออกหลัง รพ.)',short_th='ประตู รพ. 5',name_en='Hospital Gate 5, rear exit',short_en='Hospital Gate 5',say=['ประตู 5','ประตูห้า','ประตู รพ 5','ประตูโรงพยาบาล 5','ทางออกหลัง','ประตูหลัง','หลังโรงพยาบาล','หลัง รพ','ประตูหลังโรงพยาบาล','ถนนวรนคร','gate 5','rear gate','back gate'])
     P('K-J').update(name_th='ถนนก่อนถึงประตู รพ. 5',short_th='ก่อนถึงประตู รพ. 5',name_en='Road just before Hospital Gate 5',short_en='Before Hospital Gate 5')
@@ -245,6 +255,46 @@ def pics(G):   # รูปหน้างาน 1 ม.ค. 2570 16.00-16.16 น.
     for q in N:
         for k,a,b in(('note_th','ประตู 4','ประตู รพ. 5'),('note_en','Gate 4','Hospital Gate 5')):
             if a in q.get(k,''): q[k]=q[k].replace(a,b)
+def inside(G):   # ข้างในสิริเวชรักษ์ ชั้น 1-3 และตึกฉุกเฉิน ชั้น 1 (รูปหน้างาน 1 ม.ค. 2570 16.51-17.00 น. เทียบแปลน)
+    N,E,P,n,w,sv=[G[k] for k in('N','E','P','n','w','sv')]; S='SIRI'; SH=dict(shut=[['opd','back']]); W=lambda i:dict(when=P(i)['when'])
+    def to(i,x,y,h=None): q=P(i); q['x'],q['y']=x,y; h is None or q.update(door_heading=h,sign_heading=h)
+    def J(i,b,f,x,y,th,sth,en,sen): n(i,b,f,'junction',(x,y),th,sth,en,sen); to(i,x,y)
+    def R(i,b,f,x,y,h,th,sth,en,sen,ic,say,**k): n(i,b,f,'poi',(x,y),th,sth,en,sen,h,h,icon=ic,say=say,**k); to(i,x,y)
+    def off(*ids): E[:]=[e for e in E if e['from'] not in ids and e['to'] not in ids]
+    cut=lambda *p:E.__setitem__(slice(None),[e for e in E if (e['from'],e['to']) not in p and (e['to'],e['from']) not in p])
+    near=lambda *ids:[P(i).pop(k,None) for i in ids for k in('note_th','note_en')]
+    # โถงตรวจทั่วไป: เดินได้ 2 แนว คือหน้าห้องยา x=81 และหน้าห้องตรวจ x=93 กลางโถงเป็นเก้าอี้ ผนังตะวันออก x=95.6 ทึบตั้งแต่ห้องตรวจถึงช่องเวชระเบียน จึงเดินทะลุไปอายุรกรรมที่ y=33 ไม่ได้
+    off('S1-JC','S1-REC','S1-GJ','S1-HL','S1-JH','S1-GP','S1-SCR','S1-JM','S1-MED','S1-WC'); cut(('S1-PHARM','S1-FIN'),('S1-XA','S1-XC'),('S1-XC','S1-XB'),('S1-JG','S1-XB')); N[:]=[q for q in N if q['id']!='S1-WC']
+    to('S1-FIN',81,17.5,0); to('S1-GJ',93,13.5); to('S1-HL',93,20); to('S1-GP',93,26.5,90); to('S1-JH',93,33); to('S1-JC',93,41); to('S1-REC',95,41,90); to('S1-SCR',86,44,0); to('S1-JE',88,33); near('S1-GP','S1-SCR','S1-MED')
+    P('S1-JC').update(name_th='หน้าห้องบัตร สิริเวชรักษ์',short_th='หน้าห้องบัตร',name_en='In front of Registration',short_en='By Registration'); P('S1-JH').update(name_th='หน้าจุดวัดความดัน ชั้น 1',short_th='หน้าจุดวัดความดัน',name_en='By the blood pressure point',short_en='By blood pressure')
+    P('S1-HL').update(name_th='ทางเดินหน้าห้องตรวจ 101–105',short_th='หน้าห้องตรวจ',name_en='Aisle by exam rooms 101–105',short_en='By the exam rooms'); P('S1-GJ').update(name_th='หน้าห้องเจาะเลือดเดิม สิริเวชรักษ์ ชั้น 1',short_th='หน้าห้องเจาะเลือดเดิม',name_en='By the closed blood draw room',short_en='By the old blood draw room')
+    P('S1-GP').update(room_th='ห้อง 101–105 เรียงตามผนัง โต๊ะซักประวัติอยู่หน้าห้อง',room_en='Rooms 101–105 run along the wall, with history desks in front.'); P('S1-REC').update(room_th='เวชระเบียนผู้ป่วยนอก ช่อง 1–5 ช่อง 2 เป็นช่องทางด่วน',room_en='Outpatient Registration, windows 1–5. Window 2 is the fast lane.')
+    P('S1-SCR').update(room_th='โต๊ะอยู่ข้างเสา ใต้ป้ายสีเขียว รับหนังสือส่งตัวที่นี่ด้วย',room_en='The desk is beside the column under the green sign. Referral letters are received here too.'); P('S1-PHARM').update(room_th='ช่องรับยา 1–3 ติดกันกับช่องยื่นใบสั่งยา',room_en='Windows 1–3, next to the prescription window.')
+    P('S1-W').update(room_th='ป้ายประตู 5 อยู่ที่ประตูชั้นใน ถัดจากลิฟต์',room_en='The Door 5 sign is on the inner door, just past the lifts.'); P('S1-ENTRY')['say']=[*P('S1-ENTRY').get('say',[]),'ประตู 1 สิริเวชรักษ์']
+    J('S1-XM',S,1,93,47,'โถงหน้าห้องบัตร ฝั่งหน้าตึก','โถงหน้าห้องบัตร','Hall by Registration, front side','Hall by Registration'); J('S1-XK',S,1,88,47,'โถงข้างจุดคัดกรอง','ข้างจุดคัดกรอง','By the screening point','By screening'); J('S1-GK',S,1,90,13.5,'หน้าห้อง 106 และ 107','หน้าห้อง 106','By rooms 106 and 107','By room 106'); J('S1-MA',S,1,110,13.5,'โถงอายุรกรรม ด้านใน','โถงอายุรกรรม','Internal Medicine hall, inner side','Medicine hall'); J('S1-MB',S,1,110,38,'โถงอายุรกรรม หน้าโต๊ะซักประวัติ','โถงซักประวัติ','Internal Medicine hall, history desks','History desks')
+    R('S1-INJ',S,1,82.5,13.5,0,'ห้องฉีดยาทำแผล สิริเวชรักษ์ ชั้น 1','ฉีดยาทำแผล','Injection and Dressing Room','Injection Room','drop',['ฉีดยา','ทำแผล','ล้างแผล','ห้อง 109','injection','dressing'],room_th='ห้อง 109 ข้างช่องการเงิน',room_en='Room 109, beside the cashier.',**W('S1-GP'))
+    R('S1-BP',S,1,95,33,90,'จุดวัดความดัน สิริเวชรักษ์ ชั้น 1','จุดวัดความดัน','Blood Pressure Point, Floor 1','Blood Pressure','pulse',['วัดความดัน','ความดัน','ชั่งน้ำหนัก','blood pressure'],room_th='ระหว่างห้อง 101 กับช่องเวชระเบียน',room_en='Between room 101 and the Registration windows.',**W('S1-GP'))
+    R('S1-KQ',S,1,83,37.5,0,'ตู้กดบัตรอัตโนมัติ ในโถงสิริเวชรักษ์','ตู้กดบัตร','Smart Kiosks, inside the hall','Smart Kiosks','desk',['ตู้กดบัตร','ตู้คิว','บัตรคิว','ตู้อัตโนมัติ','kiosk'],room_th='มี 3 ตู้ ข้างจุดคัดกรอง',room_en='3 kiosks beside the screening point.',**W('S1-GP')); J('S1-KJ',S,1,81,37.5,'ข้างตู้กดบัตร ในโถง','ข้างตู้กดบัตร','By the smart kiosks','By the kiosks')
+    R('S1-PHC',S,1,95,47,90,'ห้องเภสัชกรให้คำปรึกษาด้านยา','ปรึกษาเรื่องยา','Pharmacist Consultation','Pharmacist Consultation','pill',['ปรึกษาเรื่องยา','เภสัชกร','ปรึกษายา','pharmacist'],room_th='ข้างช่องเวชระเบียน 5',room_en='Beside Registration window 5.',**W('S1-GP'))
+    R('S1-ECG',S,1,108.5,38,270,'ห้องตรวจคลื่นไฟฟ้าหัวใจ','คลื่นไฟฟ้าหัวใจ','ECG Room','ECG','pulse',['คลื่นไฟฟ้าหัวใจ','คลื่นหัวใจ','ตรวจหัวใจ','ekg','ecg'],room_th='ฝั่งอายุรกรรม ตรงข้ามโต๊ะซักประวัติ',room_en='Internal Medicine side, facing the history desks.',**W('S1-MED'))
+    to('S1-MED',112.5,38,90); P('S1-MED').update(room_th='โต๊ะซักประวัติอยู่กลางโถง เลขห้องตรวจอยู่ที่ประตู',room_en='The history desks are in the middle of the hall. Room numbers are on the doors.')
+    J('S1-FJ',S,1,82.5,17.5,'ข้างช่องการเงิน','ข้างการเงิน','Beside the cashier','By the cashier'); w('S1-PHARM','S1-FIN','S1-FJ','S1-INJ','S1-GK','S1-GJ','S1-HL','S1-GP','S1-JH','S1-JC','S1-XM',**SH); w('S1-DG','S1-GK',**SH); w('S1-JE','S1-JH','S1-BP',**SH); w('S1-JC','S1-REC',**SH)
+    w('S1-XA','S1-XK','S1-XM','S1-PHC','S1-XC','S1-XB',**SH); w('S1-JE','S1-XK',**SH); w('S1-XA','S1-SCR',**SH); cut(('S1-JP','S1-XE')); w('S1-JP','S1-KJ','S1-XE',**SH); w('S1-KJ','S1-KQ',**SH)
+    # ทางเชื่อม 2 โถงด้านใน: ทางเดินแคบหลังห้องน้ำ ประตูกระจกติดป้าย แผนกอายุรกรรม 1-4
+    w('S1-GJ','S1-MA',cost_m=21,**SH); w('S1-MA','S1-JM','S1-JG',**SH); w('S1-D3','S1-MA',**SH); w('S1-JG','S1-MB','S1-XB',**SH); w('S1-MB','S1-MED',**SH); w('S1-MB','S1-ECG',**SH); P('S1-JM').update(name_th='หน้าห้องตรวจอายุรกรรม ด้านใน',short_th='หน้าห้องตรวจ',name_en='By the inner medicine exam rooms',short_en='By the exam rooms')
+    P('N-WC').update(room_th='จากโถงตรวจทั่วไป ออกประตูหลังแล้วเลี้ยวขวา',room_en='From the general hall, go out of the rear door and turn right.')
+    # ชั้น 2: ออกประตูกระจกข้างลิฟต์ไประเบียงนอกตึก เลี้ยวขวาเลียบผนัง แล้วเลี้ยวซ้ายข้ามพื้นไม้ไปทางเชื่อม
+    off('S2-NJ'); N[:]=[q for q in N if q['id']!='S2-NJ']; to('S2-W',70,33); cut(('S2-ND','N2-SC')); w('N2-SC','S2-ND','S2-W')
+    P('S2-W').update(name_th='ระเบียงหน้าประตูข้างลิฟต์ ชั้น 2',short_th='ระเบียงข้างลิฟต์',name_en='Balcony outside the lift lobby, Floor 2',short_en='Balcony by the lifts'); P('S2-ND').update(name_th='ปากทางเชื่อม พื้นไม้ ชั้น 2',short_th='ปากทางเชื่อม พื้นไม้',name_en='Start of the link, wooden floor, Floor 2',short_en='Start of the link')
+    # ชั้น 3: จุดวัดความดันและห้องทำแผล ข้างประตูไประเบียง
+    R('S3-BP',S,3,81,21.5,270,'จุดวัดความดัน สิริเวชรักษ์ ชั้น 3','จุดวัดความดัน','Blood Pressure Point, Floor 3','Blood Pressure','pulse',['วัดความดัน','ความดัน','ชั่งน้ำหนัก','วัดส่วนสูง','blood pressure'],room_th='ข้างประตูไประเบียงทางเชื่อม',room_en='Beside the door to the link terrace.'); R('S3-DRS',S,3,83,21.5,0,'ห้องทำแผล คลินิกศัลยกรรม','ห้องทำแผล','Dressing Room, Surgery Clinic','Dressing Room','drop',['ทำแผล','ล้างแผล','ตัดไหม','dressing'],room_th='ถัดจากจุดวัดความดัน',room_en='Next to the blood pressure point.'); w('S3-OPDS','S3-BP','S3-DRS')
+    P('S3-NK').update(name_th='ประตูไประเบียงทางเชื่อม ชั้น 3',short_th='ประตูไประเบียง',name_en='Door to the link terrace, Floor 3',short_en='Terrace door')
+    # ตึกฉุกเฉิน ชั้น 1: ห้องน้ำอยู่ระหว่างหัวมุมกับ PMC ไม่ใช่ตรงมุมโถง และศูนย์ส่งต่ออยู่ในโถงรอ ข้างประตูห้องฉุกเฉิน
+    cut(('E1-HD','E1-WC'),('E1-HB','E1-HD'),('E1-PMC','E1-HF')); J('E1-WJ','ER',1,-37,33,'หน้าทางเข้าห้องน้ำ ตึกฉุกเฉิน','หน้าห้องน้ำ','By the toilets, Emergency Building','By the toilets'); to('E1-WC',-37,35.5,180); w('E1-HF','E1-WJ','E1-PMC'); w('E1-WJ','E1-WC'); P('E1-WC').update(room_th='ก่อนถึง PMC มีห้องน้ำผู้พิการ',room_en='Just before PMC. An accessible toilet is available.')
+    P('E1-HD').update(name_th='หัวมุมทางเดิน ข้างศูนย์ส่งต่อ',short_th='หัวมุมข้างศูนย์ส่งต่อ',name_en='Corridor corner by the Referral Center',short_en='Corner by Referral')
+    say=P('E1-REF').get('say',[]); N[:]=[q for q in N if q['id']!='E1-REF']; R('E1-REF','ER',1,-54,42,90,'ศูนย์ประสานส่งต่อ','ศูนย์ส่งต่อ','Referral Center','Referral Center','desk',say,room_th='ในโถงรอตึกฉุกเฉิน ข้างประตูห้องฉุกเฉิน',room_en='In the Emergency waiting hall, beside the Emergency Department door.'); w('E1-HB','E1-REF','E1-HD')
+    P('E1-ER').update(room_th='ประตูห้องฉุกเฉินอยู่ด้านในของโถง ข้างศูนย์ส่งต่อ',room_en='The Emergency Department door is further inside the hall, beside the Referral Center.')
+    R('E1-OBS','ER',1,-24,44.5,180,'ห้องสังเกตอาการ ตึกฉุกเฉิน','ห้องสังเกตอาการ','Observation Room, Emergency Building','Observation Room','bed',['สังเกตอาการ','observation'],room_th='สุดโถงลิฟต์ โปรดแจ้งเจ้าหน้าที่ก่อนเข้า',room_en='At the end of the lift hall. Please tell the staff before you go in.'); w('E1-K','E1-OBS')
 def er(G):   # แปลนอาคารอุบัติเหตุฉุกเฉิน ชั้น 1-4: x = -72 + แนว A1, y = 24.7 + แนว 1A
     N,E,P,n,w,v=[G[k] for k in('N','E','P','n','w','v')]; B='ER'; OK=dict(note_th='ตำแหน่งจากแปลน',note_en='from the plan')
     def J(i,f,x,y,th,sth,en): n(i,B,f,'junction',(x,y),th,sth,en,en); q=P(i); q['x'],q['y']=x,y
