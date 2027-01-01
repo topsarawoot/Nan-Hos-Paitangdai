@@ -13992,8 +13992,8 @@
     "geriatric",
     "elderly"
    ],
-   "room_th": "ย้ายมาตึกพิทักษ์ไทย ชั้น 2 ถามห้องที่งานธุรการ ปากทางเข้ามีขอบพื้น รถเข็นควรมีคนช่วยเข็น",
-   "room_en": "Moved to Phithak Thai, Floor 2. Please ask the office for the room. There is a small ledge at the entrance, so wheelchair users should have a helper.",
+   "room_th": "ย้ายมาตึกพิทักษ์ไทย ชั้น 2 ถามห้องที่งานธุรการ",
+   "room_en": "Moved to Phithak Thai, Floor 2. Please ask the office for the room.",
    "note_th": "ถึงชั้น 2 ของตึก",
    "note_en": "to Floor 2 of the building"
   },
@@ -18828,8 +18828,8 @@
    "checkpoint_img": null,
    "mark": 361,
    "lab": [
-    -1.6,
-    -2.9,
+    2.3,
+    -1.7,
     "start"
    ]
   },
@@ -20066,36 +20066,6 @@
    "y": -3,
    "checkpoint_img": null,
    "mark": 419
-  },
-  {
-   "id": "H2-CATH",
-   "name_th": "หน่วยตรวจสวนหัวใจและหลอดเลือด",
-   "short_th": "ห้องสวนหัวใจ",
-   "name_en": "Cardiac Catheterization Laboratory",
-   "short_en": "Cardiac Cath Lab",
-   "floor": 1,
-   "building": "CHA",
-   "type": "poi",
-   "x": 147,
-   "y": -3,
-   "door_heading": 90,
-   "qr": true,
-   "sign_heading": 90,
-   "icon": "pulse",
-   "say": [
-    "สวนหัวใจ",
-    "ห้องสวนหัวใจ",
-    "ฉีดสีหัวใจ",
-    "บอลลูนหัวใจ",
-    "cath lab",
-    "cardiac cath"
-   ],
-   "checkpoint_img": null,
-   "mark": 420,
-   "lab": [
-    0,
-    -2.9
-   ]
   },
   {
    "id": "H2-CHK",
@@ -22796,8 +22766,8 @@
    "checkpoint_img": null,
    "mark": 582,
    "lab": [
-    2.3,
-    3.6,
+    2.7,
+    0.9,
     "start"
    ]
   },
@@ -22938,10 +22908,10 @@
   },
   {
    "id": "Q2-EQ",
-   "name_th": "จุดยืม-คืนอุปกรณ์ใช้ที่บ้าน",
-   "short_th": "ยืม-คืนอุปกรณ์",
-   "name_en": "Home Equipment Lending and Return",
-   "short_en": "Home Equipment",
+   "name_th": "จุดยืม-คืนอุปกรณ์เยี่ยมบ้าน",
+   "short_th": "อุปกรณ์เยี่ยมบ้าน",
+   "name_en": "Home-Visit Equipment Lending",
+   "short_en": "Home-Visit Equipment",
    "floor": 2,
    "building": "PHI",
    "type": "poi",
@@ -22952,16 +22922,14 @@
    "sign_heading": 0,
    "icon": "desk",
    "say": [
-    "ยืมอุปกรณ์",
-    "คืนอุปกรณ์",
-    "ยืมคืนอุปกรณ์",
     "อุปกรณ์ใช้ที่บ้าน",
-    "ยืมเตียง",
-    "ยืมไม้เท้า",
+    "อุปกรณ์เยี่ยมบ้าน",
+    "เยี่ยมบ้าน",
+    "ยืมคืนอุปกรณ์",
     "home equipment"
    ],
-   "room_th": "ข้างหน้าต่างงานธุรการ ถัดจากบันได ปากทางเข้าตึกมีขอบพื้น รถเข็นควรมีคนช่วยเข็น",
-   "room_en": "Beside the office window, just past the stairs. There is a small ledge at the building entrance, so wheelchair users should have a helper.",
+   "room_th": "ข้างหน้าต่างงานธุรการ ถัดจากบันได สำหรับผู้ป่วยที่ทีมเยี่ยมบ้านดูแล ถ้ายืมอุปกรณ์ทั่วไปให้ไปศูนย์ยืมอุปกรณ์ ข้างศูนย์การเรียนรู้",
+   "room_en": "Beside the office window, just past the stairs. For home-visit patients. For other equipment, go to the Equipment Lending Center by the Learning Center.",
    "checkpoint_img": null,
    "mark": 593,
    "lab": [
@@ -23145,10 +23113,10 @@
   },
   {
    "id": "R3-CATH",
-   "name_th": "ห้องตรวจสวนหัวใจ (Cath Lab) อาคารรังสี",
-   "short_th": "ห้องสวนหัวใจ รังสี",
-   "name_en": "Cath Lab, Radiology Building",
-   "short_en": "Cath Lab, Radiology",
+   "name_th": "ห้องตรวจสวนหัวใจและหลอดเลือด (Cath Lab)",
+   "short_th": "ห้องสวนหัวใจ",
+   "name_en": "Cardiac Catheterization Laboratory",
+   "short_en": "Cardiac Cath Lab",
    "floor": 3,
    "building": "RAD",
    "type": "poi",
@@ -23166,8 +23134,8 @@
     "cath lab",
     "cardiac cath"
    ],
-   "room_th": "ตามเส้นสีเขียวบนผนัง ประตูอยู่ในโถงรอ",
-   "room_en": "Follow the green line on the wall. The door is in the waiting area.",
+   "room_th": "ย้ายมาจากตึกชยานันท์ ตามเส้นสีเขียวบนผนัง ประตูอยู่ในโถงรอ",
+   "room_en": "Moved here from the Chayanan Building. Follow the green line on the wall. The door is in the waiting area.",
    "checkpoint_img": null,
    "mark": 606,
    "lab": [
@@ -29663,17 +29631,6 @@
    "instruction_th": null
   },
   {
-   "id": "H2-SJ__H2-CATH",
-   "from": "H2-SJ",
-   "to": "H2-CATH",
-   "kind": "walk",
-   "distance_m": 16.0,
-   "heading_deg": 90,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
    "id": "N-RV__N-RV2",
    "from": "N-RV",
    "to": "N-RV2",
@@ -32972,7 +32929,7 @@
    "kind": "walk",
    "distance_m": 19.5,
    "heading_deg": 0,
-   "wheelchair_ok": false,
+   "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
   },
