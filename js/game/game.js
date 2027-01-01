@@ -19,6 +19,7 @@ const Game = (() => {
   async function lock(pin, salt) { // แปลงรหัสก่อนเก็บ
     try { const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(pin), 'PBKDF2', false, ['deriveBits']); return 'p' + hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode(salt), iterations: 60000 }, k, 128)); } catch { let h = 2166136261; for (let r = 0; r < 4000; r++) for (const c of salt + pin) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return 's' + h.toString(16); }
   }
+  for (const l of LV) for (const r of l.rules) r.text = r.text.replace(/ตึก 40 ปี/g, 'ตึก\u00a040\u00a0ปี'); // ไม่ให้ตัดบรรทัดกลางชื่อตึก
   let me = null; const sum = p => LV.reduce((t, L) => t + (p.scores[L.id]?.score || 0), 0), starsOf = p => LV.reduce((t, L) => t + (p.scores[L.id]?.stars || 0), 0), rec = id => me.scores[id] ||= { score: 0, stars: 0, got: 0, fails: 0, hints: 0 };
   const won = (l, p = me) => !!p.scores[l.id]?.score, before = l => l.level === 'special' ? null : PATH[l.no - 2], openTo = l => won(l) || !before(l) || won(before(l)); // ต้องผ่านด่านก่อนหน้า ด่าน Extra เล่นได้เลย
   // คะแนนที่เล่นไว้ก่อนมีดาวแบบใหม่: นับดาวใหม่จากเวลาเดิม
