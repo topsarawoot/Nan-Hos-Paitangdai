@@ -2923,13 +2923,13 @@
      ],
      [
       119,
-      -26,
+      -29.5,
       4,
-      8
+      11.5
      ],
      [
       119,
-      -29.5,
+      -33,
       4,
       7.5
      ],
@@ -2937,7 +2937,7 @@
       119,
       -50,
       4,
-      24.5
+      21
      ],
      [
       119,
@@ -3061,7 +3061,7 @@
      ],
      [
       113,
-      -26,
+      -33,
       10,
       4
      ],
@@ -3235,7 +3235,7 @@
      ],
      [
       107,
-      -26,
+      -33,
       10,
       4
      ],
@@ -3243,7 +3243,7 @@
       107,
       -40,
       4,
-      18
+      11
      ],
      [
       99,
@@ -8002,9 +8002,9 @@
     "*": [
      [
       112,
-      -39.5,
-      6.6,
-      13.1
+      -41.7,
+      6.8,
+      9.4
      ]
     ]
    },
@@ -8017,9 +8017,9 @@
    "blocks": [
     [
      112,
-     -39.5,
-     6.6,
-     13.1,
+     -41.7,
+     6.8,
+     9.4,
      0,
      1
     ]
@@ -19027,7 +19027,7 @@
    "building": "N",
    "type": "junction",
    "x": 121,
-   "y": -24,
+   "y": -31,
    "checkpoint_img": null,
    "mark": 366
   },
@@ -19544,7 +19544,7 @@
    "building": "N",
    "type": "poi",
    "x": 115,
-   "y": -24,
+   "y": -31,
    "door_heading": 0,
    "qr": true,
    "sign_heading": 0,
@@ -23501,7 +23501,7 @@
    "building": "N",
    "type": "junction",
    "x": 109,
-   "y": -24,
+   "y": -31,
    "checkpoint_img": null,
    "mark": 621
   },
@@ -29079,20 +29079,20 @@
    "instruction_th": null
   },
   {
-   "id": "N-XB__N-SJ2",
+   "id": "N-XB__N-HJ",
    "from": "N-XB",
-   "to": "N-SJ2",
+   "to": "N-HJ",
    "kind": "walk",
-   "distance_m": 4.0,
+   "distance_m": 7.5,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
   },
   {
-   "id": "N-SJ2__N-HJ",
-   "from": "N-SJ2",
-   "to": "N-HJ",
+   "id": "N-HJ__N-SJ2",
+   "from": "N-HJ",
+   "to": "N-SJ2",
    "kind": "walk",
    "distance_m": 3.5,
    "heading_deg": 0,
@@ -29101,11 +29101,11 @@
    "instruction_th": null
   },
   {
-   "id": "N-HJ__N-RV",
-   "from": "N-HJ",
+   "id": "N-SJ2__N-RV",
+   "from": "N-SJ2",
    "to": "N-RV",
    "kind": "walk",
-   "distance_m": 20.5,
+   "distance_m": 17.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -33400,7 +33400,7 @@
    "from": "N-SV",
    "to": "N-SD",
    "kind": "walk",
-   "distance_m": 14.0,
+   "distance_m": 7.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,

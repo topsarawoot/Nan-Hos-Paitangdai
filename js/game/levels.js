@@ -202,7 +202,7 @@ const GameLevels = (() => {
   for (const L of LEVELS) { const S = STORY[L.id], R = L.rules; Object.assign(L, S, { rules: R.map((r, i) => ({ ...r, ...S.rules[i] })) }); }
 
   // ลำดับที่เล่น: ง่ายไปยากในแต่ละระดับ (จำนวนช่วง + เงื่อนไขละ 3 + นาทีที่ใช้ draft/tests/game.js ตรวจให้) id เดิมไม่เปลี่ยน คะแนนเก่าจึงยังอยู่
-  const ORDER = [1, 2, 17, 3, 18, 19, 4, 20, 21, 5, 6, 8, 9, 10, 7, 11, 12, 14, 13, 15];
+  const ORDER = [1, 2, 17, 3, 18, 19, 20, 4, 21, 5, 6, 8, 9, 10, 7, 11, 12, 14, 13, 15];
   const PATH = ORDER.map(id => LEVELS.find(l => l.id === id)), EXTRA = LEVELS.filter(l => l.level === 'special'); PATH.forEach((l, i) => { l.no = i + 1; l.tag = `ด่าน ${i + 1}`; }); EXTRA.forEach((l, i) => { l.no = i + 1; l.tag = `Extra ${i + 1}`; }); LEVELS.sort((a, b) => (a.level === 'special') - (b.level === 'special') || a.no - b.no);
 
   // โหมดเดินอิสระ: ทุกอาคารทุกชั้นที่มีทางเดิน จุดที่ชิดกันเกินไป (ไม่ถึง 6 เมตร) รวมเหลือจุดเดียว
