@@ -48,7 +48,19 @@ await p.click('#cInM');await W(1500);ok('inside whole hospital',await p.evaluate
 await p.evaluate(()=>Campus.debug.tags.find(g=>g.e.onclick).e.click());await W(900);await p.click('#cPlan');await W(1200);const rm=await p.evaluate(()=>{const g=Campus.debug.tags.find(g=>/rm/.test(g.e.className)&&g.e.onclick&&g.e.style.visibility!=='hidden');if(!g)return 0;const r=g.e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,g.e.textContent]});if(rm){await p.mouse.click(rm[0],rm[1]);await W(900);ok('tap a room in 3D '+rm[2],(await st()).ui==='where');await p.click('#cBack');await W(500)}else ok('tap a room in 3D',false);
 await p.evaluate(a=>Campus.open({from:a[0],to:a[1]}),[s.from,s.to]);await W(300);
 await p.evaluate(a=>Campus.open({from:a[0],to:a[1]}),[D.a,D.t]);await W(900);
-await p.click('#cGo');await W(2500);s=await st();ok('start navigates',s.view==='nav'&&s.known);await p.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close()});await p.click('#quit');await W(1500);s=await st();ok('quit to home, start known',s.ui==='home'&&s.from===s.start);ok('here shown',await p.innerText('#hereT'));
+await p.click('#cGo');
+await p.waitForFunction(()=>app.S.view==='nav');
+s=await st();ok('start navigates',s.view==='nav'&&s.known);
+// Camera startup is asynchronous. Pick a direction after the dialog opens
+// so a late calibration dialog cannot cover Stop during the click.
+if (port==8140) {
+  await p.locator('#dCal[open] #calPick button').first().click();
+  await p.waitForSelector('#dCal',{state:'hidden'});
+} else {
+  await W(2500);
+  await p.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close()});
+}
+await p.click('#quit');await W(1500);s=await st();ok('quit to home, start known',s.ui==='home'&&s.from===s.start);ok('here shown',await p.innerText('#hereT'));
 await p.click('#hereX');await W(500);ok('forget here',!(await st()).known&&!await vis('#xHere'));
 await p.click('#openDesk');await W(500);ok('app name opens staff',(await st()).view==='desk');ok('same size heads',await p.evaluate(()=>{const [a,b]=document.querySelectorAll('.tab');return a.offsetWidth===b.offsetWidth&&a.offsetHeight===b.offsetHeight}));await p.click('#dkTiles [data-tab]');await W(200);ok('rooms of building',(await p.$$('#dkList [data-qr]')).length);await p.click('#dkBack');await p.click('#dkQ');await p.fill('#dkQ','ยา');await W(200);await p.click('#dkList [data-qr]');await W(300);ok('QR shown',(await st()).view==='pass');await p.click('#psBack');await W(300);ok('tiles again',await vis('#dkTiles'));await p.screenshot({path:'n3.png'});await p.click('#dkExit');await W(700);ok('staff exit',(await st()).ui==='home');
 await p.evaluate(()=>localStorage.setItem(Object.keys(localStorage).find(k=>/recent/.test(k))||'recent',''));
