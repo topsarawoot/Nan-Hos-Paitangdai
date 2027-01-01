@@ -29,12 +29,12 @@ const GameWorld = (() => {
 D && free(); fitStage = o; stand(); view = 'stage'; onFrame = null; if (still) frameOnce();
   }
   // ลานหน้าโรงพยาบาล (หน้าแรก): กล้องหมุนรอบกลุ่มตัวละคร ตัวละครอยู่กลางจอ ฉากหลังเลื่อนตามระยะใกล้ไกล
-  let lot = null, lotKeep = null; const TURN = .74;
+  let lot = null, lotKeep = null; const TURN = .84;
   function plaza(list, feet) { // feet = ตำแหน่งเท้าแถวหน้าบนจอ (พิกเซล)
     cast([]); const sky = NT.phase(); if (!lotKeep || lotKeep.sky !== sky) { razeLot(); const sc = new THREE.Scene(), b = GamePlaza.build(sky), crowd = new THREE.Group(); lights(sc, 1); const d = light(sc, sky, .25); sc.children[0].groundColor.lerp(new THREE.Color('#f3e6cf'), .8); d.castShadow = true; d.shadow.mapSize.set(2048, 2048); Object.assign(d.shadow.camera, { left: -58, right: 58, top: 46, bottom: -40, near: 20, far: 620 }); d.shadow.camera.updateProjectionMatrix(); d.shadow.bias = -.0005; d.shadow.normalBias = .12; d.target.position.set(0, 0, -22); d.position.add(d.target.position); sc.add(d.target, b.g, crowd); lotKeep = { sc, b, crowd, sun: d, sky, lit: 0, yaw: 0, goal: 0, rest: 0 }; }
     lot = lotKeep; lot.feet = feet; lot.yaw = lot.goal = 0; lot.spin = 0; for (const [k, x, z = 0, s = 1, m = 'idle', turn = 0] of list) { const P = hero(k), g = new THREE.Group(); g.add(P.g); g.position.set(x, 0, z); g.scale.setScalar(s); P.g.rotation.y = turn; const b = blob(.72); b.position.y = .05; g.add(b); lot.crowd.add(g); actors.push({ P, g, mood: m, seed: Math.random() * 6, turn, pop: now }); } Object.assign(scam, { fov: 44, near: 1, far: 480 }); scam.updateProjectionMatrix(); stand(); if (still) { frameOnce(); frameOnce(); }
   }
-  function razeLot() { if (!lotKeep) return; lotKeep.sun.shadow.map?.dispose(); lotKeep.b.g.traverse(o => { if (o.isMesh && !o.isInstancedMesh) o.geometry.dispose(); }); lotKeep = null; }
+  function razeLot() { if (!lotKeep) return; lotKeep.sun.shadow.map?.dispose(); lotKeep.b.g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.shared) o.geometry.dispose(); }); lotKeep = null; }
   function orbit(dt) {
     const k = 1 - Math.exp(-dt * 7); lot.rest += dt; if (lot.hold) lot.rest = 0; else { lot.goal += lot.spin * dt; lot.spin *= Math.exp(-dt * 3.2); } lot.goal = clamp(lot.goal, -TURN, TURN); lot.yaw = lerp(lot.yaw, lot.goal, still ? 1 : k); const a = lot.yaw + (still ? 0 : Math.sin(now * .42) * .045 * clamp(lot.rest - .6, 0, 1)), R = lot.R; scam.position.set(Math.sin(a) * R, 5, Math.cos(a) * R); scam.lookAt(0, 3, 0); lot.crowd.rotation.y = a * .94; lot.b.tick(now);
   }
