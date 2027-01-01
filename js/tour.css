@@ -1,0 +1,71 @@
+#tour {
+  position:absolute; inset:0; z-index:40; isolation:isolate; overflow:hidden;
+  background:light-dark(#eee6f1,#23152d); color:var(--ink); font-size:17px;
+  --card:light-dark(#fff,#2b1834); --outline:light-dark(#ddcce6,#795b88);
+  display:grid; grid-template-columns:minmax(0,1fr); align-content:end; gap:10px;
+  padding:0 var(--edge) calc(12px + env(safe-area-inset-bottom,0px));
+}
+#tour button { cursor:pointer; min-width:48px; min-height:48px; touch-action:manipulation }
+#tour button:focus-visible { outline:3px solid #f2cf1c; outline-offset:2px }
+#tour button:disabled { opacity:.4; cursor:default }
+#tView { position:absolute; inset:0; touch-action:none; cursor:grab; user-select:none }
+#tView:active { cursor:grabbing }
+#tView #gl { pointer-events:none; visibility:visible }
+#tour .tc {
+  background:var(--card); border:1px solid var(--outline);
+  box-shadow:0 3px 5px #2d17361a,0 10px 26px -10px #2d173672;
+}
+#tour .tTop {
+  position:absolute; left:var(--edge); right:var(--edge); top:calc(12px + env(safe-area-inset-top,0px));
+  display:flex; gap:7px; align-items:flex-start; pointer-events:none;
+}
+#tour .tTop button { pointer-events:auto }
+#tX { flex:none; width:50px; height:50px; border-radius:50%; display:grid; place-items:center }
+#tName { min-height:50px; display:flex; align-items:center; gap:6px; padding:5px 12px 5px 7px; border-radius:25px; font-size:17px; font-weight:700; line-height:1.2 }
+#tName img { width:32px; height:32px }
+#tMap { margin-left:auto; flex:none; position:relative; width:100px; height:116px; padding:3px 3px 19px; border-radius:20px; overflow:hidden }
+#tMap.big { position:absolute; right:0; top:0; width:min(76vw,300px); height:min(78vw,318px); padding-bottom:25px }
+#tMap svg { width:100%; height:100%; border-radius:16px; display:block; background:light-dark(#f5eff8,#24132b) }
+#tMap b { position:absolute; bottom:2px; left:50%; transform:translateX(-50%); padding:2px 10px; background:#4a2852; color:#fff; font-size:16px; line-height:1.2; border-radius:10px }
+#tMap rect { fill:light-dark(#e5d7ed,#4b3158) }
+#tMap path { fill:none; stroke-linecap:round; stroke-linejoin:round }
+#tMap .tw { stroke:light-dark(#fff,#765882) }
+#tMap .tr { stroke:light-dark(#73358e,#dbabff) }
+#tMap g path { fill:#bf134a; stroke:#fff; stroke-width:.55 }
+#tWalk {
+  position:relative; justify-self:center;
+  width:100px; height:78px; display:grid; place-items:center; background:transparent;
+}
+#tWalk svg { width:88px; transform:perspective(220px) rotateX(40deg) rotate(var(--angle,0deg)); filter:drop-shadow(0 5px 2px #24083175) }
+#tWalk.vertical svg { transform:rotate(var(--angle,0deg)) }
+#tWalk path { fill:white; stroke:#672581; stroke-width:5; stroke-linejoin:round }
+#tCard {
+  position:relative; width:100%; max-width:520px; justify-self:center;
+  border-radius:26px; padding:13px; display:grid; gap:10px;
+}
+#tBar { height:6px; border-radius:6px; background:light-dark(#eee1f4,#53355f); overflow:hidden }
+#tBar i { display:block; height:100%; width:calc(var(--p)*100%); border-radius:inherit; background:var(--hot) }
+#tour .tLine { display:flex; align-items:flex-start; justify-content:space-between; gap:6px; padding-inline:4px; line-height:1.32 }
+#tSay b { display:block; font-size:21px; text-wrap:balance }
+#tSay span { display:block; font-size:16px; color:var(--soft); margin-top:3px; line-height:1.4 }
+#tNo { flex:none; color:var(--hot); font-weight:700; font-variant-numeric:tabular-nums }
+#tour .tActions { display:grid; grid-template-columns:54px 1fr 80px; gap:7px }
+#tour.arrived .tActions { grid-template-columns:54px 1fr }
+#tour .tActions button { border-radius:18px; padding:5px 3px; min-height:60px; line-height:1.25 }
+#tour .alt { background:light-dark(#f5eef9,#42264e); color:var(--hot); border-color:var(--outline) }
+#tour #tNext { background:#702c90; color:#fff; font-size:20px }
+#tAuto { display:grid; gap:0; place-items:center; font-size:16px; font-weight:600 }
+#tAuto svg.i { width:21px; height:21px }
+#tAuto[aria-pressed=true] { border:2px solid var(--hot); text-decoration:underline }
+@media(max-width:374px) {
+  #tMap { width:90px; height:107px }
+  #tName { font-size:16px }
+  #tName img { width:27px; height:27px }
+  #tSay b { font-size:20px }
+  #tCard { padding:11px; gap:8px }
+}
+@media(max-height:520px) {
+  #tour .tTop { top:5px }
+  #tCard { gap:4px; padding:7px }
+  #tour { gap:0 }
+}
