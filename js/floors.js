@@ -43,12 +43,13 @@ const Floors = (() => {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix);
     return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   }
+  const car = () => boxes([[-1.5, -1.5, 3, 3, 0, WALL + .5, COLOR.lift]]);
   function build(b, f, y) { // หนึ่งชั้นของหนึ่งตึก วางที่ระดับ y เมตร
     const p = plan(b, f), L = [...p.floor[1].map(r => [...r, -.35, .06, COLOR.room]), ...p.floor[2].map(r => [...r, -.35, .1, COLOR.hall]), ...p.walls.map(r => [...r, 0, WALL, COLOR.wall])];
-    for (const n of p.spots) { const [x, z] = inset(n); if (n.type === 'lift') L.push([x - 1.5, z - 1.5, 3, 3, 0, WALL + .5, COLOR.lift]); else if (n.type === 'stairs') for (let i = 0; i < 4; i++) L.push([x - 1.5, z - 1.5 + i * .75, 3, .75, 0, .5 + i * .5, COLOR.stairs]); else L.push([x - 1.7, z - 1.7, 3.4, 3.4, 0, .3, COLOR.spot]); }
-    const m = boxes(L); m.position.y = y; m.userData = { b: b.id, room: f }; return m;
+    const lifts = []; for (const n of p.spots) { const [x, z] = inset(n); if (n.type === 'lift') lifts.push([x, z]); else if (n.type === 'stairs') for (let i = 0; i < 4; i++) L.push([x - 1.5, z - 1.5 + i * .75, 3, .75, 0, .5 + i * .5, COLOR.stairs]); else L.push([x - 1.7, z - 1.7, 3.4, 3.4, 0, .3, COLOR.spot]); }
+    const m = boxes(L); m.position.y = y; m.userData = { b: b.id, room: f }; for (const [x, z] of lifts) { const c = car(); c.position.set(x, 0, z); c.userData.lift = [x, z]; m.add(c); } return m; // กล่องลิฟต์แยกชิ้น ตอนนำทางจะได้เลื่อนขึ้นลงได้
   }
   // ฝาปิดตึกที่ถูกลดความสูง
   const cap = b => { const m = boxes((b.blocks || [[...b.plates['*'][0], 0]]).filter(r => !r[4]).map(r => [r[0], r[1], r[2], r[3], 0, .1, ['#e7dcee', '#cdbad9']])); m.position.y = LOW - .02; m.visible = false; m.userData = { cap: b.id }; return m; };
-  return { build, cap, plan, nodes, inset, plates, LOW };
+  return { build, car, cap, plan, nodes, inset, plates, LOW };
 })();

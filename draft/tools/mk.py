@@ -603,5 +603,6 @@ B[S]['plates'].update({f:[[68.7,3.4,54,51],[71,54,19.6,8.4]] for f in '2345'}); 
 for i,wd in(('N',2),('W',2),('K',3)):
     st=geo.strips(N,E,m['buildings'],{i},wd); B[i]['plates']={'*':st.get('1',[]),**{f:r for f,r in st.items() if f!='1'}}
 geo.labels(N,m['buildings'])
+m['geo']={k:json.load(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..','geo.json')))[k] for k in ('lat0','lon0','bearing','kx','ky')}   # ค่าแปลง GPS เป็นตำแหน่งบนแผนที่ ใช้ใน js/gps.js
 json.dump(m,open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..','map.json'),'w'),ensure_ascii=False,indent=1)
 print(len(N),'nodes',len(E),'edges',sum(1 for q in N if q.get('qr')),'signs', 'link len',round((1328-1177)*K,1))

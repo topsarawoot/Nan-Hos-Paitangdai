@@ -5,7 +5,7 @@
 // ตัวตึกสร้างจาก buildings ใน map.json เพิ่มหรือย้ายตึกได้โดยไม่ต้องแก้โค้ด
 const Campus = (() => {
   const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), H = 4.4, still = matchMedia('(prefers-reduced-motion: reduce)');
-  const C = { from: null, to: null, pick: 'to', b: null, f: 1, find: false, plan: false, turn: false, moved: false, prev: null, inside: false, F: 1, nav: null }, // inside = เปิดหลังคาทั้งโรงพยาบาลที่ชั้น F nav = กำลังนำทาง { st ขั้นทั้งหมด, i ขั้นที่อยู่, d ระยะบนเส้น, to ระยะที่กำลังไป, inside, look ชั้นที่แตะดูเอง, over ยังดูภาพรวม }
+  const C = { from: null, to: null, pick: 'to', b: null, f: 1, only: null, find: false, plan: false, turn: false, moved: false, prev: null, inside: false, F: 1, nav: null }, // inside = เปิดหลังคาทั้งโรงพยาบาลที่ชั้น F nav = กำลังนำทาง { st ขั้นทั้งหมด, i ขั้นที่อยู่, d ระยะบนเส้น, to ระยะที่กำลังไป, inside, look ชั้นที่แตะดูเอง, over ยังดูภาพรวม }
     // find = ช่องพิมพ์เปิดอยู่ turn = ลากแล้วหมุน moved = ผู้ใช้ขยับภาพเอง prev = มุมก่อนเปิดป๊อปอัป
     ZOOM = [50, 950], A = () => window.app, n = id => A().node(id);
   let ren = null, scene, cam, root, path, dots = [], tags = [], night = null, dead = false, loop = 0, orbit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, d: 200, ox: 0, oy: 0 }, goal = null, pts = [], cuts = new Map(), rooms = new Map();
@@ -107,7 +107,7 @@ const Campus = (() => {
       if (!b.blocks) for (const q of (b.plates[1] || []).slice(1)) own(box(q[2], H, q[3], q[0] + q[2] / 2, H / 2, q[1] + q[3] / 2, [side(2, 1), side(2, 1), roof, roof, side(3, 1), side(3, 1)]));
       const en = !b.blocks && M.nodes.find(k => k.building === b.id && k.type === 'entry'); if (en) own(box(9, .5, 6, en.x, 3.7, en.y, lam({ color: '#f2cf1c' })));
       const tileOf = () => skins.tile ||= paint(64, 64, (x, w, h) => { x.fillStyle = '#d3ced2'; x.fillRect(0, 0, w, h); x.fillStyle = '#b3adb3'; x.fillRect(0, 0, w, 9); x.fillRect(0, 32, w, 9); x.fillStyle = '#c3bdc3'; x.fillRect(0, 0, 3, h); }), plain = {}; for (const q of b.parts || []) if (q[6][0] === '#') (plain[q[6]] ||= []).push(q); for (const c in plain) own(boxes(plain[c], lam({ color: c })));
-      for (const [px, pz, pw, pd, p0, ph, c] of (b.parts || []).filter(q => q[6][0] !== '#')) if (c.startsWith('hip:')) { const [, col, k] = c.split(':'); own(hip(px, pz, pw, pd, p0, ph, col, +k, tileOf())); } else if (c.startsWith('roof:')) { const [, k, wall, tint] = c.split(':'); gable(px, pz, pw, pd, p0, ph, +k, wall, tileOf(), tint).forEach(own); } else own(box(pw, ph, pd, px + pw / 2, p0 + ph / 2, pz + pd / 2, c.startsWith('skin:') ? (m => [m, m, roof, roof, m, m])(side(Math.max(1, Math.round(Math.max(pw, pd) / 6)), Math.max(1, Math.round(ph / 5)), c.slice(5))) : c === 'chevron' ? lam({ map: skins.chev ||= chevron() }) : c.startsWith('text:') ? lam({ map: words(c.slice(5), Math.max(pw, pd), ph) }) : /^(glass|plaque|gold|sign):/.test(c) ? (([k, t]) => { const e = lam({ color: { glass: '#262a34', plaque: '#8b8186', gold: '#a8bcc0', sign: '#8f8d99' }[k] }), f = lam({ map: { glass, plaque, gold, sign }[k](t, Math.max(pw, pd), ph) }); return pw > pd ? [e, e, e, e, f, f] : [f, f, e, e, e, e]; })(c.split(':')) : null)); // ชิ้นส่วนเด่นของตึก เช่น กันสาด แผงไม้
+      for (const [px, pz, pw, pd, p0, ph, c] of (b.parts || []).filter(q => q[6][0] !== '#')) if (c.startsWith('hip:')) { const [, col, k] = c.split(':'); own(hip(px, pz, pw, pd, p0, ph, col, +k, tileOf())); } else if (c.startsWith('roof:')) { const [, k, wall, tint] = c.split(':'); gable(px, pz, pw, pd, p0, ph, +k, wall, tileOf(), tint).forEach(own); } else own(box(pw, ph, pd, px + pw / 2, p0 + ph / 2, pz + pd / 2, c.startsWith('skin:') ? (m => [m, m, roof, roof, m, m])(side(Math.max(1, Math.round(Math.max(pw, pd) / 6)), Math.max(1, Math.round(ph / 5)), c.slice(5))) : c === 'chevron' ? lam({ map: skins.chev ||= chevron() }) : c.startsWith('text:') ? Object.assign(lam({ map: words(c.slice(5), Math.max(pw, pd), ph) }), { userData: { word: '#fbf9fb' } }) : /^(glass|plaque|gold|sign):/.test(c) ? (([k, t]) => { const e = lam({ color: { glass: '#262a34', plaque: '#8b8186', gold: '#a8bcc0', sign: '#8f8d99' }[k] }), f = lam({ map: { glass, plaque, gold, sign }[k](t, Math.max(pw, pd), ph) }); f.userData.word = { glass: '#262a34', plaque: '#8b8186', gold: '#a8bcc0', sign: '#8f8d99' }[k]; return pw > pd ? [e, e, e, e, f, f] : [f, f, e, e, e, e]; })(c.split(':')) : null)); // ชิ้นส่วนเด่นของตึก เช่น กันสาด แผงไม้
       if ((b.frame ?? !b.context) || weight(b) >= 5) pts.push(...[0, 1].flatMap(i => [0, 1].flatMap(j => [0, h + 6].map(y => new THREE.Vector3(x + w * i, y, z + d * j)))));
     }
     // ทางเชื่อมระหว่างตึก: [x, y, กว้าง, ลึก, [ระดับพื้นแต่ละชั้น]]
@@ -135,7 +135,27 @@ const Campus = (() => {
   function focus() {
     const N = C.nav; if (C.b) { const b = A().bld(C.b); return { b, f: C.f || 1, h: lvl(b, C.f || 1) }; }
     if (N?.look) { const b = A().bld(N.look.b); return { b, f: N.look.f, h: lvl(b, N.look.f) }; }
-    const k = N ? n(N.i < N.st.length ? N.st[N.i].from : C.to) : n(C.from), b = A().bld(k.building), out = b.walkway || b.hidden; return { b: out ? null : b, f: k.floor, h: lvl(b, k.floor), at: k };
+    const k = N?.z ? { building: N.z.b, floor: N.z.f } : N ? n(N.i < N.st.length ? N.st[N.i].from : C.to) : n(C.from), b = A().bld(k.building), out = b.walkway || b.hidden; return { b: out ? null : b, f: k.floor, h: lvl(b, k.floor), at: k };
+  }
+  // แบ่งเส้นทางตามที่ที่กำลังเดิน: ตึก ชั้น และอยู่นอกอาคารหรือไม่ [{ d0, d1, b, f, out }] ระยะเดียวกับ C.nav.d
+  function zones(st) {
+    const M = marks(), Z = [], add = (d0, d1, k, f, open) => { if (d1 - d0 < .01) return; const b = A().bld(k.building), out = !!(open || b.walkway || b.hidden), l = Z[Z.length - 1]; if (l && l.b === b.id && l.f === f && l.out === out) l.d1 = d1; else Z.push({ d0, d1, b: b.id, f, out }); };
+    st.forEach((s, i) => { const a = M[i], b = M[i + 1], p = n(s.from), q = n(s.to);
+      if (s.kind !== 'walk') { const m = a + (b - a) * (q.floor > p.floor ? .82 : .04); add(a, m, p, p.floor); return add(m, b, q, q.floor); } // ขึ้น: เปิดหลังคาเมื่อใกล้ถึง ลง: เปิดก่อน กล่องลิฟต์จึงไม่โดนพื้นบัง
+      const P = [p], E = s.edges || []; for (const e of E) P.push(n(e.from === P[P.length - 1].id ? e.to : e.from)); if (P.length < 2) P.push(q); const len = P.slice(1).map((k, j) => Math.hypot(k.x - P[j].x, k.y - P[j].y)), sum = len.reduce((x, y) => x + y, 0) || 1; let d = a;
+      len.forEach((l, j) => { const w = (b - a) * l / sum, o = E[j]?.outdoor; add(d, d + w / 2, P[j], P[j].floor, o); add(d + w / 2, d + w, P[j + 1], P[j + 1].floor, o); d += w; }); });
+    for (let i = 1; i < Z.length - 1; i++) if (Z[i].d1 - Z[i].d0 < 6 && Z[i].out !== Z[i - 1].out && Z[i - 1].out === Z[i + 1].out) Object.assign(Z[i], { out: Z[i - 1].out, b: Z[i - 1].b, f: Z[i - 1].f }); // ผ่านแค่ไม่กี่ก้าว ไม่ต้องสลับไปมา
+    return Z;
+  }
+  function sync() { // อัปเดตว่าตอนนี้อยู่ตรงไหน โหมดอัตโนมัติสลับใน/นอกอาคารให้ คืนค่าว่าเปลี่ยนที่หรือไม่
+    const N = C.nav; if (!N || N.over || !path.userData.mark) return false; N.Z ||= zones(N.st); const z = N.Z.find(z => N.d < z.d1 - 1e-6) || N.Z[N.Z.length - 1], o = N.z; if (!z) return false; N.z = z; if (N.auto && !N.look) N.inside = !z.out; return !o || o.out !== z.out || o.f !== z.f || !z.out && o.b !== z.b;
+  }
+  // กล่องลิฟต์สีเหลืองเลื่อนขึ้นลงพร้อมจุดบอกตำแหน่ง คืนตำแหน่งของจุด
+  function ride() {
+    const N = C.nav, U = path.userData, P = U.at(N.d), M = marks(); let i = 0; while (i < N.st.length - 1 && N.d >= M[i + 1] - 1e-6) i++; const s = N.st[i], on = !N.over && s.kind === 'lift' && N.d < M[i + 1] - 1e-6; let q = null;
+    if (on) { const k = (N.d - M[i]) / (M[i + 1] - M[i] || 1), e = lim(Math.min(k, 1 - k) / .08, 0, 1), at = n(s.from), l = at.type === 'lift' ? at : A().map.nodes.filter(k => k.type === 'lift' && k.building === at.building && k.floor === at.floor).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))[0] || at; q = Floors.inset(l);
+      if (!U.car) { U.car = Floors.car(); Object.assign(U.car.material, { depthTest: false, transparent: true, fog: false }); U.car.renderOrder = 22; path.add(U.car); } U.car.position.set(q[0], P.y - .9, q[1]); P.x += (q[0] - P.x) * e; P.z += (q[1] - P.z) * e; }
+    if (U.car) U.car.visible = on; for (const m of rooms.values()) for (const c of m.children) if (c.userData.lift) c.visible = !q || Math.hypot(c.userData.lift[0] - q[0], c.userData.lift[1] - q[1]) > 2; return P;
   }
   const level = (b, h) => { let f = 1; while (f < b.floors && lvl(b, f + 1) <= h + 1.6) f++; return f; }; // ชั้นที่อยู่ระดับเดียวกันของอีกตึก เลขชั้นอาจไม่ตรงกัน
   const opened = () => !!(C.nav ? C.nav.inside : C.b || (mode() === 'route' ? C.solo : C.inside));
@@ -211,7 +231,7 @@ const Campus = (() => {
     const dt = Math.min(.2, (t - (clock || t)) / 1000); clock = t; if (slide(dt)) last = ''; walk(dt);
     if (goal) { goal.t0 ||= t; goal.k = Math.min(1, (t - goal.t0 + 8) / goal.ms); const k = 1 - Math.pow(1 - goal.k, 3); for (const q in orbit) orbit[q] = goal.a[q] + (goal.b[q] - goal.a[q]) * k; if (goal.k === 1) goal = null; }
     place(orbit); if (dots.length) { const L = path.userData.len, S = path.userData.at; dots.forEach((o, i) => { o.position.copy(S(((still.matches ? 0 : t * .014) + i * L / dots.length) % L)); o.visible = path.userData.h == null || Math.abs(o.position.y - path.userData.h) < 1.4; }); } const now = Object.values(orbit).map(v => v.toFixed(4)).join() + w + h + night; if (now === last && !dots.length) return void (cancelAnimationFrame(loop), loop = requestAnimationFrame(frame)); last = now; ren.render(scene, cam); // นิ่งแล้วไม่วาดซ้ำ ประหยัดแบตเตอรี่
-    const v = new THREE.Vector3(), used = [], box0 = c.getBoundingClientRect(); for (const id of ['cTop', 'cSheet', 'cPop', 'cCtl', 'cLvl', 'cMode', 'xTop', 'xHere', 'xDock', 'nTop', 'nFoot']) if (!$(id).hidden && $(id).offsetWidth) { const q = $(id).getBoundingClientRect(); used.push([q.left - box0.left - 6, q.top - box0.top - 6, q.right - box0.left + 6, q.bottom - box0.top + 6]); }
+    const v = new THREE.Vector3(), used = [], box0 = c.getBoundingClientRect(); for (const id of ['cTop', 'cSheet', 'cPop', 'cCtl', 'cLvl', 'cMode', 'cAutoBox', 'xTop', 'xHere', 'xDock', 'nTop', 'nFoot']) if (!$(id).hidden && $(id).offsetWidth) { const q = $(id).getBoundingClientRect(); used.push([q.left - box0.left - 6, q.top - box0.top - 6, q.right - box0.left + 6, q.bottom - box0.top + 6]); }
     for (const g of tags) {
       if (g.near && orbit.d > g.near) { g.e.style.visibility = 'hidden'; continue; }
       let half, th, gx, gy, r, hit; g.box ||= (g.b && g.e.querySelector('small') ? [true, false] : [false]).map(m => { g.e.classList.toggle('mini', m); return [g.e.offsetWidth, g.e.offsetHeight, m]; });
@@ -307,11 +327,27 @@ const Campus = (() => {
     const here = u === 'home' && C.from && n(C.from); $('xHere').hidden = !here; if (here) $('hereT').innerHTML = `${L('คุณอยู่ที่', 'You are at')}<b>${esc(A().nm(here))}</b>`;
     const past = u === 'home' ? A().recent().filter(x => x.id !== C.from).slice(0, 3) : []; $('recent').hidden = !past.length; // ห้องที่ไปล่าสุด อยู่ในเครื่องนี้เท่านั้น ลบเองใน 7 วัน
     $('recentList').innerHTML = past.map(x => `<button data-pick="${x.id}">${A().ic('clock')}<span>${esc(A().sh(n(x.id)))}</span></button>`).join('') + (past.length ? `<button id="recentClear" aria-label="${L('ล้างที่ไปล่าสุด', 'Clear recent places')}">${A().ic('close')}</button>` : '');
+    const gps = window.Gps?.on && !dead; $('gpsGo').hidden = !gps || u !== 'where' || !!C.gps; $('gpsBox').hidden = !C.gps || u !== 'where'; $('xHint').hidden = !!C.gps; if (u !== 'where' && C.gps) gpsOff(true);
     if (u === 'route') modes(); side();
+  }
+  /* ---------- หาจุดที่ยืนด้วย GPS ---------- */
+  function gpsOff(quiet) { window.Gps?.cancel(); C.gps = null; if (halo) { root?.remove(halo); halo = null; } $('gpsBox').hidden = true; if (!quiet) render(false, true); }
+  let halo = null; function gpsRing() { // วงฟ้า = บริเวณที่น่าจะอยู่ตามความคลาดเคลื่อนของ GPS
+    if (halo) { root.remove(halo); halo = null; } const p = C.gps?.p; if (!p || dead) return; const r = Math.max(6, Math.min(60, p.acc)), m = o => new THREE.MeshBasicMaterial({ color: '#1f7fd6', transparent: true, depthTest: false, fog: false, ...o }); halo = new THREE.Group(); const a = new THREE.Mesh(new THREE.CircleGeometry(r, 48), m({ opacity: .2 })), b = new THREE.Mesh(new THREE.RingGeometry(r - .9, r, 64), m({ opacity: .95 })), c = new THREE.Mesh(new THREE.CircleGeometry(2.6, 32), m({ color: '#ffffff' })), d = new THREE.Mesh(new THREE.CircleGeometry(1.9, 32), m({})); [a, b, c, d].forEach((o, i) => { o.renderOrder = 30 + i; o.rotation.x = -Math.PI / 2; halo.add(o); }); halo.position.set(p.x, .6, p.y); root.add(halo); wake();
+  }
+  function gpsSay(t, s, ids = []) { $('gpsT').textContent = t; $('gpsS').textContent = s; $('gpsL').innerHTML = ids.map(({ n: k, d }) => `<button data-pick="${k.id}">${A().ic(k.icon || k.type)}<b>${esc(A().tie(A().nm(k)))}</b><small>${esc(A().tie(A().full(k)))} ${L(`ห่างราว\u00a0${Math.max(1, Math.round(d))}\u00a0เมตร`, `about ${Math.max(1, Math.round(d))}\u00a0m`)}</small></button>`).join(''); }
+  async function gpsFind() {
+    const my = C.gps = { p: null }; $('gpsBox').classList.add('find'); gpsSay(L('กำลังหาตำแหน่ง', 'Finding you'), L('ถือมือถือนิ่ง ๆ ถ้าอยู่ริมหน้าต่างหรือกลางแจ้งจะแม่นกว่า', 'Hold still. It works better outdoors or by a window.')); render(false, true);
+    try { const p = await Gps.find(q => { if (C.gps === my) $('gpsS').textContent = L(`ตอนนี้คลาดได้ราว ${Math.round(q.acc)} เมตร`, `Within about ${Math.round(q.acc)} m so far`); }); if (C.gps !== my) return; my.p = p; const r = Gps.near(p); $('gpsBox').classList.remove('find');
+      if (r.out) { gpsSay(L('ดูเหมือนคุณอยู่นอกโรงพยาบาล', 'You seem to be outside the hospital'), L('เข้ามาในเขตโรงพยาบาลก่อน หรือเลือกจุดเริ่มจากแผนที่', 'Come closer first, or choose a start on the map.')); my.p = null; }
+      else { gpsSay(L('คุณอยู่ใกล้จุดไหน', 'Which one are you near?'), L(`GPS คลาดได้ราว ${Math.round(p.acc)} เมตร และบอกชั้นไม่ได้ ถ้าอยู่ชั้นบน แตะตึกบนแผนที่แทน`, `GPS is within about ${Math.round(p.acc)} m and cannot tell the floor. If you are upstairs, tap the building instead.`), r.list); gpsRing(); }
+    } catch (why) { if (C.gps !== my || why === 'stop') return; $('gpsBox').classList.remove('find'); gpsSay(L('หาตำแหน่งไม่ได้', 'Could not find you'), why === 'denied' ? L('ยังไม่ได้อนุญาตให้ใช้ตำแหน่ง เปิดสิทธิ์ตำแหน่งของเว็บนี้ก่อน หรือสแกนป้าย QR', 'Location is not allowed. Turn it on for this site, or scan a QR sign.') : why === 'none' ? L('หน้านี้ใช้ GPS ไม่ได้ ลองสแกนป้าย QR หรือแตะบนแผนที่', 'GPS is not available here. Scan a QR sign or tap the map.') : L('ไม่มีสัญญาณ GPS ตรงนี้ ลองสแกนป้าย QR หรือแตะบนแผนที่', 'No GPS signal here. Scan a QR sign or tap the map.')); }
+    render(false, true); if (my.p) { const p = my.p, g = Math.max(26, Math.min(60, p.acc * 1.6)); requestAnimationFrame(() => requestAnimationFrame(() => { if (C.gps !== my) return; gpsRing(); C.moved = true; fly(frameOn([[-g, -g], [g, -g], [-g, g], [g, g]].map(([a, b]) => new THREE.Vector3(p.x + a, 0, p.y + b)), baseYaw(), 1.02), false, 700); wake(); })); } $('gpsL').querySelector('button')?.focus({ preventScroll: true });
   }
   // ปุ่มสลับ นอกอาคาร/ในอาคาร และปุ่มเลือกชั้น ที่เดียวกันทุกขั้น
   function side() {
     const N = C.nav, can = !dead && !C.b && (N || C.pick && !C.find), on = N ? N.inside : C.inside; $('cLeft').hidden = !can; if (!can) return;
+    $('cAutoBox').hidden = !N; if (N) { $('cAuto').setAttribute('aria-pressed', N.auto); $('cHand').setAttribute('aria-pressed', !N.auto); }
     $('cOutM').setAttribute('aria-pressed', !on); $('cInM').setAttribute('aria-pressed', !!on);
     const F = N && on ? focus() : null, list = !on ? [] : N ? F.b ? A().floorsOf(F.b) : [] : Array.from({ length: Math.max(...real().map(b => b.floors)) }, (_, i) => i + 1), at = N ? F?.f : C.F;
     $('cLvl').hidden = list.length < 2; $('cLvl').innerHTML = `<small>${L('ชั้น', 'Floor')}</small>` + list.reverse().map(f => `<button data-l="${f}" style="--f:${A().ftone(f)}" aria-pressed="${f === at}" aria-label="${A().fl(f)}">${f}</button>`).join('');
@@ -328,7 +364,7 @@ const Campus = (() => {
   function labels() { // ป้ายชื่อทั้งหมดบนแผนที่ มีแค่ชื่อตึกกับชื่อห้อง ไม่มีประตู
     tags = []; $('c3tags').replaceChildren(); const N = C.nav, on = opened(), F = on && (N || C.b || mode() === 'route') ? focus() : null, set = C.pick && C[other()] && n(C[other()]), way = N || mode() === 'route' ? onWay() : null, P = path.userData.pts;
     if (set) { const b = A().bld(set.building), p = new THREE.Vector3(set.x, b.walkway ? 1 : roofOf(b), set.y); C.pick === 'from' ? flagAt(set.id, p) : meAt(p, L('คุณอยู่ที่นี่', 'You are here')); }
-    if (N) { flagAt(C.to, P[P.length - 1].clone(), true); N.me = meAt(path.userData.at(N.d)); }
+    if (N) { flagAt(C.to, P[P.length - 1].clone(), true); N.me = meAt(ride()); }
     else if (way && P) { meAt(P[0].clone(), A().sh(n(C.from))); flagAt(C.to, P[P.length - 1].clone()); }
     if (way && P && !F) floorTags();
     if (!N && way && path.userData.fork?.length) { const o = 1 - C.way, w = ways()[o], g = tag(`<b>${L('ทาง', 'Way')} ${o + 1}</b><small>${mins(w.st)}</small>`, path.userData.fork[0], 'way2', () => setWay(o)); g.rank = .2; g.alts = path.userData.fork; }
@@ -374,15 +410,21 @@ const Campus = (() => {
     if (!has) $('cRooms').innerHTML = list.length ? list.map(([f, r]) => `<section data-f="${f}">${list.length > 1 || b.floors > 1 ? `<h3>${A().fl(f)}${C.from && n(C.from).building === b.id && n(C.from).floor === f && !who ? ` <small>${L('คุณอยู่ชั้นนี้', 'You are on this floor')}</small>` : ''}</h3>` : ''}<div class="rows">${r.map(k => `<button data-pick="${k.id}">${A().ic(k.icon || k.type)}<b>${esc(A().nm(k))}</b></button>`).join('')}</div></section>`).join('') : `<p class="say">${L('ยังไม่มีห้องของตึกนี้ในแอป', 'No rooms in this building yet')}</p>`;
     $('cPlan').setAttribute('aria-pressed', C.plan); $('cPlan').innerHTML = `${A().ic(C.plan ? 'list' : 'layers')}<span>${C.plan ? L('รายชื่อ', 'List') : dead ? L('ผัง', 'Plan') : L('ดูห้อง 3 มิติ', '3D rooms')}</span>`; $('cRooms').hidden = C.plan; $('cpMap').hidden = !C.plan || !dead; $('cPop').classList.toggle('slim', C.plan && !dead);
     if (C.plan && dead) A().maps($('cpMap'), [{ b: C.b, f: C.f }], { at: C.from && !who ? C.from : null, dest: C.to, tap: true });
-    if (!has) $('cRooms').scrollTop = 0;
+    if (!has) $('cRooms').scrollTop = 0; only();
   }
-  const mark = () => { for (const b of $('cFloors').querySelectorAll('button')) { const on = +b.dataset.f === C.f; if (on && b.getAttribute('aria-pressed') !== 'true') b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); b.setAttribute('aria-pressed', on); } };
+  // กดเลขชั้น = แสดงเฉพาะชั้นนั้น กดซ้ำ = กลับมาแสดงทั้งหมด ความสูงแผ่นคงเดิม ปุ่มจึงอยู่ใต้นิ้วที่เดิม
+  function only() {
+    const f = C.plan ? null : C.only, R = $('cRooms'); if (f != null && !R.style.minHeight) R.style.minHeight = `${R.offsetHeight}px`; if (f == null) R.style.minHeight = ''; for (const s of R.querySelectorAll('section')) s.hidden = f != null && +s.dataset.f !== f;
+    const who = C.pick === 'from'; R.querySelector('.again')?.remove(); if (f != null) R.insertAdjacentHTML('beforeend', `<p class="again">${L(`กดเลข ${f} อีกครั้งเพื่อดูทุกชั้น`, `Press ${f} again to see every floor`)}</p>`); $('cPopS').textContent = f != null ? L(`เฉพาะชั้น ${f}`, `Floor ${f} only`) : who ? L('คุณอยู่ใกล้ห้องไหน', 'Which room are you near?') : L('จะไปห้องไหน', 'Which room?'); mark();
+  }
+  function tapFloor(f) { if (C.plan) return toFloor(f); const off = C.only === f, was = C.f; C.only = off ? null : f; C.f = f; only(); if (off) return toFloor(f); $('cRooms').scrollTop = 0; if (was !== f) refloor(); }
+  const mark = () => { for (const b of $('cFloors').querySelectorAll('button')) { const on = +b.dataset.f === C.f; if (on && !b.classList.contains('at')) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); b.classList.toggle('at', on); b.setAttribute('aria-pressed', C.plan ? on : +b.dataset.f === C.only); } };
   const refloor = () => { if (dead) return; aim(); labels(); requestAnimationFrame(() => { document.documentElement.style.setProperty('--cbot', '14px'); view(); wake(); }); }; // เปลี่ยนชั้นในป๊อปอัป ตึกบนแผนที่เปิดชั้นนั้นตาม
   let hold = 0; // กดเลขชั้นแล้วรายการกำลังเลื่อน อย่าเพิ่งเปลี่ยนเลขตาม
   function toFloor(f) { const was = C.f; C.f = f; if (was !== f) refloor(); if (C.plan) return popup(); mark(); const s = $('cRooms').querySelector(`[data-f="${f}"]`); if (s) { hold = Date.now() + 600; $('cRooms').scrollTo({ top: s.offsetTop, behavior: still.matches ? 'auto' : 'smooth' }); } }
 
   const blur = () => document.activeElement?.closest?.('#cEnds') && document.activeElement.blur(), wipe = () => { $('cqFrom').value = $('cqTo').value = ''; $('cFound').hidden = true; $('cFound').replaceChildren(); };
-  function enter(b, floor) { if (A().bld(b).walkway) return; const o = C[C.pick]; if (!C.b) C.prev = { ...(goal ? goal.b : orbit) }; C.b = b; C.plan = false; C.find = false; wipe(); blur(); $('campus').dataset.pop = ''; const f = C.f = floor || (o && n(o).building === b ? n(o).up || n(o).floor : 0) || (C.inside && C.F <= A().bld(b).floors ? C.F : 0); render(); if (f) toFloor(f); }
+  function enter(b, floor) { if (A().bld(b).walkway) return; const o = C[C.pick]; if (!C.b) C.prev = { ...(goal ? goal.b : orbit) }; C.b = b; C.only = null; C.plan = false; C.find = false; wipe(); blur(); $('campus').dataset.pop = ''; const f = C.f = floor || (o && n(o).building === b ? n(o).up || n(o).floor : 0) || (C.inside && C.F <= A().bld(b).floors ? C.F : 0); render(); if (f) toFloor(f); }
   function leave() { C.b = null; const o = C.prev; C.prev = null; render(false, !!o); if (o) { C.moved = true; fly(o); } }
   const next = () => { C.pick = !C.to ? 'to' : !C.from ? 'from' : null; C.b = C.prev = null; C.find = false; wipe(); blur(); }; // ถามปลายทางก่อนเสมอ
   function choose(id) {
@@ -400,15 +442,15 @@ const Campus = (() => {
   function search(t) {
     const on = !!t.trim(), who = C.pick === 'from'; $(who ? 'cFrom' : 'cTo').classList.toggle('text', !!t); $('cFound').hidden = !C.find; $('cFound').scrollTop = 0; let r = null;
     if (!on) { const M = A().map, skip = A().pl(C[other()]), ids = (who ? [...(M.hot_from || []), ...M.nodes.filter(k => k.type === 'entry').map(k => k.id)] : M.hot).filter((id, i, l) => n(id) && l.indexOf(id) === i && A().pl(id) !== skip).slice(0, 3); // ยังไม่พิมพ์ แสดงที่ยอดนิยม 3 ที่
-      $('cFound').innerHTML = (who ? `<div class="quick"><button data-scan>${A().ic('scan')}<b>${L('สแกนป้าย QR', 'Scan a QR')}</b></button><button data-map>${A().ic('map')}<b>${L('แตะบนแผนที่', 'Tap the map')}</b></button></div>` : '') + `<h3>${who ? L('จุดเริ่มยอดนิยม', 'Popular starts') : L('สถานที่ยอดนิยม', 'Popular places')}</h3>` + ids.map(line).join(''); }
+      $('cFound').innerHTML = (who ? `<div class="quick"><button data-scan>${A().ic('scan')}<b>${L('สแกน QR', 'Scan QR')}</b></button><button data-map>${A().ic('map')}<b>${L('แตะแผนที่', 'Map')}</b></button>${window.Gps?.on && !dead ? `<button data-gps>${A().ic('gps')}<b>GPS</b></button>` : ''}</div>` : '') + `<h3>${who ? L('จุดเริ่มยอดนิยม', 'Popular starts') : L('สถานที่ยอดนิยม', 'Popular places')}</h3>` + ids.map(line).join(''); }
     else { r = roomSearch.match(t); const lost = r.lost || [], q = t.trim().toLowerCase(), more = who ? A().map.nodes.filter(k => ['lift', 'stairs'].includes(k.type) && (k.name_th.includes(q) || k.name_en.toLowerCase().includes(q))).map(k => k.id) : [], ids = r.ids = [...new Set([...r.ids, ...more])];
       $('cFound').innerHTML = r.kind === 'urgent' ? `<div id="urgent" role="alert"><b>${L('บอกเจ้าหน้าที่ใกล้ที่สุดทันที', 'Tell the nearest staff member now')}</b><p>${L('เรียกคนข้าง ๆ ให้ช่วยได้เลย<br>ถ้าอยู่คนเดียว โทร', 'Ask anyone beside you for help.<br>If you are alone, call')} <a href="tel:1669">1669</a></p></div>` : ids.length ? ids.map(line).join('') : `<p class="say">${lost.length ? esc(lost[0].to_th ? L(`${lost[0].name_th} ย้ายไป${lost[0].to_th}แล้ว ไม่ได้อยู่ที่นี่`, `${A().nm(lost[0])} has moved to ${lost[0].to_en}. It is not at this site.`) : L(`${lost[0].name_th} ย้ายแล้ว ยังไม่มีที่ใหม่ในแผนที่ โทรถาม 054-719000`, `${A().nm(lost[0])} has moved. Please call 054-719000.`)) : L('ไม่พบห้องนี้ ลองคำอื่น หรือแตะที่แผนที่', 'No room found. Try another word, or tap the map.')}</p>${roomSearch.call}`; }
     fitFound(); return r;
   }
   /* ---------- นำทางบนแผนที่ 3 มิติ ทีละช่วง ---------- */
   // ในตึกไม่มี GPS ผู้ใช้กด "ถัดไป" เองเมื่อเดินถึง เริ่มจากมุมนอกอาคาร แล้วกดตึกหรือปุ่ม "ในอาคาร" เพื่อเปิดดูชั้นที่กำลังเดิน
-  function navStart() { const st = steps(); if (!st || dead) return; C.nav = { st, i: 0, d: 0, to: 0, t: 0, play: false, inside: !outside(st), look: null, over: outside(st) }; navShow(); navSay(); if (!C.nav.inside) A().tip(L('กดเล่นหรือลากแถบเพื่อดูทาง กด "ในอาคาร" เพื่อเห็นข้างใน', 'Press play or drag the bar to watch the way. "Inside" opens the buildings.'), 4200); }
-  function navShow() { render(); hud(); }
+  function navStart() { const st = steps(); if (!st || dead) return; C.nav = { st, i: 0, d: 0, to: 0, t: 0, play: false, inside: !outside(st), look: null, over: outside(st), auto: C.auto !== false }; navShow(); navSay(); if (!C.nav.inside) A().tip(C.nav.auto ? L('กดเล่นหรือลากแถบเพื่อดูทาง แผนที่สลับในและนอกอาคารให้เอง', 'Press play or drag the bar. The map opens and closes buildings as you go.') : L('กดเล่นหรือลากแถบเพื่อดูทาง กด "ในอาคาร" เพื่อเห็นข้างใน', 'Press play or drag the bar to watch the way. "Inside" opens the buildings.'), 4200); }
+  function navShow() { sync(); render(); hud(); }
   function hud() {
     const N = C.nav, s = N.st[N.i], end = n(C.to), last = N.i === N.st.length - 1, up = end.up && end.up !== end.floor;
     $('nTurn').innerHTML = A().ic(s ? s.turn : 'check'); $('nSay').textContent = s ? s.title : A().tie(L(`ถึง${end.name_th}${/[\w)]$/.test(end.name_th) ? ' ' : ''}แล้ว`, `Arrived at ${A().nm(end)}`)); $('nSub').textContent = s ? s.sub : up ? A().climb(end) ? L(`อยู่ชั้น\u00a0${end.up} ขึ้นบันไดในตึกต่อ`, `It is on Floor\u00a0${end.up}, by stairs`) : L(`อยู่ชั้น\u00a0${end.up} ของตึกนี้`, `It is on Floor\u00a0${end.up} of this building`) : A().full(end);
@@ -422,8 +464,8 @@ const Campus = (() => {
     N.i = lim(N.i + k, 0, N.st.length); N.to = N.i ? path.userData.mark[N.i - 1] : 0; N.look = null; N.over = N.seen = false; if (N.i === 1 && k > 0) A().visit(C.to); navShow(); navSay();
   }
   function navStop() { C.nav = null; window.speechSynthesis?.cancel(); }
-  function walk(dt) { const N = C.nav; if (N?.play) return seek(N.t + dt, true); if (!N || N.d === N.to) return; const v = Math.max(9, Math.abs(N.to - N.d) * 2.4), k = v * dt; N.d = still.matches || Math.abs(N.to - N.d) <= k ? N.to : N.d + Math.sign(N.to - N.d) * k; put(); N.t = timeAt(N.d); bar(); }
-  const put = () => { const N = C.nav; if (N.me) N.me.p.copy(path.userData.at(N.d)); last = ''; };
+  function walk(dt) { const N = C.nav; if (N?.play) return seek(N.t + dt, true); if (!N || N.d === N.to) return; const M = marks(), i = M.findIndex((m, j) => N.d >= m - 1e-6 && N.d < M[j + 1] - 1e-6), lift = N.st[i]?.kind === 'lift' && Math.abs(N.to - N.d) < M[i + 1] - M[i] + 1, v = lift ? (M[i + 1] - M[i]) / 1.7 : Math.max(9, Math.abs(N.to - N.d) * 2.4), k = v * dt; N.d = still.matches || Math.abs(N.to - N.d) <= k ? N.to : N.d + Math.sign(N.to - N.d) * k; put(); N.t = timeAt(N.d); bar(); }
+  const put = () => { const N = C.nav; const p = ride(); if (N.me) N.me.p.copy(p); last = ''; if (sync() && (N.auto || N.inside)) navShow(); };
 
   /* ---------- แถบเลื่อนดูทาง ตั้งแต่ต้นทางถึงปลายทาง ---------- */
   // N.at = เวลาเริ่มของแต่ละช่วงในแถบ (วินาทีที่ใช้เล่น ไม่ใช่เวลาเดินจริง) ช่วงสั้นยังนานพอให้อ่านและฟังทัน
@@ -444,7 +486,7 @@ const Campus = (() => {
     const N = C.nav, U = path.userData, pitch = N.inside ? 1.02 : .82; if (N.over) return fly(frameOn([...U.pts, ...U.pts.map(p => p.clone().setY(p.y + 10))], innerWidth >= 860 ? -.42 : -.98, .8, 90), now);
     if (N.look) { const F = focus(); return fly(frameOn(around(...footprint(F.b, F.f), F.h, F.h + 3), orbit.yaw, 1), now); }
     const a = U.at(N.i ? U.mark[N.i - 1] : 0), b = N.i < N.st.length ? U.at(U.mark[N.i]) : a, w = N.st[N.i]?.kind === 'walk' ? N.st[N.i] : N.st.slice(N.i).find(s => s.kind === 'walk') || N.st[N.i - 1], g = N.inside ? 11 : 20, y = Math.min(a.y, b.y);
-    fly(frameOn(around(Math.min(a.x, b.x) - g, Math.min(a.z, b.z) - g, Math.abs(a.x - b.x) + g * 2, Math.abs(a.z - b.z) + g * 2, y, y + (N.i >= N.st.length - 1 ? 7 : 2)), w?.h != null ? -w.h * Math.PI / 180 : orbit.yaw, pitch), now, 800);
+    fly(frameOn(around(Math.min(a.x, b.x) - g, Math.min(a.z, b.z) - g, Math.abs(a.x - b.x) + g * 2, Math.abs(a.z - b.z) + g * 2, y, Math.max(a.y, b.y) + (N.i >= N.st.length - 1 ? 7 : 2)), w?.h != null ? -w.h * Math.PI / 180 : orbit.yaw, pitch), now, 800);
   }
 
   function open({ from, to, ask } = {}) { if (C.nav) navStop(); const S = A().S; C.from = from ?? (S.known && !ask ? S.start : null); C.to = to ?? null; if (C.from === C.to) C.to = null; next(); A().show('campus'); render(true); } // ask = ให้บอกจุดเริ่มใหม่
@@ -452,6 +494,7 @@ const Campus = (() => {
 
   $('cBack').onclick = () => { if (C.find) return shutFind(); if (C.b) return leave(); if (C.pick && C.from && C.to) { C.pick = null; return render(); } A().home(); };
   $('xAsk').onclick = () => typeIn(C.pick); $('xMic').onclick = () => speakIn(C.pick);
+  $('gpsGo').onclick = gpsFind; $('gpsX').onclick = () => gpsOff(); $('gpsL').onclick = e => { const b = e.target.closest('button'); if (b) { const id = b.dataset.pick; gpsOff(true); choose(id); } };
   $('hereX').onclick = () => { A().S.known = false; A().home(); };
   $('recentList').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'recentClear') { A().forget(); return chrome('home'); } choose(b.dataset.pick); };
   $('c3dNav').onclick = navStart; $('nNext').onclick = () => navGo(1); $('nPrev').onclick = () => navGo(-1); $('nExit').onclick = () => { navStop(); render(); };
@@ -459,12 +502,13 @@ const Campus = (() => {
     q.onkeydown = e => { const k = { ArrowRight: 3, ArrowUp: 3, ArrowLeft: -3, ArrowDown: -3, PageUp: 10, PageDown: -10 }[e.key]; if (k) { e.preventDefault(); C.nav.play = false; seek(C.nav.t + k, true); wake(); } }; }
   $('nAr').onclick = () => { const N = C.nav, at = n(N.st[N.i].from).id, to = C.to; navStop(); A().launch(at, to); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && C.nav?.play) { C.nav.play = false; bar(); } });
-  $('cOutM').onclick = $('cInM').onclick = e => { const N = C.nav, on = e.currentTarget.id === 'cInM'; if (N) { N.inside = on; N.look = null; if (on) N.over = false; return navShow(); } if (C.inside === on) return; C.inside = on; render(false, C.moved); if (on) A().tip(L('ซูมเข้าเพื่อดูชื่อห้อง หรือแตะตึกเพื่อดูทีละตึก', 'Zoom in for room names, or tap one building'), 3200); };
+  $('cOutM').onclick = $('cInM').onclick = e => { const N = C.nav, on = e.currentTarget.id === 'cInM'; if (N) { N.auto = C.auto = false; N.inside = on; N.look = null; if (on) N.over = false; return navShow(); } if (C.inside === on) return; C.inside = on; render(false, C.moved); if (on) A().tip(L('ซูมเข้าเพื่อดูชื่อห้อง หรือแตะตึกเพื่อดูทีละตึก', 'Zoom in for room names, or tap one building'), 3200); };
+  $('cAuto').onclick = $('cHand').onclick = e => { const N = C.nav, on = e.currentTarget.id === 'cAuto'; if (!N || N.auto === on) return; N.auto = C.auto = on; if (on) { N.look = null; N.over = false; } navShow(); A().tip(on ? L('สลับในและนอกอาคารให้เองตามที่เดิน', 'Switches inside and outside as you walk') : L('เลือกในหรือนอกอาคารได้เอง', 'You choose inside or outside'), 2200); };
   $('cLvl').onclick = e => { const b = e.target.closest('button'); if (!b) return; const f = +b.dataset.l, N = C.nav; if (N) { const k = focus(); N.look = null; const t = focus(); N.look = t.b === k.b && t.f === f ? null : { b: k.b.id, f }; return navShow(); } C.F = f; render(false, true); };
   $('cScan').onclick = () => A().scanSign(false, C.pick === 'from' ? C.to : null);
-  $('cAll').onclick = leave; $('cPlan').onclick = () => { C.plan = !C.plan; popup(); refloor(); if (!C.plan) toFloor(C.f); };
-  $('cFloors').onclick = e => { const b = e.target.closest('button'); if (b) toFloor(+b.dataset.f); };
-  $('cRooms').addEventListener('scroll', () => { if (Date.now() < hold) return; const el = $('cRooms'), all = [...el.querySelectorAll('section')], end = el.scrollTop + el.clientHeight >= el.scrollHeight - 4, s = end && el.scrollTop > 4 ? all[all.length - 1] : all.filter(x => x.offsetTop <= el.scrollTop + 40).pop(); if (s && +s.dataset.f !== C.f) { C.f = +s.dataset.f; mark(); refloor(); } }, { passive: true });
+  $('cAll').onclick = leave; $('cPlan').onclick = () => { C.plan = !C.plan; if (C.only != null) C.only = C.f; popup(); refloor(); if (!C.plan) toFloor(C.f); };
+  $('cFloors').onclick = e => { const b = e.target.closest('button'); if (b) tapFloor(+b.dataset.f); };
+  $('cRooms').addEventListener('scroll', () => { if (Date.now() < hold || C.only != null) return; const el = $('cRooms'), all = [...el.querySelectorAll('section')], end = el.scrollTop + el.clientHeight >= el.scrollHeight - 4, s = end && el.scrollTop > 4 ? all[all.length - 1] : all.filter(x => x.offsetTop <= el.scrollTop + 40).pop(); if (s && +s.dataset.f !== C.f) { C.f = +s.dataset.f; mark(); refloor(); } }, { passive: true });
   for (const [K, k] of [['From', 'from'], ['To', 'to']]) {
     const q = $('cq' + K); q.addEventListener('focus', () => openFind(k)); q.addEventListener('input', () => { const t = q.value; openFind(k); q.value = t; search(t); });
     $('c' + K).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return q.focus(); if (b.dataset.clear) { q.value = ''; q.focus(); return search(''); } if (b.dataset.mic) speakIn(k); });
@@ -472,7 +516,7 @@ const Campus = (() => {
   $('cEnds').addEventListener('submit', e => { e.preventDefault(); blur(); });
   window.visualViewport?.addEventListener('resize', fitFound); addEventListener('resize', fitFound);
   $('cSwap').onclick = () => { [C.from, C.to] = [C.to, C.from]; next(); render(); };
-  for (const id of ['cFound', 'cRooms', 'cSheet']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.b) enter(b.dataset.b); else if (b.dataset.pick) choose(b.dataset.pick); else if (b.dataset.way) setWay(+b.dataset.way); else if ('map' in b.dataset) shutFind(true); else if ('scan' in b.dataset) { C.find = false; wipe(); blur(); A().scanSign(false, C.to); } });
+  for (const id of ['cFound', 'cRooms', 'cSheet']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.b) enter(b.dataset.b); else if (b.dataset.pick) choose(b.dataset.pick); else if (b.dataset.way) setWay(+b.dataset.way); else if ('gps' in b.dataset) { C.find = false; wipe(); blur(); gpsFind(); } else if ('map' in b.dataset) shutFind(true); else if ('scan' in b.dataset) { C.find = false; wipe(); blur(); A().scanSign(false, C.to); } });
   $('cpMap').addEventListener('click', e => { const h = e.target.closest('[data-room]'); if (h) { const k = n(h.dataset.room); if (C.pick === 'to' && ['lift', 'stairs', 'entry'].includes(k.type)) return A().tip(L('จุดนี้เป็นทางผ่าน แตะที่ห้องแทน', 'That is a passage. Tap a room instead.'), 2600); choose(k.id); } });
   $('cIn').onclick = () => zoomBy(.68); $('cOut').onclick = () => zoomBy(1 / .68); $('cFit').onclick = () => { if (C.nav?.look) { C.nav.look = null; return navShow(); } view(); controls(goal?.b.d); wake(); };
   $('cPan').onclick = $('cTurn').onclick = e => { C.turn = e.currentTarget.id === 'cTurn'; controls(); A().tip(C.turn ? L('ลากเพื่อหมุนภาพ', 'Drag to turn the map') : L('ลากเพื่อเลื่อนภาพ', 'Drag to move the map'), 1800); };

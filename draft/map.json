@@ -33440,5 +33440,12 @@
    "closed": false,
    "instruction_th": null
   }
- ]
+ ],
+ "geo": {
+  "lat0": 18.795312,
+  "lon0": 100.7882973,
+  "bearing": 38.02,
+  "kx": 105383.6,
+  "ky": 110652.0
+ }
 }

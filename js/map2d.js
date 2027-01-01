@@ -39,13 +39,13 @@ const Map2D = (() => {
     memo.set(key, o); return o;
   }
   // ตึกข้างเคียงที่ระดับเดียวกัน เห็นเป็นโครงจาง ๆ ให้รู้ว่าอยู่ตรงไหนของโรงพยาบาล
-  function around(zs) {
-    const on = new Set(zs.map(z => z.b)), e = level(zs[0]), near = []; let d = '', w = '', road = '';
+  function around(zs, full) { // full = วาดห้องของทุกตึกด้วย ไม่ใช่แค่โครง
+    const on = new Set(zs.map(z => z.b)), e = level(zs[0]), near = []; let d = '', w = '', road = '', inner = '';
     for (const b of A().map.buildings) {
       if (on.has(b.id)) continue; const L = b.levels || [0]; let f = -1, best = 1.8; for (let i = 0; i < b.floors; i++) { const k = Math.abs((L[i] ?? 0) - e); if (k < best) { best = k; f = i + 1; } } if (f < 1) continue;
-      const q = plates(b, f); if (!q.length) continue; const s = q.map(r => box(...r)).join(''); if (way(b)) { if (ROAD.test(b.id)) road += s; else w += s; } else { d += s; near.push({ b: b.id, f, r: q[0], q }); }
+      const q = plates(b, f); if (!q.length) continue; const s = q.map(r => box(...r)).join(''); if (way(b)) { if (ROAD.test(b.id)) road += s; else w += s; } else { const rich = full && !b.context && nodesOf({ b: b.id, f }).length > 0; if (rich) inner += floor({ b: b.id, f }); else d += s; near.push({ b: b.id, f, r: q[0], q, rich }); }
     }
-    return { svg: P('m-road', road) + P('m-way dim', w) + P('m-wayin dim', w) + P('m-near', d), near };
+    const dim = full ? '' : ' dim'; return { svg: P('m-road', road) + P('m-way' + dim, w) + P('m-wayin' + dim, w) + P('m-near', d) + inner, near };
   }
 
   /* ---------- เส้นทาง ---------- */
@@ -85,9 +85,10 @@ const Map2D = (() => {
       v.rot = o.rot || 0; const r = q.map(([x, y]) => turn(x, y)), lo = i => Math.min(...r.map(k => k[i])), hi = i => Math.max(...r.map(k => k[i])), a = lo(0), b = hi(0), c = lo(1), d = hi(1), w = W - pad[1] - pad[3], h = H - pad[0] - pad[2];
       v.s = Math.min(w / Math.max(4, b - a), h / Math.max(4, d - c), o.max || 13); const [X, Y] = turn((a + b) / 2 - (pad[3] - pad[1]) / 2 / v.s, (c + d) / 2 - (pad[0] - pad[2]) / 2 / v.s, v.rot); v.x = X; v.y = Y; v.paint();
     };
+    v.repaint = () => { draw(); v.paint(); };
     v.redraw = () => { drawn = ''; draw(); v.fit(); };
     function draw() {
-      const o = v.o, k = [o.zs.map(z => z.b + z.f), !!o.bare].join(); if (k !== drawn) { drawn = k; const c = o.bare ? { svg: '', near: [] } : around(o.zs); v.near = c.near; v.base = c.svg + o.zs.slice().sort((a, b) => way(bld(b.b)) - way(bld(a.b))).map(floor).join('').replaceAll('#HATCH', `#${hatch}`); }
+      const o = v.o, k = [o.zs.map(z => z.b + z.f), !!o.bare, !!o.full].join(); if (k !== drawn) { drawn = k; const c = o.bare ? { svg: '', near: [] } : around(o.zs, o.full); v.near = c.near; v.base = (c.svg + o.zs.slice().sort((a, b) => way(bld(b.b)) - way(bld(a.b))).map(floor).join('')).replaceAll('#HATCH', `#${hatch}`); }
       const A_ = A(), inAny = n => o.zs.some(z => inZ(n, z)); let s = v.base;
       const d = pl(o.dest), dn = d && A_.node(d); if (dn && inAny(dn)) { const p = plan(dn.building, dn.floor), r = p?.rm?.[d]; if (r != null) s += `<path class="m-goal" d="${poly(p.g[r], 1)}"/>`; }
       const works = A_.map.edges.filter(e => e.leave && inAny(A_.node(e.from)) && inAny(A_.node(e.to))); if (works.length) s += P('m-works', works.map(e => { const a = pos(A_.node(e.from)), b = pos(A_.node(e.to)); return `M${a.x} ${a.y}L${b.x} ${b.y}`; }).join('')); v.works = works;
@@ -99,19 +100,20 @@ const Map2D = (() => {
     v.tags = () => {
       if (!W) return; me(); const o = v.o, used = (o.keep?.(W, H) || []).slice(), items = [], dest = pl(o.dest); if (o.mute) { T.replaceChildren(); return; }
       const clash = b => used.some(u => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1]), inside = b => b[0] > 2 && b[1] > 2 && b[2] < W - 2 && b[3] < H - 2;
-      for (const z of o.zs) for (const n of nodesOf(z)) {
+      const own = o.zs.length, Z = o.full ? [...o.zs, ...v.near.filter(k => k.rich)] : o.zs, wideOut = o.full && v.s < 7; // ซูมออก ชื่อตึกมาก่อน ซูมเข้า ชื่อห้องมาก่อน
+      for (const [zi, z] of Z.entries()) for (const n of nodesOf(z)) {
         if (n.id !== dest && (n.type === 'junction' || n.id === pl(o.at) && !KIND[n.type])) continue; const on = n.id === dest, [x, y] = spot(n), wc = n.icon === 'wc', k = { x, y, n, t: A().sh(on && o.dest ? A().node(o.dest) : n), r: on ? 999 : RANK[wc ? 'wc' : n.type] || 50, c: on ? 'goal' : wc ? 'wc' : KIND[n.type] || 'poi', i: on ? 'flag' : n.icon || n.type, big: on, quiet: !on && (wc || KIND[n.type] === 'stairs' || KIND[n.type] === 'lift') };
         if (o.next && n.id === o.next.from) Object.assign(k, { r: 990, big: true, quiet: false, t: o.next.kind === 'lift' ? L_(`ลิฟต์ ไปชั้น ${A().node(o.next.to).floor}`, `Lift to floor ${A().node(o.next.to).floor}`) : L_(`บันได ไปชั้น ${A().node(o.next.to).floor}`, `Stairs to floor ${A().node(o.next.to).floor}`) });
         else if (o.prev && n.id === o.prev.to) Object.assign(k, { r: 985, quiet: false, t: o.prev.kind === 'lift' ? L_('ออกจากลิฟต์', 'Out of the lift') : L_('ออกจากบันได', 'Off the stairs') });
         else if (o.steps?.length && k.c === 'poi') k.r = 40;
-        items.push(k);
+        if (zi >= own) k.r *= .5; items.push(k);
       }
       if (o.next && !items.some(k => k.r === 990)) { const n = A().node(o.next.from), q = nodesOf({ b: n.building, f: n.floor }).filter(m => m.type === o.next.kind || m.type === 'lift' && o.next.kind === 'lift').sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y))[0], k = items.find(k => k.n === q), f = A().node(o.next.to).floor; if (k) Object.assign(k, { r: 990, big: true, quiet: false, t: o.next.kind === 'lift' ? L_(`ลิฟต์ ไปชั้น ${f}`, `Lift to floor ${f}`) : L_(`บันได ไปชั้น ${f}`, `Stairs to floor ${f}`) }); }
       if (v.works?.length) { const q = v.works.flatMap(e => [pos(A().node(e.from)), pos(A().node(e.to))]); items.push({ x: q.reduce((s, p) => s + p.x, 0) / q.length, y: q.reduce((s, p) => s + p.y, 0) / q.length, t: L_('ปิดปรับปรุง', 'Closed for works'), r: 900, c: 'works', i: null }); }
       const off = A().closed(); for (const e of A().map.edges) if ((e.closed && !e.leave || off.has(e.id)) && o.zs.some(z => inZ(A().node(e.from), z) || inZ(A().node(e.to), z))) { const a = pos(A().node(e.from)), b = pos(A().node(e.to)); items.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, t: L_('ปิด', 'Closed'), r: 890, c: 'works', i: 'x' }); }
       for (const z of o.zs) { const b = bld(z.b); if (!way(b)) for (const h of b.halls?.[z.f] || []) if (h[4] && v.s > 6.5) items.push({ x: h[0] + h[2] / 2, y: (h[6] ?? h[1] + h[3] / 2) - .8, t: L_(h[4], h[5]), r: 20, c: 'hall', i: null });
-        if (!way(b) && o.zs.filter(k => !way(bld(k.b))).length > 1) { const q = plates(b, z.f)[0]; items.push({ x: q[0] + q[2] / 2, y: q[1] + q[3] / 2, t: A().zoneName(z), r: 30, c: 'bld', i: null, roam: q }); } }
-      for (const k of v.near) items.push({ x: k.r[0] + k.r[2] / 2, y: k.r[1] + k.r[3] / 2, t: A().sh(bld(k.b)), r: 10, c: 'near', i: null, go: k });
+        if (!way(b) && (o.full && v.s < 4.6 || o.free && nodesOf(z).filter(n => n.type !== 'junction').length < 3 || o.zs.filter(k => !way(bld(k.b))).length > 1)) { const q = plates(b, z.f)[0]; items.push({ x: q[0] + q[2] / 2, y: q[1] + q[3] / 2, t: wideOut ? A().sh(b) : A().zoneName(z), r: wideOut ? 90 : 30, c: 'bld', i: null, roam: q }); } }
+      for (const k of v.near) items.push({ x: k.r[0] + k.r[2] / 2, y: k.r[1] + k.r[3] / 2, t: A().sh(bld(k.b)), r: wideOut && k.rich ? 85 : 10, c: k.rich ? 'near on' : 'near', i: null, go: k });
       if (v.me) { const [x, y] = v.px(v.me.x, v.me.y); used.push([x - 12, y - 12, x + 12, y + 12]); }
       if (o.steps?.length || o.line) for (const l of o.line || o.steps.filter(s => s.kind === 'walk').map(chain)) for (let i = 1; i < l.length; i++) { const [a, b] = v.px(l[i - 1].x, l[i - 1].y), [c, d] = v.px(l[i].x, l[i].y), n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / 14)); for (let k = 0; k <= n; k++) { const x = a + (c - a) * k / n, y = b + (d - b) * k / n; used.push([x - 4, y - 4, x + 4, y + 4]); } } // เส้นทางต้องเห็นตลอด ไม่มีป้ายทับ
       const out = []; v.hits = [];
@@ -158,12 +160,12 @@ const Map2D = (() => {
 
   /* ---------- แผนที่เต็มจอ: เลื่อน ซูม เปลี่ยนตึก เปลี่ยนชั้น แตะห้องเพื่อไป ---------- */
   let F = null, sel = null, mode = null, opener = null;
-  const ICON = { back: '<path d="M19 12H5M11 6l-6 6 6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', fit: '<path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/>' }, svg = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+  const ICON = { eye: '<path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>', eyeoff: '<path d="M9.800 5.800A9.500 9.500 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a17 17 0 0 1-3 3.700M6.300 7.500A16.500 16.500 0 0 0 2.500 12S6 18.500 12 18.500a9.300 9.300 0 0 0 4.500-1.200M10 10a3 3 0 0 0 4 4M4 4l16 16"/>', back: '<path d="M19 12H5M11 6l-6 6 6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', fit: '<path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/>' }, svg = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
   function shell() {
     if ($('m2')) return; const s = document.createElement('section'); s.id = 'm2'; s.hidden = true; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.tabIndex = -1;
-    s.innerHTML = `<div id="m2v"></div><div id="m2top"><button id="m2x">${svg('back')}</button><div><h2 id="m2t"></h2><p id="m2s"></p></div></div><div id="m2b" role="group"></div><div id="m2f" role="group"></div><div id="m2c"><button id="m2fit">${svg('fit')}</button><button id="m2in">${svg('plus')}</button><button id="m2out">${svg('minus')}</button></div><div id="m2k"><span><i>${A().ic('lift')}</i><em></em></span><span><i class="s">${A().ic('stairs')}</i><em></em></span><span><i class="h"></i><em></em></span></div><div id="m2card" aria-live="polite" hidden></div>`;
+    s.innerHTML = `<div id="m2v"></div><div id="m2top"><button id="m2x">${svg('back')}</button><div><h2 id="m2t"></h2><p id="m2s"></p></div></div><div id="m2b" role="group"></div><div id="m2f" role="group"></div><div id="m2c"><button id="m2eye"></button><button id="m2fit">${svg('fit')}</button><button id="m2in">${svg('plus')}</button><button id="m2out">${svg('minus')}</button></div><div id="m2k"><span><i>${A().ic('lift')}</i><em></em></span><span><i class="s">${A().ic('stairs')}</i><em></em></span><span><i class="h"></i><em></em></span></div><div id="m2card" aria-live="polite" hidden></div>`;
     document.body.append(s); const box = $('m2v'), P = new Map(); let gap = 0, moved = 0, last = 0;
-    $('m2x').onclick = () => close(); addEventListener('popstate', () => close(true)); $('m2in').onclick = () => F.zoom(1.5); $('m2out').onclick = () => F.zoom(1 / 1.5); $('m2fit').onclick = () => F.fit();
+    $('m2x').onclick = () => close(); addEventListener('popstate', () => close(true)); $('m2in').onclick = () => F.zoom(1.5); $('m2out').onclick = () => F.zoom(1 / 1.5); $('m2fit').onclick = () => F.fit(); $('m2eye').onclick = () => { full = !full; try { localStorage.setItem('m2.full', full ? '1' : '0'); } catch {} eye(); const o = { ...F.o, full }; F.o = o; F.repaint(); };
     s.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); if (sel) pick(null); else close(); } const k = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (k && e.target === box) { e.preventDefault(); F.move(...k); } if (e.key === '+' || e.key === '=') F.zoom(1.3); if (e.key === '-') F.zoom(1 / 1.3); if (e.key === 'Tab') { const q = [...s.querySelectorAll('button')].filter(b => b.offsetParent), i = q.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === q.length - 1) { e.preventDefault(); q[e.shiftKey ? q.length - 1 : 0].focus(); } } });
     box.tabIndex = 0; const at = e => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     box.addEventListener('pointerdown', e => { box.setPointerCapture(e.pointerId); P.set(e.pointerId, at(e)); moved = P.size > 1 ? 99 : 0; gap = 0; });
@@ -174,6 +176,9 @@ const Map2D = (() => {
     $('m2b').onclick = e => { const b = e.target.closest('button'); if (b) { mode.i = +b.dataset.i; if (!mode.groups) mode.f = null; paint(true); } }; $('m2f').onclick = e => { const b = e.target.closest('button'); if (b) { mode.f = +b.dataset.f; paint(true); } };
     $('m2card').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'm2go') { const id = sel; close(); if (mode.choose) mode.choose(id); else A().go(id); } else pick(null); };
   }
+  // ปุ่มตา: เปิด = เห็นห้องของทุกตึก ปิด = เห็นเฉพาะตึกที่เลือก ตึกอื่นเป็นโครง
+  let full = true; try { full = localStorage.getItem('m2.full') !== '0'; } catch {}
+  const eye = () => { const b = $('m2eye'); b.innerHTML = svg(full ? 'eye' : 'eyeoff'); b.setAttribute('aria-pressed', full); b.setAttribute('aria-label', full ? L('ซ่อนรายละเอียดตึกอื่น', 'Hide details of other buildings') : L('แสดงรายละเอียดทุกตึก', 'Show details of every building')); };
   const builds = () => A().map.buildings.filter(b => !way(b) && A().floorsOf(b).length && A().map.nodes.some(n => n.building === b.id && n.type === 'poi' && !n.gone));
   function open(o) { // { b, f } = ดูตึก, { steps, at, dest, i } = ดูเส้นทาง
     shell(); opener = document.activeElement; if (o.steps?.length) { const g = groups(o.steps), D = o.dest && A().node(pl(o.dest)); if (D && !g.some(k => k.zs.some(z => inZ(D, z)))) g.push({ zs: [{ b: D.building, f: D.floor }], steps: [], prev: g[g.length - 1]?.next || g.lead }); mode = { ...o, groups: g, i: o.i || 0 }; }
@@ -190,13 +195,13 @@ const Map2D = (() => {
     for (const [id, t] of [['m2in', L('ซูมเข้า', 'Zoom in')], ['m2out', L('ซูมออก', 'Zoom out')], ['m2fit', L('ดูทั้งชั้น', 'See the whole floor')]]) $(id).setAttribute('aria-label', t); [...$('m2k').querySelectorAll('em')].forEach((e, i) => e.textContent = [L('ลิฟต์', 'Lift'), L('บันได', 'Stairs'), L('เฉพาะเจ้าหน้าที่', 'Staff only')][i]);
     if (scroll) $('m2b').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     const known = A().S.known && A().S.start, rect = id => { const e = $(id); if (!e || e.hidden || !e.offsetWidth) return null; const a = e.getBoundingClientRect(), r = $('m2v').getBoundingClientRect(); return [a.left - r.left - 4, a.top - r.top - 4, a.right - r.left + 4, a.bottom - r.top + 4]; };
-    const o = { zs, free: true, steps: g?.steps, prev: g?.prev, next: g?.next, dest: g ? mode.dest : null, at: g ? mode.i ? null : mode.at : known || null, pad: [$('m2b').hidden ? 88 : 144, 20, fs.length > 1 ? 128 : 70, 20].map((v, i) => g ? [v + 22, 62, 90, 50][i] : v), max: 15, keep: () => ['m2top', 'm2b', 'm2f', 'm2c', 'm2k', 'm2card'].map(rect).filter(Boolean) };
+    eye(); const o = { zs, free: true, full, steps: g?.steps, prev: g?.prev, next: g?.next, dest: g ? mode.dest : null, at: g ? mode.i ? null : mode.at : known || null, pad: [$('m2b').hidden ? 88 : 144, 20, fs.length > 1 ? 128 : 70, 20].map((v, i) => g ? [v + 22, 62, 90, 50][i] : v), max: 15, keep: () => ['m2top', 'm2b', 'm2f', 'm2c', 'm2k', 'm2card'].map(rect).filter(Boolean) };
     if (F?.el.isConnected) { F.o = { ...o, zs: [] }; F.set(o); } else F = view($('m2v'), o);
   }
   function tapAt(x, y) {
     const h = F.hits?.filter(h => Math.hypot(h.x - x, h.y - y) < 26 || h.hit && x > h.hit[0] - 4 && x < h.hit[2] + 4 && y > h.hit[1] - 6 && y < h.hit[3] + 6).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0], [mx, my] = F.at(x, y);
     if (h?.k.n) return pick(h.k.n.id); let id = null;
-    for (const z of F.o.zs) { const p = plan(z.b, z.f); for (const k in p?.rm || {}) { const r = p.g[p.rm[k]]; let on = false; for (let i = 1, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] / 10 > my !== r[j + 1] / 10 > my && mx < (r[j] - r[i]) / 10 * (my - r[i + 1] / 10) / ((r[j + 1] - r[i + 1]) / 10) + r[i] / 10) on = !on; if (on) id = k; } }
+    for (const z of F.o.full && F.s > 7 ? [...F.o.zs, ...F.near.filter(k => k.rich)] : F.o.zs) { const p = plan(z.b, z.f); for (const k in p?.rm || {}) { const r = p.g[p.rm[k]]; let on = false; for (let i = 1, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] / 10 > my !== r[j + 1] / 10 > my && mx < (r[j] - r[i]) / 10 * (my - r[i + 1] / 10) / ((r[j + 1] - r[i + 1]) / 10) + r[i] / 10) on = !on; if (on) id = k; } }
     if (id && A().node(id) && !A().node(id).gone) return pick(id);
     const k = h?.k.go || F.near.find(n => n.q.some(r => mx > r[0] && mx < r[0] + r[2] && my > r[1] && my < r[1] + r[3])), i = k && mode.B ? mode.B.findIndex(b => b.id === k.b) : -1; if (i >= 0) { mode.i = i; mode.f = k.f; return paint(true); } pick(null);
   }

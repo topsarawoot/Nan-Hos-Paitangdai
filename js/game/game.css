@@ -112,3 +112,14 @@
 @media(max-width:374px){.gside .gbtn{font-size:16px!important;gap:4px;padding-inline:6px}.gside img{width:38px;height:38px}.gside svg{width:22px;height:22px}#gTier{gap:5px}#gTier b{font-size:16px}#game .gact{gap:8px}.gbtn{font-size:20px!important;padding-inline:12px}.gheroes img{width:60px;height:60px}.gheroes button{letter-spacing:-.3px}.gcard{padding-inline:15px}}
 #gHead.many~.gtalk .gsay{font-size:16px;line-height:1.3;padding:16px 14px 8px;margin-bottom:9px}#gHead.many~.gcard{padding:9px 12px 12px}#gHead.many~.gcard .gjob{margin-bottom:4px}#gHead.many~.gcard .grules{gap:4px;margin-bottom:6px}#gHead.many~.gcard .grules li{font-size:16px;line-height:1.25;min-height:40px;padding:1px 10px 1px 2px;grid-template-columns:38px 1fr;gap:8px}#gHead.many~.gcard .gq{margin-bottom:6px}#gHead.many~.gcard .gq svg{width:28px;height:28px}
 @media(prefers-reduced-motion:reduce){#game *{animation-duration:.01s!important;animation-iteration-count:1!important}#gWipe{display:none}#gSky .cl{left:20%}}
+
+/* ตัวละครบนหน้าเลือกด่าน ลอยเหนือแท่นเลข */
+#gPet{position:absolute;left:0;top:0;pointer-events:none}#game:not([data-at=lobby]) #gPet{display:none!important}
+/* พาชมด่านก่อนเริ่ม */
+#game[data-at=film] #gUi{align-items:center}#gCap{display:flex;align-items:center;gap:9px;margin:0 auto 12px;padding:9px 20px;max-width:100%;border-radius:99px;background:var(--card);box-shadow:0 4px 0 var(--lip),0 9px 18px rgba(72,54,26,.28);font-size:20px;line-height:1.35;font-weight:700}#gCap svg{width:28px;height:28px;flex:none}#gCap.in{animation:gpop .35s cubic-bezier(.3,1.4,.5,1)}#game[data-at=film] #gSkip{width:auto;min-width:130px;margin:0 auto}
+/* ถามก่อนลองเดิน */
+#gAsk{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:20px;background:rgba(46,34,16,.5);animation:gfade .2s;pointer-events:auto}#gAsk .gcard{width:100%;max-width:360px;display:grid;gap:11px;text-align:center;animation:gpop .3s cubic-bezier(.3,1.3,.5,1)}#gAsk img{width:96px;height:96px;margin:-4px auto -6px}#gAsk h2{font-size:25px;line-height:1.3;margin:0}#gAsk p{margin:0;font-size:18px;line-height:1.45}
+/* ปุ่มด่านต่อไป: เครื่องหมายเดินหน้านำชื่อด่าน */
+.gbtn.nx{justify-content:flex-start;gap:14px;padding:7px 20px 7px 8px;text-align:left}.gbtn.nx i{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:inset 0 0 0 4px var(--teal);color:var(--teal)}.gbtn.nx i svg{width:32px;height:32px}.gbtn.nx span{min-width:0;display:grid;line-height:1.25}.gbtn.nx small{font-size:17px;font-weight:600}
+/* ด่านพิเศษ: ทางที่ติดอุปสรรค */
+.gp.no{background:#f1dcd2;color:#7a2a17}.gp.no span{color:#7a2a17}.gno{width:24px;height:24px;display:grid;color:#c03a1f}.gact1.no i{filter:saturate(.35)}.gact1 i em.x{background:#c03a1f;color:#fff;display:grid;place-items:center}.gact1 i em.x svg{width:22px;height:22px}
