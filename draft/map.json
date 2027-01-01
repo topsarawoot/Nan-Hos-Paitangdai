@@ -3263,12 +3263,6 @@
      ],
      [
       60,
-      -65,
-      4,
-      29
-     ],
-     [
-      60,
       -23.5,
       4,
       9.5
@@ -3332,6 +3326,24 @@
       -50,
       4,
       8
+     ],
+     [
+      60,
+      -61,
+      4,
+      25
+     ],
+     [
+      60,
+      -65,
+      4,
+      8
+     ],
+     [
+      60,
+      -61,
+      8,
+      4
      ]
     ],
     "4": [
@@ -9020,11 +9032,26 @@
   [
    -67,
    -11.7,
-   55.4,
+   9,
    3,
    [
     0.1
-   ]
+   ],
+   0,
+   "wood",
+   5.2
+  ],
+  [
+   -58,
+   -11.7,
+   46.4,
+   3,
+   [
+    0.1
+   ],
+   0,
+   "wood",
+   3.4
   ],
   [
    29,
@@ -14746,6 +14773,8 @@
    ],
    "checkpoint_img": null,
    "mark": 179,
+   "room_th": "ขึ้นทางลาดสั้นๆ ฝั่งซ้ายของราวเหล็ก แล้วดึงประตูเข้าหาตัว",
+   "room_en": "Go up the short ramp, left of the steel rail, then pull the door.",
    "lab": [
     -2.7,
     0.9,
@@ -16570,10 +16599,10 @@
   },
   {
    "id": "K-GATE",
-   "name_th": "ประตู 4 (ทางออกหลัง รพ.)",
-   "short_th": "ประตู 4",
-   "name_en": "Gate 4, rear exit",
-   "short_en": "Gate 4",
+   "name_th": "ประตู รพ. 5 (ทางออกหลัง รพ.)",
+   "short_th": "ประตู รพ. 5",
+   "name_en": "Hospital Gate 5, rear exit",
+   "short_en": "Hospital Gate 5",
    "floor": 1,
    "building": "K",
    "type": "entry",
@@ -16586,15 +16615,17 @@
    "room_th": "คนเดินเข้าออกได้ รถออกได้อย่างเดียว",
    "room_en": "Walk in or out here. Vehicles may only exit.",
    "say": [
-    "ประตู 4",
-    "ประตูสี่",
+    "ประตู 5",
+    "ประตูห้า",
+    "ประตู รพ 5",
+    "ประตูโรงพยาบาล 5",
     "ทางออกหลัง",
     "ประตูหลัง",
     "หลังโรงพยาบาล",
     "หลัง รพ",
     "ประตูหลังโรงพยาบาล",
     "ถนนวรนคร",
-    "gate 4",
+    "gate 5",
     "rear gate",
     "back gate"
    ],
@@ -16603,10 +16634,10 @@
   },
   {
    "id": "K-J",
-   "name_th": "ถนนก่อนถึงประตู 4",
-   "short_th": "ก่อนถึงประตู 4",
-   "name_en": "Road just before Gate 4",
-   "short_en": "Before Gate 4",
+   "name_th": "ถนนก่อนถึงประตู รพ. 5",
+   "short_th": "ก่อนถึงประตู รพ. 5",
+   "name_en": "Road just before Hospital Gate 5",
+   "short_en": "Before Hospital Gate 5",
    "floor": 1,
    "building": "K",
    "type": "junction",
@@ -16637,14 +16668,16 @@
     "forensic",
     "ห้องเก็บศพ"
    ],
-   "note_th": "ข้างประตู 4",
-   "note_en": "beside Gate 4",
+   "note_th": "ข้างประตู รพ. 5",
+   "note_en": "beside Hospital Gate 5",
    "checkpoint_img": null,
    "mark": 273,
    "lab": [
     0,
     -2.8
-   ]
+   ],
+   "room_th": "ทางเข้าอยู่ใต้ป้าย หน่วยงานนิติเวช",
+   "room_en": "The entrance is under the Forensic Medicine sign."
   },
   {
    "id": "T1-SJ",
@@ -16848,10 +16881,10 @@
   },
   {
    "id": "N2-W",
-   "name_th": "สุดทางเดินประชารักษ์ ชั้น 2",
-   "short_th": "สุดทางเดินประชารักษ์",
-   "name_en": "End of the Pracharak corridor",
-   "short_en": "End of the corridor",
+   "name_th": "ทางเข้าประชารักษ์ ชั้น 2 ฝั่งทันตกรรม",
+   "short_th": "ทางเข้าประชารักษ์ ชั้น 2",
+   "name_en": "Way into Pracharak, Floor 2, Dental side",
+   "short_en": "Way into Pracharak",
    "floor": 2,
    "building": "N",
    "type": "junction",
@@ -19588,7 +19621,7 @@
    "floor": 2,
    "building": "NUT",
    "type": "poi",
-   "x": 36,
+   "x": 26,
    "y": -86.5,
    "door_heading": 0,
    "qr": true,
@@ -19600,10 +19633,10 @@
     "นักโภชนาการ",
     "nutrition"
    ],
-   "note_th": "ตำแหน่งคร่าวๆ",
-   "note_en": "rough position",
    "checkpoint_img": null,
    "mark": 406,
+   "room_th": "ขึ้นทางลาดข้างตึก แล้วเลี้ยวขวา ผ่านบันได ป้ายสีเขียว ทางลาดค่อนข้างชัน รถเข็นควรมีคนช่วยเข็น",
+   "room_en": "Go up the ramp beside the building, turn right and pass the stairs. Look for the green sign. The ramp is steep, so wheelchair users should have a helper.",
    "lab": [
     0,
     4.9,
@@ -19633,7 +19666,7 @@
    "floor": 2,
    "building": "NUT",
    "type": "junction",
-   "x": 36,
+   "x": 31,
    "y": -80,
    "checkpoint_img": null,
    "mark": 408
@@ -21913,6 +21946,91 @@
    "y": -93,
    "checkpoint_img": null,
    "mark": 550
+  },
+  {
+   "id": "N2-DJ",
+   "name_th": "ทางแยกหน้าทันตกรรม ชั้น 2",
+   "short_th": "ทางแยกหน้าทันตกรรม",
+   "name_en": "Junction outside Dental, Floor 2",
+   "short_en": "Outside Dental",
+   "floor": 2,
+   "building": "N",
+   "type": "junction",
+   "x": 62,
+   "y": -59,
+   "checkpoint_img": null,
+   "mark": 551
+  },
+  {
+   "id": "U1-LJ",
+   "name_th": "หน้าหน่วยงานซักฟอกและเย็บผ้า",
+   "short_th": "หน้าซักฟอก",
+   "name_en": "Outside Laundry and Sewing",
+   "short_en": "Outside Laundry",
+   "floor": 1,
+   "building": "NUT",
+   "type": "junction",
+   "x": 54,
+   "y": -83.2,
+   "checkpoint_img": null,
+   "mark": 552
+  },
+  {
+   "id": "U1-LA",
+   "name_th": "หน่วยงานซักฟอกและเย็บผ้า",
+   "short_th": "ซักฟอกและเย็บผ้า",
+   "name_en": "Laundry and Sewing Unit",
+   "short_en": "Laundry and Sewing",
+   "floor": 1,
+   "building": "NUT",
+   "type": "poi",
+   "x": 54,
+   "y": -87,
+   "door_heading": 0,
+   "qr": true,
+   "sign_heading": 0,
+   "icon": "desk",
+   "say": [
+    "ซักฟอก",
+    "ซักผ้า",
+    "เย็บผ้า",
+    "โรงซักฟอก",
+    "laundry"
+   ],
+   "room_th": "ใต้ตึกโภชนาการ ข้างเชิงทางลาด ป้ายสีเขียว",
+   "room_en": "Under the Nutrition Building, beside the foot of the ramp. Look for the green sign.",
+   "checkpoint_img": null,
+   "mark": 553,
+   "lab": [
+    1.6,
+    -2.9,
+    "end"
+   ]
+  },
+  {
+   "id": "O2-NAC",
+   "svc": "NAC",
+   "at": "O2-OR",
+   "name_th": "วิสัญญีคลินิก คัดกรองก่อนดมยาสลบ",
+   "short_th": "วิสัญญีคลินิก",
+   "name_en": "Anaesthesia Clinic, pre-op screening",
+   "short_en": "Anaesthesia Clinic",
+   "type": "poi",
+   "icon": "desk",
+   "say": [
+    "วิสัญญี",
+    "วิสัญญีคลินิก",
+    "ดมยา",
+    "ดมยาสลบ",
+    "คัดกรองก่อนดมยา",
+    "ก่อนผ่าตัด",
+    "nac",
+    "anesthesia",
+    "anaesthesia",
+    "pre-op"
+   ],
+   "room_th": "เข้าประตูห้องผ่าตัด ชั้น 2 ห้องอยู่ขวามือ มีเก้าอี้รอหน้าห้อง",
+   "room_en": "Go through the Floor 2 theatre door. The room is on the right, with waiting chairs outside."
   }
  ],
  "edges": [
@@ -23886,17 +24004,6 @@
    "kind": "walk",
    "distance_m": 7.0,
    "heading_deg": 270,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "N2-Y__D2-DENT",
-   "from": "N2-Y",
-   "to": "D2-DENT",
-   "kind": "walk",
-   "distance_m": 25.0,
-   "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
@@ -28350,17 +28457,6 @@
    "instruction_th": null
   },
   {
-   "id": "U1-DOOR__U1-SJ",
-   "from": "U1-DOOR",
-   "to": "U1-SJ",
-   "kind": "walk",
-   "distance_m": 31.0,
-   "heading_deg": 270,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
    "id": "U1-ST__U2-ST",
    "from": "U1-ST",
    "to": "U2-ST",
@@ -28437,34 +28533,12 @@
    "from": "N-UR",
    "to": "U2-RT",
    "kind": "walk",
-   "distance_m": 30.0,
+   "distance_m": 35.0,
    "heading_deg": 270,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null,
    "ramp": 1
-  },
-  {
-   "id": "U2-RT__U2-NU",
-   "from": "U2-RT",
-   "to": "U2-NU",
-   "kind": "walk",
-   "distance_m": 6.5,
-   "heading_deg": 0,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "U2-NU__U2-SJ",
-   "from": "U2-NU",
-   "to": "U2-SJ",
-   "kind": "walk",
-   "distance_m": 5.0,
-   "heading_deg": 270,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
   },
   {
    "id": "N-U__K-RW",
@@ -30860,6 +30934,94 @@
    "to": "G-T",
    "kind": "walk",
    "distance_m": 4.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "N2-Y__N2-DJ",
+   "from": "N2-Y",
+   "to": "N2-DJ",
+   "kind": "walk",
+   "distance_m": 21.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "N2-DJ__D2-DENT",
+   "from": "N2-DJ",
+   "to": "D2-DENT",
+   "kind": "walk",
+   "distance_m": 4.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "N2-DJ__N2-W",
+   "from": "N2-DJ",
+   "to": "N2-W",
+   "kind": "walk",
+   "distance_m": 4.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "U2-RT__U2-SJ",
+   "from": "U2-RT",
+   "to": "U2-SJ",
+   "kind": "walk",
+   "distance_m": 6.5,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "U2-SJ__U2-NU",
+   "from": "U2-SJ",
+   "to": "U2-NU",
+   "kind": "walk",
+   "distance_m": 5.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "U1-DOOR__U1-LJ",
+   "from": "U1-DOOR",
+   "to": "U1-LJ",
+   "kind": "walk",
+   "distance_m": 8.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "U1-LJ__U1-SJ",
+   "from": "U1-LJ",
+   "to": "U1-SJ",
+   "kind": "walk",
+   "distance_m": 23.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "U1-LJ__U1-LA",
+   "from": "U1-LJ",
+   "to": "U1-LA",
+   "kind": "walk",
+   "distance_m": 3.8,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,

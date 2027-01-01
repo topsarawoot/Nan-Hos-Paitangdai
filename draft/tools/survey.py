@@ -34,7 +34,7 @@ clean = lambda s: s.replace('\u2060', '')
 points = [{'id': q['n']['id'], 'name': clean(q['n']['name_th']), 'x': q['n']['x'], 'y': q['n']['y'], **({'done': 1} if q['n']['id'] in DONE else {}), **({'need': 1} if q['n']['id'] in ids else {}), **({'with': [clean(w) for w in q['with']]} if q['with'] else {}), **({'tip': REDO.get(q['n']['id']) or CARE[q['n']['id']]} if q['n']['id'] in REDO or q['n']['id'] in CARE else {})} for q in keep]
 ground = lambda k: N[k].get('floor') == 1 and N[k].get('x') is not None
 ways = [[r1(N[e[a]][c]) for a in ('from', 'to') for c in 'xy'] for e in m['edges'] if e['kind'] == 'walk' and ground(e['from']) and ground(e['to'])]
-marks = [[clean(t), N[k]['x'], N[k]['y']] for k, t in {'E-GATE': 'ประตู 1', 'K-GATE': 'ประตู 4', 'O-GATE': 'ประตูหน้า', 'O-AMZ': 'Café Amazon', 'N-CAFE': 'กาแฟฮักน่าน', 'N-BUD': 'หอพระ', 'S1-ATM': 'ATM', 'N-SHOP': 'ร้านสวัสดิการ', 'N-SH1': 'ร้านสวัสดิการ', 'G-E': 'ป้อมยาม'}.items()]
+marks = [[clean(t), N[k]['x'], N[k]['y']] for k, t in {'E-GATE': 'ประตู 1', 'K-GATE': 'ประตู รพ. 5', 'O-GATE': 'ประตูหน้า', 'O-AMZ': 'Café Amazon', 'N-CAFE': 'กาแฟฮักน่าน', 'N-BUD': 'หอพระ', 'S1-ATM': 'ATM', 'N-SHOP': 'ร้านสวัสดิการ', 'N-SH1': 'ร้านสวัสดิการ', 'G-E': 'ป้อมยาม'}.items()]
 plan = {'geo': {k: geo[k] for k in ('lat0', 'lon0', 'bearing', 'kx', 'ky')}, 'points': points, 'ways': ways, 'marks': marks, 'roads': m['site']['roads'], 'lawns': m['site']['lawns'],
         'buildings': [{'name': clean(b.get('short_th') or b['name_th']), 'side': bool(b.get('context')), 'p': [[r1(v) for v in p] for p in plates(b)]} for b in real]}
 (out / 'plan.js').write_text('// สร้างโดย draft/tools/survey.py อย่าแก้ด้วยมือ พิกัดในแผนที่เป็นเมตร\nconst PLAN = ' + json.dumps(plan, ensure_ascii=False, separators=(',', ':')) + ';\n')
