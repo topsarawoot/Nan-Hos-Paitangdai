@@ -1,38 +1,172 @@
-// Live pilot. Positions here belong to the preview, never to app.S or the AR tracker.
+// Only the preview camera moves here. It never updates app.S or AR positioning.
 window.Tour = (() => {
-  const A = window.app, from = 'S1-ENTRY', dest = 'R4-LAB', rad = Math.PI / 180;
+  const A = window.app, rad = Math.PI / 180;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const floor = f => L(`ชั้น ${f}`, `Floor ${f}`), zone = n => A.sh(A.bld(n.building));
   let session;
-  // Keep each graph vertex, even when Route.steps combined several straight edges.
-  // The two ends of a bridge are decisions even if the heading never changes.
-  function plan() {
-    const legs = [];
-    for (const s of A.ways(from, dest)[0]?.st || []) {
-      let a = A.node(s.from), part;
-      if (s.kind !== 'walk') {
-        legs.push({kind:s.kind, a, b:A.node(s.to), h:a.door_heading, points:[a,A.node(s.to)]});
+  // Use the selected Route.steps in traversal order. Keep every intermediate
+  // vertex for interpolation, even when a short straight needs no separate stop.
+  function plan({from='S1-ENTRY',dest='R4-LAB',way=0}={}) {
+    if (!A.node(from) || !A.node(dest) || A.pl(from)===A.pl(dest)) return [];
+    const steps=A.ways(from,dest)[way]?.st;
+    if (!steps?.length) return [];
+    const legs=[];
+    for (const s of steps) {
+      let a=A.node(s.from);
+      if (s.kind!=='walk') {
+        legs.push({kind:s.kind,a,b:A.node(s.to),h:a.door_heading??0,points:[a,A.node(s.to)]});
         continue;
       }
       for (const e of s.edges) {
-        const b = A.node(e.from === a.id ? e.to : e.from);
-        const cross = a.floor !== b.floor || a.building !== b.building;
-        if (!part || cross || part.cross) {
-          part = {kind:'walk', a, h:s.h, points:[a], cross, metres:0};
+        const forward=e.from===a.id, b=A.node(forward ? e.to : e.from);
+        const h=Route.mod(e.heading_deg+(forward?0:180)), outdoor=!!e.outdoor;
+        const cross=a.floor!==b.floor || a.building!==b.building;
+        let part=legs.at(-1);
+        const delta=part ? Math.abs(Route.diff(h,part.h)) : 180;
+        if (part?.kind!=='walk' || cross || part.cross || part.outdoor!==outdoor ||
+            delta>=35 || (delta>=15 && part.metres>=3)) {
+          part={kind:'walk',a,h,points:[a],cross,outdoor,metres:0,steps:0};
           legs.push(part);
         }
         part.points.push(b);
-        part.b = b;
-        part.metres += Math.hypot(b.x-a.x,b.y-a.y);
-        a = b;
+        part.b=b;
+        part.steps+=e.step||0;
+        part.metres+=Math.hypot(b.x-a.x,b.y-a.y);
+        a=b;
       }
     }
     return legs;
   }
 
-  function open(onClose) {
+  const key=n=>n.building+':'+n.floor;
+  let looks={}, loading;
+  function loadLooks() {
+    return loading ||= fetch('looks.json').then(r=>r.ok ? r.json() : {})
+      .then(data=>{ looks=data || {}; }).catch(()=>{ looks={}; });
+  }
+
+  // Optional, local authoring data only. No objects are inferred from a room name.
+  function decorate(group,id,config) {
+    const colors=config.zones?.[id];
+    if (colors) for (const o of group.children) {
+      const color=colors[o.name];
+      if (['wall','floor','rail'].includes(o.name) && /^#[\da-f]{6}$/i.test(color)) {
+        o.material.color.set(color);
+        if (o.instanceColor) o.instanceColor=null;
+      }
+    }
+    if (!Array.isArray(config.things)) return;
+    for (const item of config.things) {
+      if (item?.zone!==id || ![item.x,item.y,item.h].every(Number.isFinite)) continue;
+      const obj=new THREE.Group();
+      obj.name=item.kind;
+      obj.position.set(item.x,0,item.y);
+      obj.rotation.y=-item.h*rad;
+      function box(w,h,d,x,y,z,color) {
+        const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color}));
+        mesh.position.set(x,y,z);
+        obj.add(mesh);
+      }
+      switch (item.kind) {
+        case 'counter':
+          box(2,1,.65,0,.5,0,0x957aa5);
+          box(2.1,.08,.75,0,1.04,0,0xe8d9bf);
+          break;
+        case 'chairs':
+          for (const x of [-.56,0,.56]) {
+            box(.5,.09,.48,x,.45,0,0x735292);
+            box(.5,.45,.06,x,.7,.21,0x9373ae);
+            for (const z of [-.18,.18]) box(.36,.42,.04,x,.21,z,0x666577);
+          }
+          break;
+        case 'plant':
+          box(.42,.44,.42,0,.22,0,0xb8775e);
+          box(.07,.65,.07,0,.72,0,0x674b36);
+          for (const x of [-.18,0,.18]) {
+            const leaf=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshBasicMaterial({color:x?0x348264:0x539a55}));
+            leaf.position.set(x,x ? .94 : 1.24,0);
+            leaf.scale.y=1.55;
+            obj.add(leaf);
+          }
+          break;
+        case 'poster':
+        case 'sign': {
+          const tall=item.kind==='poster', c=document.createElement('canvas');
+          c.width=tall?384:768; c.height=tall?512:192;
+          const ctx=c.getContext('2d');
+          ctx.fillStyle=tall?'#fff7e7':'#482154'; ctx.fillRect(0,0,c.width,c.height);
+          ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='700 54px "Plex Thai", sans-serif';
+          ctx.fillStyle=tall?'#482154':'white';
+          ctx.fillText(String(item.text||''),c.width/2,c.height/2,c.width-28);
+          const label=new THREE.Mesh(new THREE.PlaneGeometry(c.width/512,c.height/512),
+            new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+          label.rotation.y=Math.PI;
+          label.position.y=tall?1.55:2.2;
+          obj.add(label);
+          break;
+        }
+        default: continue;
+      }
+      group.add(obj);
+    }
+  }
+  function outside() {
+    const group=new THREE.Group();
+    group.name='outdoor';
+    const ground=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),new THREE.MeshBasicMaterial({color:0xbdb6ac}));
+    ground.rotation.x=-Math.PI/2;
+    group.add(ground);
+    const grid=new THREE.GridHelper(1000,500,0xa8a49e,0xa8a49e);
+    grid.position.y=.006;
+    group.add(grid);
+    return group;
+  }
+
+  // Keep the visible zones only. A route may visit many buildings over its lifetime.
+  function environment(view,legs,config=looks) {
+    const active=new Map(), fog=view.stage.fog;
+    const sky=new THREE.Color(0xb7e1ff), haze=new THREE.Fog(0xdcecff,8,65);
+    function show(nodes,outdoor=false) {
+      const wanted=outdoor ? new Map([['sky',null]]) : new Map(nodes.map(n=>[key(n),n]));
+      for (const [id,group] of active) if (!wanted.has(id)) {
+        view.dispose(group);
+        active.delete(id);
+      }
+      view.stage.background=outdoor ? sky : null;
+      view.stage.fog=outdoor ? haze : fog;
+      for (const [id,n] of wanted) {
+        if (!active.has(id)) {
+          const group=n ? view.build(n) : outside();
+          if (!n) view.stage.add(group);
+          else {
+            group.name=id;
+            decorate(group,id,config);
+            for (const o of group.children) if (o.userData.door) {
+              const a=A.node(o.userData.door);
+              o.visible=!legs.some(l=>l.kind==='walk' && !l.outdoor &&
+                l.points.some((p,j)=>p.id===a.id && [l.points[j-1],l.points[j+1]].some(b=>
+                  b && Math.abs(Route.diff(Math.atan2(b.x-p.x,p.y-b.y)/rad,a.door_heading))<20)));
+            }
+          }
+          group.visible=true;
+          active.set(id,group);
+        }
+        for (const cap of active.get(id).userData.caps || []) cap.visible=!wanted.has(cap.userData.z);
+      }
+      view.stage.updateMatrixWorld(true);
+      return [...active.values()];
+    }
+    function stop(i) {
+      const n=legs[i]?.a || legs.at(-1).b;
+      const adjacent=[legs[i-1],legs[i]].filter(l=>l?.cross && !l.outdoor);
+      return show([n,...adjacent.flatMap(l=>[l.a,l.b])],legs[i]?.outdoor ?? legs[i-1]?.outdoor);
+    }
+    return {stop, travel:l=>show(l.points,l.outdoor)};
+  }
+
+  function open({from='S1-ENTRY',dest='R4-LAB',way=0}={},onClose) {
     if (session || !A.Scene.ok) return;
-    const legs = plan();
+    const legs = plan({from,dest,way});
     if (!legs.length) return;
     const stops = [...legs.map(l => l.a), legs.at(-1).b];
     const last = legs.length, root = document.createElement('section');
@@ -44,8 +178,8 @@ window.Tour = (() => {
     const view = A.Scene.preview(), canvas = view.canvas, parent = canvas.parentNode;
     const sibling = canvas.nextSibling, focus = document.activeElement, hidden = canvas.hidden;
     const behind = [...document.querySelectorAll('#app > .view:not([inert])')];
-    const opened = new Set(legs.filter(l => l.a.type==='entry' && l.kind==='walk' &&
-      Math.abs(Route.diff(l.h,l.a.door_heading))<15).map(l=>l.a.id));
+    const env=environment(view,legs), chosen=A.node(dest);
+    const arrival=new Map();
     const close = (back=false) => {
       if (!session) return;
       cancelAnimationFrame(frame);
@@ -61,7 +195,7 @@ window.Tour = (() => {
       if (!back && history.state?.tourLab) history.back();
     };
     session = {close, get debug() {
-      return {i,last,stops,legs,eye:{...eye},zones,auto,paused,busy:!!motion,frames:drawn};
+      return {i,last,from,dest,way,stops,legs,eye:{...eye},zones,auto,paused,busy:!!motion,frames:drawn};
     }};
     let drawn=0;
     try {
@@ -86,7 +220,7 @@ window.Tour = (() => {
             <button class="alt" id="tAuto" aria-pressed="false">${A.ic('play')}<span>${L('อัตโนมัติ','Auto')}</span></button>
           </div>
         </div>`;
-      $('tName').querySelector('b').textContent=L('ไป'+A.nm(stops[last]),'To '+A.sh(stops[last]));
+      $('tName').querySelector('b').textContent=L('ไป'+A.nm(chosen),'To '+A.sh(chosen));
       behind.forEach(el=>el.inert=true);
       document.getElementById('app').append(root);
       $('tView').append(canvas);
@@ -139,17 +273,29 @@ window.Tour = (() => {
       if (!k) return legs[0].h;
       if (prev.kind!=='walk') return Route.mod((n.door_heading ?? prev.h)+180);
       if (legs[k]?.kind!=='walk') return n.door_heading ?? prev.h;
-      return prev.h;
+      return arrival.get(k) ?? prev.h;
+    }
+    // At a blind turn, face the outgoing corridor before stopping. Only the
+    // approach direction matters, so the same stop also works in reverse.
+    function faceTurn(k) {
+      const prev=legs[k-1], next=legs[k];
+      if (prev?.kind!=='walk' || next?.kind!=='walk' || prev.outdoor || next.outdoor ||
+          Math.abs(Route.diff(next.h,prev.h))<35 || arrival.has(k)) return;
+      const a=stops[k], ray=new THREE.Raycaster(new THREE.Vector3(a.x,1.55,a.y),
+        new THREE.Vector3(Math.sin(prev.h*rad),0,-Math.cos(prev.h*rad)),.01,3);
+      const surfaces=[];
+      zones.forEach(z=>z.traverseVisible(o=>{ if (o.isMesh) surfaces.push(o); }));
+      arrival.set(k,ray.intersectObjects(surfaces,false).length ? next.h : prev.h);
     }
     // At a door, tilt up to include the name above it. Keep the eye on the graph.
-    function pitch(k) { return !k ? -10 : !legs[k] || legs[k].kind!=='walk' ? 13 : 0; }
+    function pitch(k) { return stops[k].door_heading!=null && (!legs[k] || legs[k].kind!=='walk') ? 13 : !k ? -10 : 0; }
     function settle(k) {
       i=k; motion=null; paused=false;
       if (i===last) auto=false;
       const n=stops[i];
       Object.assign(eye,{x:n.x,y:n.y,floor:n.floor,h:heading(i),p:pitch(i)});
       // The connecting corridor must remain open on both sides of the seam.
-      zones=view.zones([n,...[legs[i-1],legs[i]].filter(l=>l?.cross).flatMap(l=>[l.a,l.b])],opened);
+      zones=env.stop(i);
       wait=auto ? (legs[i].cross || legs[i].kind!=='walk' ? 2.8 : 1.35) : 0;
       $('tView').style.opacity=1;
       update();
@@ -160,14 +306,21 @@ window.Tour = (() => {
       let title, sub=zone(n)+' · '+floor(n.floor), label=L('เดินต่อ','Walk on');
       if (reverse) title=L('ย้อนกลับไป'+A.sh(stops[i-1]),'Back to '+A.sh(stops[i-1]));
       else if (!l) {
-        title=L('ถึง'+A.nm(n)+'แล้ว','Arrived at '+A.sh(n));
+        title=L('ถึง'+A.nm(chosen)+'แล้ว','Arrived at '+A.sh(chosen));
+        if (chosen.up>n.floor) {
+          title=L('ถึงทางเข้า'+zone(n),'Entrance to '+zone(n));
+          sub=L('จุดหมายอยู่'+floor(chosen.up),'Destination on '+floor(chosen.up));
+        } else if (chosen.at) sub=A.full(chosen);
         label=L('เริ่มนำทางไปที่นี่','Guide me here');
       } else if (l.kind!=='walk') {
         const up=l.b.floor>n.floor, lift=l.kind==='lift';
         title=L(`${up?'ขึ้น':'ลง'}${lift?'ลิฟต์':'บันได'}ไป${floor(l.b.floor)}`,
           `Take the ${lift?'lift':'stairs'} ${up?'up':'down'} to ${floor(l.b.floor)}`);
         label=L('ไป'+floor(l.b.floor),'Go to '+floor(l.b.floor));
-      } else if (l.cross) {
+      } else if (l.outdoor) {
+        title=L('ช่วงนี้เดินนอกอาคาร','Walk outdoors here');
+        sub=L('ไปทาง'+A.sh(l.b),'Toward '+A.sh(l.b));
+      } else if (l.cross && l.a.floor!==l.b.floor) {
         title=L('เดินตรงไปตามทางเชื่อม','Go straight across the bridge');
         sub=L(`จาก${zone(n)} ${floor(n.floor)} ไป${zone(l.b)} ${floor(l.b.floor)}`,
           `${zone(n)} ${floor(n.floor)} → ${zone(l.b)} ${floor(l.b.floor)}`);
@@ -179,6 +332,9 @@ window.Tour = (() => {
         title=L('เดินไปทาง'+name,'Walk toward '+name);
         sub=(i ? zone(n) : A.nm(n))+' · '+floor(n.floor)+L(` · ${Math.round(l.metres)} ม.`,` · ${Math.round(l.metres)} m`);
       }
+      const moving=reverse ? legs[i-1] : l;
+      if (reverse && moving.outdoor) sub=L('ช่วงนี้เดินนอกอาคาร','Walk outdoors here');
+      if (moving?.steps) sub+=L(` · มีบันได ${moving.steps} ขั้น`,` · ${moving.steps} steps`);
       $('tSay').querySelector('b').textContent=title;
       $('tSay').querySelector('span').textContent=sub;
       $('tNo').textContent=`${i+1}/${last+1}`;
@@ -190,6 +346,7 @@ window.Tour = (() => {
       $('tAuto').querySelector('svg').outerHTML=A.ic(auto ? 'walk' : 'play');
       $('tAuto').setAttribute('aria-pressed',auto);
       $('tWalk').hidden=!l || !!motion || auto;
+      $('tWalk').dataset.action=label;
       $('tWalk').setAttribute('aria-label',label);
       $('tWalk').classList.toggle('vertical',l?.kind!=='walk');
       root.classList.toggle('arrived',!l && !motion);
@@ -208,6 +365,8 @@ window.Tour = (() => {
     function start(dir) {
       if (motion || !stops[i+dir]) return;
       const l=legs[dir===1 ? i : i-1], points=dir===1 ? l.points : [...l.points].reverse();
+      if (l.kind==='walk') zones=env.travel(l);
+      if (dir===1) faceTurn(i+1);
       const cut=reduced.matches || l.kind!=='walk';
       const target=Route.mod((l.h??eye.h)+(dir===1 ? 0 : 180));
       const angle=Route.diff(target,eye.h), end=Route.diff(heading(i+dir),target);
@@ -215,7 +374,7 @@ window.Tour = (() => {
       const duration=cut ? .42 : turn+walk+Math.abs(end)/155;
       motion={dir,l,points,cut,target,angle,end,turn,walk,duration,t:0,h:eye.h,p:eye.p};
       stamp=0; paused=false;
-      if (l.cross) zones=view.zones(points,opened);
+
       update(); schedule();
     }
     function move(dt) {
@@ -227,7 +386,7 @@ window.Tour = (() => {
         $('tView').style.opacity=Math.abs(1-2*f);
         if (f>=.5 && !m.changed) {
           const n=stops[i+m.dir];
-          zones=view.zones([n],opened);
+          zones=env.stop(i+m.dir);
           Object.assign(eye,{x:n.x,y:n.y,floor:n.floor,h:heading(i+m.dir),p:pitch(i+m.dir)});
           m.changed=true;
         }
@@ -261,7 +420,12 @@ window.Tour = (() => {
       stamp=now;
       if (motion && !paused) move(dt);
       else if (!motion && auto && (wait-=dt)<=0) start(1);
-      lens.position.set(eye.x,1.55,eye.y);
+      // Some doors stand closer than 1.5 m. Step the lens back while looking up at
+      // the name, without moving eye off the route.
+      const facing=stops[motion && (motion.cut ? motion.changed : motion.t>=motion.turn) ? i+motion.dir : i];
+      const near=eye.p>0 && zones.flatMap(z=>z.children).find(o=>o.userData.door===facing?.id)?.userData.back || 0;
+      const back=near*Math.min(1,eye.p/13);
+      lens.position.set(eye.x-Math.sin(eye.h*rad)*back,1.55,eye.y+Math.cos(eye.h*rad)*back);
       lens.rotation.set(eye.p*rad,-eye.h*rad,0,'YXZ');
       // Fit the overhead sign on tall phones without moving behind the route.
       const doorFov=Math.min(119,Math.max(96,2*Math.atan(.8*root.clientHeight/root.clientWidth)/rad));
@@ -273,6 +437,11 @@ window.Tour = (() => {
       if (l && !motion) {
         const d=l.kind==='walk' ? Route.diff(l.h,eye.h) : l.b.floor>l.a.floor ? 0 : 180;
         $('tWalk').style.setProperty('--angle',d+'deg');
+        if (!auto && l.kind==='walk') {
+          const label=Math.abs(Route.diff(eye.h,heading(i)))>35 ? L('เดินต่อ','Walk on') : $('tWalk').dataset.action;
+          $('tNext').textContent=label;
+          $('tWalk').setAttribute('aria-label',label);
+        }
       }
       if (!paused && (motion || auto)) schedule();
     }
@@ -298,5 +467,5 @@ window.Tour = (() => {
       $('tMap').querySelector('g').setAttribute('transform',`translate(${eye.x} ${eye.y}) rotate(${eye.h}) scale(${$('tMap').dataset.scale})`);
     }
   }
-  return {open,close:()=>session?.close(),get debug(){return session?.debug;}};
+  return {open,plan,environment,loadLooks,close:()=>session?.close(),get debug(){return session?.debug;}};
 })();
