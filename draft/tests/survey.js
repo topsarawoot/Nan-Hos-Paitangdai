@@ -7,7 +7,7 @@ function checks() {
   assert.equal(new Set(P.map(p => p.id)).size, P.length);
   for (const p of P) { const n = map.nodes.find(n => n.id === p.id); assert.ok(n && n.floor === 1 && n.x === p.x && n.y === p.y, p.id); }
   for (const p of todo) if (!p.tip) for (const q of P) if (q !== p) assert.ok(far(p, q) > 10, `${p.id} ใกล้ ${q.id} เกินไป`);
-  assert.ok(todo.length <= 40 && P.filter(p => p.need).length >= 3 && P.filter(p => p.need).every(p => !p.done));
+  assert.ok(todo.length <= 40 && P.filter(p => p.need).length >= 1 && P.filter(p => p.need).every(p => !p.done));
   for (const p of P) if (p.need) for (const q of P) if (q.need && q !== p) assert.ok(far(p, q) > 20);
   const g = plan.geo, r = g.bearing * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); for (const [x, y] of [[0, 0], [95, 60], [-80, 16]]) { const e = x * c - y * s, n = -x * s - y * c; assert.ok(Math.abs(e * c - n * s - x) < 1e-9 && Math.abs(-e * s - n * c - y) < 1e-9); }
   let series = S.series(), t = 10000; const fix = (x = 0, accuracy = 7, time = t += 1000, now = time) => series.add({ timestamp: time, coords: { accuracy, latitude: 0, longitude: x / 111195 } }, now);

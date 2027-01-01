@@ -7,8 +7,8 @@ root = Path(__file__).resolve().parents[2]; out = root / 'lab/survey'
 m = json.loads((root / 'draft/map.json').read_text()); geo = json.loads((root / 'draft/geo.json').read_text())
 N = {n['id']: n for n in m['nodes']}
 NEAR = 10   # จุดที่ห่างกันไม่เกินนี้ GPS แยกไม่ออก รวมเป็นจุดเดียว
-DONE = set('C1-GATE E-GATE E1-ER G-E H1-DOOR H2-DOOR J1-DOOR K-FOR K-GATE K-J K-LC K-RD N-BUD N-DJ N-SH1 N-U N-XJ O-AMZ O-GATE O-LN R1-EX S1-EF S1-OUT T1-DOOR V1-DOOR'.split())  # วัดแล้ว 2027-01-01 ใช้ได้
-REDO = {'W-RD': 'ครั้งก่อนได้ค่าแถวถนนหลังตึกฉุกเฉิน ห่างไป\u00a042\u00a0ม.', 'K-RW': 'ครั้งก่อนได้ค่ากลางหลังตึกโภชนาการ จุดนี้อยู่ปลายตึกฝั่งนันทรัตนาคาร', 'N-SH2': 'ครั้งก่อนได้ค่าแถวแยกหน้าพิทักษ์ไทย ถ้าร้านอยู่ตรงนั้นจริง ให้กดยืนยันได้เลย'}
+DONE = set('C1-GATE E-GATE E1-ER E1-J G-E G-L G-R G-W G-Y H1-DOOR H2-DOOR I1-MAIN I1-RT J1-DOOR K-FOR K-GATE K-J K-LC K-RD K-RW N-B N-BUD N-DJ N-SH1 N-SH2 N-U N-XJ N1-W O-AMZ O-GATE O-LN O1-DOOR P1-DOOR R1-EX S1-EF S1-OUT T1-DOOR V1-DOOR W-PR W-RD W-X Y1-DOOR'.split())  # วัดแล้ว 2 รอบ 1-2 ม.ค. 2570 ใช้ได้ (N-SH2 สองรอบตรงกัน แต่ห่างจากแผนที่ 27 ม. รอผู้ใช้ยืนยันว่าร้านอยู่ตรงไหน)
+REDO = {'B1-S': 'ครั้งก่อนได้ค่าไปทางอาคารจอดรถ ห่างไป\u00a023\u00a0ม. ยืนให้พ้นซุ้มไม้แล้ววัดอีกครั้ง'}
 CARE = {'K-EQ': 'ยังไม่ยืนยันว่าศูนย์ยืมอุปกรณ์อยู่ตรงนี้ ดูป้ายก่อน', 'C1-GATE': 'ทางเข้ารถ อย่ายืนในช่องรถ', 'E-GATE': 'ทางเข้ารถฉุกเฉิน อย่ายืนขวางทาง', 'E-DROP': 'อย่ายืนขวางทางรถฉุกเฉิน', 'E-W': 'อย่ายืนขวางทางรถฉุกเฉิน'}
 
 real = [b for b in m['buildings'] if not b.get('future') and not b.get('hidden') and not b.get('walkway')]

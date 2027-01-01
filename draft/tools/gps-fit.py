@@ -1,5 +1,6 @@
 """เทียบไฟล์สำรวจ GPS (จาก lab/survey) กับแผนที่ร่าง แล้วเขียนค่าแปลงพิกัดลง draft/geo.json
-ใช้: python3 draft/tools/gps-fit.py ไฟล์สำรวจ.geojson   (ไฟล์สำรวจดิบไม่เก็บไว้ในโครงการ)
+ใช้: python3 draft/tools/gps-fit.py รอบแรก.geojson รอบสอง.json ...   (ไฟล์สำรวจดิบไม่เก็บไว้ในโครงการ)
+จุดที่วัดหลายรอบใช้ค่าเฉลี่ย แต่ถ้าสองรอบห่างกันเกิน 25 ม. ใช้รอบหลัง เพราะรอบก่อนยืนผิดจุด
 ระยะในแผนที่เป็นเมตร จึงล็อกขนาด 1:1 หาเฉพาะการหมุนและตำแหน่ง จุดที่เพี้ยนเกิน 25 ม. ไม่นำมาคิด"""
 import json, sys
 from pathlib import Path
@@ -17,10 +18,19 @@ def fit(P, G, lock=True, c=8):
         r = np.linalg.norm(G - (s * (R @ P.T).T + t), axis=1); w = 1 / (1 + (r / c) ** 2)
     return s, R, t, r
 
-def main(path):
+def merge(paths):
+    got = {}
+    for p in paths:
+        for f in json.loads(Path(p).read_text())['features']:
+            k = f['properties']['id']; c = np.array(f['geometry']['coordinates'][:2]); was = got.get(k, [])
+            if was and np.linalg.norm((np.mean(was, 0) - c) * [105380, 110652]) > FAR: was = []
+            got[k] = was + [c]
+    return {k: np.mean(v, 0) for k, v in got.items()}
+
+def main(*paths):
     nodes = {n['id']: n for n in json.loads((ROOT / 'map.json').read_text())['nodes']}
-    F = [f for f in json.loads(Path(path).read_text())['features'] if f['properties']['id'] in nodes]; ids = [f['properties']['id'] for f in F]
-    L = np.array([f['geometry']['coordinates'] for f in F]); lon, lat = L.mean(0).round(5); kx, ky = 111319.5 * np.cos(np.radians(lat)), 110652.0
+    F = {k: c for k, c in merge(paths).items() if k in nodes}; ids = list(F)
+    L = np.array([F[k] for k in ids]); lon, lat = L.mean(0).round(5); kx, ky = 111319.5 * np.cos(np.radians(lat)), 110652.0
     G = (L - [lon, lat]) * [kx, ky]; P = np.array([[nodes[i]['x'], -nodes[i]['y']] for i in ids], float)
     _, _, _, r = fit(P, G); ok = r <= FAR; free = fit(P[ok], G[ok], False)[0]; _, R, t, _ = fit(P[ok], G[ok]); r = np.linalg.norm(G - ((R @ P.T).T + t), axis=1)
     loo = [np.linalg.norm(G[k] - (lambda m: m[1] @ P[k] + m[2])(fit(P[[i for i in np.flatnonzero(ok) if i != k]], G[[i for i in np.flatnonzero(ok) if i != k]]))) for k in np.flatnonzero(ok)]
@@ -33,4 +43,4 @@ def main(path):
     for k in np.argsort(-r): print(f"{r[k]:5.1f} ม. {'' if ok[k] else 'ไม่นำมาคิด '}{ids[k]} {nodes[ids[k]]['name_th']}")
     return ids, P, (R.T @ (G - t).T).T, ok, nodes
 
-if __name__ == '__main__': main(sys.argv[1])
+if __name__ == '__main__': main(*sys.argv[1:])
