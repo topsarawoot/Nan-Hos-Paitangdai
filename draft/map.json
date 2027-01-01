@@ -3482,6 +3482,24 @@
       12.5,
       12,
       4.0
+     ],
+     [
+      119,
+      -5,
+      4,
+      12
+     ],
+     [
+      119,
+      -5,
+      14,
+      4
+     ],
+     [
+      131.8,
+      -54.5,
+      4.0,
+      15.0
      ]
     ],
     "4": [
@@ -10801,9 +10819,9 @@
    "checkpoint_img": null,
    "mark": 29,
    "lab": [
-    0,
-    4.9,
-    "middle"
+    2.7,
+    0.9,
+    "start"
    ]
   },
   {
@@ -10845,9 +10863,9 @@
    "checkpoint_img": null,
    "mark": 31,
    "lab": [
-    0,
-    4.9,
-    "middle"
+    1.6,
+    -2.9,
+    "end"
    ]
   },
   {
@@ -13899,7 +13917,7 @@
    "mark": 130,
    "lab": [
     0,
-    -2.9,
+    4.9,
     "middle"
    ]
   },
@@ -13921,7 +13939,7 @@
    "mark": 131,
    "lab": [
     0,
-    -2.9,
+    4.9,
     "middle"
    ]
   },
@@ -13960,7 +13978,7 @@
   {
    "id": "Y1-GER",
    "svc": "Y1-GER",
-   "at": "Y1-MED2",
+   "at": "Q2-NJ",
    "name_th": "คลินิกผู้สูงอายุ",
    "short_th": "คลินิกผู้สูงอายุ",
    "name_en": "Geriatric Clinic",
@@ -13974,8 +13992,10 @@
     "geriatric",
     "elderly"
    ],
-   "room_th": "อยู่ในโถงเดียวกับอายุรกรรม 2",
-   "room_en": "In the same hall as Internal Medicine 2."
+   "room_th": "ย้ายมาตึกพิทักษ์ไทย ชั้น 2 ถามห้องที่งานธุรการ ปากทางเข้ามีขอบพื้น รถเข็นควรมีคนช่วยเข็น",
+   "room_en": "Moved to Phithak Thai, Floor 2. Please ask the office for the room. There is a small ledge at the entrance, so wheelchair users should have a helper.",
+   "note_th": "ถึงชั้น 2 ของตึก",
+   "note_en": "to Floor 2 of the building"
   },
   {
    "id": "Y1-DOOR",
@@ -14302,16 +14322,10 @@
    "say": [
     "ศัลยกรรมหญิง",
     "ศัลย์หญิง",
-    "female surgical",
-    "301",
-    "302",
-    "303",
-    "304",
-    "305",
-    "306"
+    "female surgical"
    ],
-   "room_th": "มีห้องพิเศษ 301–306",
-   "room_en": "Private rooms 301–306.",
+   "room_th": "ห้องพิเศษ 301–306 อยู่สุดทางเดินอีกฝั่ง เลยบันไดขวา",
+   "room_en": "Private rooms 301–306 are at the far end, past the right stairs.",
    "checkpoint_img": null,
    "mark": 147,
    "lab": [
@@ -14812,14 +14826,14 @@
   },
   {
    "id": "O2-HD",
-   "name_th": "ไตเทียม (ฟอกเลือด)",
+   "name_th": "หน่วยไตเทียม (ฟอกเลือด)",
    "short_th": "ไตเทียม",
    "name_en": "Hemodialysis",
    "short_en": "Hemodialysis",
    "floor": 2,
    "building": "OR",
    "type": "poi",
-   "x": 39,
+   "x": 38,
    "y": -18.5,
    "door_heading": 0,
    "qr": true,
@@ -14836,15 +14850,13 @@
    ],
    "checkpoint_img": null,
    "mark": 178,
-   "room_th": "ขึ้นลิฟต์หรือบันไดหน้าลิฟต์เท่านั้น แจ้งเจ้าหน้าที่ก่อนเข้า",
-   "room_en": "Use only the lift or the stairs beside it. Please tell the staff before you go in.",
+   "room_th": "ประตูซ้ายมือติดลิฟต์ ใต้ป้ายสีเขียว ดึงประตูเข้าหาตัว ประตูใหญ่ข้างกันเป็นเขตห้องผ่าตัด",
+   "room_en": "The door on the left beside the lift, under the green sign. Pull to open. The large door next to it is the theatre area.",
    "lab": [
     2.3,
     -1.7,
     "start"
-   ],
-   "note_th": "ใกล้ลิฟต์ ชั้น 2",
-   "note_en": "by the Floor 2 lifts"
+   ]
   },
   {
    "id": "D2-DENT",
@@ -14891,16 +14903,14 @@
    "short_en": "Kidney Clinic",
    "type": "poi",
    "icon": "desk",
-   "room_th": "ขึ้นลิฟต์หรือบันไดหน้าลิฟต์เท่านั้น แจ้งเจ้าหน้าที่ก่อนเข้า",
-   "room_en": "Use only the lift or the stairs beside it. Please tell the staff before you go in.",
+   "room_th": "ประตูเดียวกับหน่วยไตเทียม ซ้ายมือติดลิฟต์ แจ้งเจ้าหน้าที่ก่อนเข้า",
+   "room_en": "Same door as the Hemodialysis Unit, on the left beside the lift. Please tell the staff before you go in.",
    "say": [
     "โรคไต",
     "หมอไต",
     "kidney",
     "nephrology"
-   ],
-   "note_th": "ใกล้ลิฟต์ ชั้น 2",
-   "note_en": "by the Floor 2 lifts"
+   ]
   },
   {
    "id": "O4-NICU",
@@ -17110,8 +17120,8 @@
    "checkpoint_img": null,
    "mark": 295,
    "lab": [
-    -1,
-    -2.9,
+    2.3,
+    -1.7,
     "start"
    ]
   },
@@ -17132,8 +17142,8 @@
    "checkpoint_img": null,
    "mark": 296,
    "lab": [
-    -1,
-    -2.9,
+    2.3,
+    -1.7,
     "start"
    ]
   },
@@ -17154,8 +17164,8 @@
    "checkpoint_img": null,
    "mark": 297,
    "lab": [
-    -1,
-    -2.9,
+    -1.6,
+    4.9,
     "start"
    ]
   },
@@ -17176,8 +17186,8 @@
    "checkpoint_img": null,
    "mark": 298,
    "lab": [
-    -1,
-    -2.9,
+    -1.6,
+    4.9,
     "start"
    ]
   },
@@ -17318,57 +17328,66 @@
   {
    "id": "P4-OM",
    "svc": "P4-OM",
-   "at": "P4-LIFT",
    "name_th": "หอผู้ป่วยกระดูกชาย",
    "short_th": "หอผู้ป่วยกระดูกชาย",
    "name_en": "Male Orthopedic Ward",
    "short_en": "Male Orthopedic Ward",
    "type": "poi",
    "icon": "bed",
-   "up": 4,
    "say": [
     "ศัลยกรรมกระดูกชาย",
     "กระดูกชาย",
     "ออร์โธชาย",
-    "male orthopedic",
-    "401",
-    "402",
-    "403",
-    "404",
-    "405"
+    "male orthopedic"
    ],
-   "note_th": "ถึงหน้าลิฟต์",
-   "note_en": "to the lift",
-   "room_th": "มีห้องพิเศษ 401–405",
-   "room_en": "Private rooms 401–405."
+   "room_th": "ห้องพิเศษ 401–405 อยู่สุดทางเดินอีกฝั่ง เลยบันไดขวา",
+   "room_en": "Private rooms 401–405 are at the far end, past the right stairs.",
+   "floor": 4,
+   "building": "PRA",
+   "x": 77,
+   "y": -61.5,
+   "door_heading": 0,
+   "qr": true,
+   "sign_heading": 0,
+   "checkpoint_img": null,
+   "mark": 618,
+   "lab": [
+    -1.6,
+    -2.9,
+    "start"
+   ]
   },
   {
    "id": "P5-OF",
    "svc": "P5-OF",
-   "at": "P5-LIFT",
    "name_th": "หอผู้ป่วยกระดูกหญิง",
    "short_th": "หอผู้ป่วยกระดูกหญิง",
    "name_en": "Female Orthopedic Ward",
    "short_en": "Female Orthopedic Ward",
    "type": "poi",
    "icon": "bed",
-   "up": 5,
    "say": [
     "ศัลยกรรมกระดูกหญิง",
     "กระดูกหญิง",
     "ออร์โธหญิง",
-    "female orthopedic",
-    "501",
-    "502",
-    "503",
-    "504",
-    "505",
-    "506"
+    "female orthopedic"
    ],
-   "note_th": "ถึงหน้าลิฟต์",
-   "note_en": "to the lift",
-   "room_th": "มีห้องพิเศษ 501–506",
-   "room_en": "Private rooms 501–506."
+   "room_th": "ห้องพิเศษ 501–506 อยู่สุดทางเดินอีกฝั่ง เลยบันไดขวา",
+   "room_en": "Private rooms 501–506 are at the far end, past the right stairs.",
+   "floor": 5,
+   "building": "PRA",
+   "x": 77,
+   "y": -61.5,
+   "door_heading": 0,
+   "qr": true,
+   "sign_heading": 0,
+   "checkpoint_img": null,
+   "mark": 620,
+   "lab": [
+    -1.6,
+    -2.9,
+    "start"
+   ]
   },
   {
    "id": "V5-PSY",
@@ -17736,14 +17755,10 @@
    "say": [
     "ศัลยกรรมชาย",
     "ศัลย์ชาย",
-    "male surgical",
-    "201",
-    "202",
-    "203",
-    "204"
+    "male surgical"
    ],
-   "room_th": "มีห้องพิเศษ 201–204",
-   "room_en": "Private rooms 201–204.",
+   "room_th": "ห้องพิเศษ 201–204 อยู่สุดทางเดินอีกฝั่ง เลยบันไดขวา",
+   "room_en": "Private rooms 201–204 are at the far end, past the right stairs.",
    "checkpoint_img": null,
    "mark": 303,
    "lab": [
@@ -17892,7 +17907,7 @@
    "mark": 311,
    "lab": [
     0,
-    4.9,
+    -2.9,
     "middle"
    ]
   },
@@ -17928,7 +17943,7 @@
    "mark": 313,
    "lab": [
     0,
-    4.9,
+    -2.9,
     "middle"
    ]
   },
@@ -18625,8 +18640,8 @@
    "checkpoint_img": null,
    "mark": 352,
    "lab": [
-    2.8,
-    0.9,
+    2.3,
+    3.6,
     "start"
    ]
   },
@@ -18813,16 +18828,15 @@
    "checkpoint_img": null,
    "mark": 361,
    "lab": [
-    2.7,
-    0.9,
+    -1.6,
+    -2.9,
     "start"
    ]
   },
   {
    "id": "R3-ECHO",
    "svc": "R3-ECHO",
-   "at": "R3-LIFT",
-   "name_th": "ตรวจหัวใจ (ECHO)",
+   "name_th": "ห้องตรวจสมรรถภาพหัวใจ (ECHO)",
    "short_th": "ตรวจหัวใจ ECHO",
    "name_en": "Heart Ultrasound (Echo)",
    "short_en": "Heart Ultrasound (Echo)",
@@ -18835,10 +18849,28 @@
     "เอคโค",
     "ตรวจหัวใจ",
     "คลื่นเสียงหัวใจ",
-    "หัวใจ"
+    "หัวใจ",
+    "สมรรถภาพหัวใจ",
+    "วิ่งสายพาน",
+    "ni",
+    "non-invasive cardiology"
    ],
-   "note_th": "ถึงหน้าลิฟต์",
-   "note_en": "to the lift lobby"
+   "floor": 3,
+   "building": "RAD",
+   "x": 30,
+   "y": 35.5,
+   "door_heading": 180,
+   "qr": true,
+   "sign_heading": 180,
+   "checkpoint_img": null,
+   "mark": 605,
+   "room_th": "ป้ายห้องปฏิบัติการตรวจสมรรถภาพหัวใจ ก่อนถึงโถงรอ",
+   "room_en": "Sign: Non-Invasive Cardiology Laboratory, just before the waiting area.",
+   "lab": [
+    2.3,
+    3.6,
+    "start"
+   ]
   },
   {
    "id": "O-AMZ",
@@ -19957,24 +19989,35 @@
   {
    "id": "J2-CHEMO",
    "svc": "J2-CHEMO",
-   "at": "J1-DOOR",
-   "name_th": "เคมีบำบัด",
-   "short_th": "เคมีบำบัด",
-   "name_en": "Chemotherapy Unit",
-   "short_en": "Chemotherapy Unit",
+   "name_th": "ห้องให้ยาเคมีบำบัดผู้ป่วยนอก",
+   "short_th": "ให้ยาเคมีบำบัด",
+   "name_en": "One Day Chemotherapy Room",
+   "short_en": "One Day Chemotherapy",
    "type": "poi",
    "icon": "drop",
-   "up": 2,
    "say": [
     "คีโม",
     "ให้คีโม",
     "เคมีบำบัด",
-    "chemo"
+    "chemo",
+    "ศูนย์เคมีบำบัด"
    ],
-   "note_th": "ถึงประตูตึก",
-   "note_en": "to the entrance",
-   "room_th": "ผู้ใช้รถเข็นโปรดแจ้งเจ้าหน้าที่",
-   "room_en": "Wheelchair users, please ask the staff at the building."
+   "room_th": "ประตูหมายเลข 1 กดปุ่มข้างประตูเพื่อเปิด โต๊ะติดต่ออยู่ข้างห้อง",
+   "room_en": "Door number 1. Press the button beside it to open. The reception desk is next to the room.",
+   "floor": 2,
+   "building": "RAT",
+   "x": 131,
+   "y": -35.5,
+   "door_heading": 270,
+   "qr": true,
+   "sign_heading": 270,
+   "checkpoint_img": null,
+   "mark": 599,
+   "lab": [
+    2.7,
+    0.9,
+    "start"
+   ]
   },
   {
    "id": "H1-TB",
@@ -20057,89 +20100,110 @@
   {
    "id": "H2-CHK",
    "svc": "H2-CHK",
-   "at": "H2-SJ",
-   "name_th": "คลินิกตรวจสุขภาพ",
-   "short_th": "คลินิกตรวจสุขภาพ",
-   "name_en": "Health Checkup Clinic",
-   "short_en": "Health Checkup Clinic",
+   "name_th": "ศูนย์ตรวจสุขภาพ",
+   "short_th": "ศูนย์ตรวจสุขภาพ",
+   "name_en": "Check Up Center",
+   "short_en": "Check Up Center",
    "type": "poi",
    "icon": "desk",
-   "up": 2,
    "say": [
     "ตรวจสุขภาพ",
     "ตรวจสุขภาพประจำปี",
     "ใบรับรองสุขภาพ",
     "checkup",
-    "health check"
+    "health check",
+    "คลินิกตรวจสุขภาพ",
+    "ศูนย์ตรวจสุขภาพ"
    ],
-   "note_th": "ถึงหน้าบันได",
-   "note_en": "to the stairs",
-   "room_th": "บันไดขวามือ ป้ายชยานันท์บน ผู้ใช้รถเข็นโปรดแจ้งเจ้าหน้าที่",
-   "room_en": "Stairs on the right, sign Chayanan upstairs. Wheelchair users, please ask the staff."
+   "room_th": "ผนังไม้ระแนงสีเขียว ป้าย Check Up Center ข้างบันได",
+   "room_en": "Green slatted wall with the Check Up Center sign, beside the stairs.",
+   "floor": 2,
+   "building": "CHA",
+   "x": 137,
+   "y": -0.5,
+   "door_heading": 180,
+   "qr": true,
+   "sign_heading": 180,
+   "checkpoint_img": null,
+   "mark": 584,
+   "lab": [
+    0,
+    -2.9,
+    "middle"
+   ]
   },
   {
    "id": "H2-PAL",
    "svc": "H2-PAL",
-   "at": "H2-SJ",
+   "at": "X2-SJ",
    "name_th": "คลินิกบริบาลบรรเทา",
    "short_th": "คลินิกบริบาลบรรเทา",
    "name_en": "Palliative Care Clinic",
    "short_en": "Palliative Care Clinic",
    "type": "poi",
    "icon": "desk",
-   "up": 2,
    "say": [
     "บริบาลบรรเทา",
     "บริบาล",
     "palliative clinic"
    ],
-   "note_th": "ถึงหน้าบันได",
-   "note_en": "to the stairs",
-   "room_th": "บันไดขวามือ ป้ายชยานันท์บน ผู้ใช้รถเข็นโปรดแจ้งเจ้าหน้าที่",
-   "room_en": "Stairs on the right, sign Chayanan upstairs. Wheelchair users, please ask the staff."
+   "note_th": "ถึงหน้าบันได ชั้น 2",
+   "note_en": "to the stairs, Floor 2",
+   "room_th": "ถามเจ้าหน้าที่ที่ศูนย์ตรวจสุขภาพ ข้างบันได",
+   "room_en": "Please ask at the Check Up Center beside the stairs."
   },
   {
    "id": "H2-CAN",
    "svc": "H2-CAN",
-   "at": "H2-SJ",
+   "at": "X2-SJ",
    "name_th": "คลินิกกัญชาทางการแพทย์",
    "short_th": "คลินิกกัญชาทางการแพทย์",
    "name_en": "Medical Cannabis Clinic",
    "short_en": "Medical Cannabis Clinic",
    "type": "poi",
    "icon": "desk",
-   "up": 2,
    "say": [
     "กัญชา",
     "กัญชาทางการแพทย์",
     "cannabis"
    ],
-   "note_th": "ถึงหน้าบันได",
-   "note_en": "to the stairs",
-   "room_th": "บันไดขวามือ ป้ายชยานันท์บน ผู้ใช้รถเข็นโปรดแจ้งเจ้าหน้าที่",
-   "room_en": "Stairs on the right, sign Chayanan upstairs. Wheelchair users, please ask the staff."
+   "note_th": "ถึงหน้าบันได ชั้น 2",
+   "note_en": "to the stairs, Floor 2",
+   "room_th": "ถามเจ้าหน้าที่ที่ศูนย์ตรวจสุขภาพ ข้างบันได",
+   "room_en": "Please ask at the Check Up Center beside the stairs."
   },
   {
    "id": "H2-OCC",
    "svc": "H2-OCC",
-   "at": "H2-SJ",
-   "name_th": "อาชีวเวชกรรม",
+   "name_th": "กลุ่มงานอาชีวเวชกรรม",
    "short_th": "อาชีวเวชกรรม",
    "name_en": "Occupational Medicine",
    "short_en": "Occupational Medicine",
    "type": "poi",
    "icon": "desk",
-   "up": 2,
    "say": [
     "โรคจากการทำงาน",
     "อาชีวเวช",
     "อาชีวเวชกรรม",
-    "occupational"
+    "occupational",
+    "เวชกรรมสิ่งแวดล้อม",
+    "คลินิกโรคจากการทำงาน"
    ],
-   "note_th": "ถึงหน้าบันได",
-   "note_en": "to the stairs",
-   "room_th": "บันไดขวามือ ป้ายชยานันท์บน ผู้ใช้รถเข็นโปรดแจ้งเจ้าหน้าที่",
-   "room_en": "Stairs on the right, sign Chayanan upstairs. Wheelchair users, please ask the staff."
+   "room_th": "คลินิกโรคจากการทำงาน และคลินิกเวชกรรมสิ่งแวดล้อม อยู่สุดทางเดิน",
+   "room_en": "The work-related disease and environmental medicine clinics are at the end of the corridor.",
+   "floor": 2,
+   "building": "CHA",
+   "x": 146,
+   "y": -0.5,
+   "door_heading": 180,
+   "qr": true,
+   "sign_heading": 180,
+   "checkpoint_img": null,
+   "mark": 585,
+   "lab": [
+    0,
+    4.9
+   ]
   },
   {
    "id": "N-RV2",
@@ -22105,6 +22169,20 @@
    "room_en": "Go through the Floor 2 theatre door. The room is on the right, with waiting chairs outside."
   },
   {
+   "id": "O2-LH",
+   "name_th": "หน้าประตูลิฟต์ ตึกผ่าตัด ชั้น 2",
+   "short_th": "หน้าประตูลิฟต์",
+   "name_en": "Outside the lift doors, Floor 2",
+   "short_en": "Outside the lift",
+   "floor": 2,
+   "building": "OR",
+   "type": "junction",
+   "x": 38,
+   "y": -15.5,
+   "checkpoint_img": null,
+   "mark": 554
+  },
+  {
    "id": "U2-CO",
    "name_th": "สหกรณ์ออมทรัพย์ รพ.น่าน",
    "short_th": "สหกรณ์ออมทรัพย์",
@@ -22129,7 +22207,7 @@
    "room_th": "ขึ้นทางลาดข้างตึกโภชนาการ สุดทางลาดแล้วเลี้ยวซ้าย",
    "room_en": "Go up the ramp beside the Nutrition Building and turn left at the top.",
    "checkpoint_img": null,
-   "mark": 554,
+   "mark": 555,
    "lab": [
     0,
     4.9
@@ -22147,7 +22225,7 @@
    "x": -20.5,
    "y": -8.5,
    "checkpoint_img": null,
-   "mark": 555
+   "mark": 556
   },
   {
    "id": "B1-CT",
@@ -22161,7 +22239,7 @@
    "x": -20.5,
    "y": 11,
    "checkpoint_img": null,
-   "mark": 556
+   "mark": 557
   },
   {
    "id": "B1-PG",
@@ -22175,7 +22253,7 @@
    "x": -34.5,
    "y": 11,
    "checkpoint_img": null,
-   "mark": 557
+   "mark": 558
   },
   {
    "id": "S1-XM",
@@ -22189,7 +22267,7 @@
    "x": 93,
    "y": 47,
    "checkpoint_img": null,
-   "mark": 558
+   "mark": 559
   },
   {
    "id": "S1-XK",
@@ -22203,7 +22281,7 @@
    "x": 88,
    "y": 47,
    "checkpoint_img": null,
-   "mark": 559
+   "mark": 560
   },
   {
    "id": "S1-GK",
@@ -22217,7 +22295,7 @@
    "x": 90,
    "y": 13.5,
    "checkpoint_img": null,
-   "mark": 560
+   "mark": 561
   },
   {
    "id": "S1-MA",
@@ -22231,7 +22309,7 @@
    "x": 110,
    "y": 13.5,
    "checkpoint_img": null,
-   "mark": 561
+   "mark": 562
   },
   {
    "id": "S1-MB",
@@ -22245,7 +22323,7 @@
    "x": 110,
    "y": 38,
    "checkpoint_img": null,
-   "mark": 562
+   "mark": 563
   },
   {
    "id": "S1-INJ",
@@ -22283,7 +22361,7 @@
     ]
    ],
    "checkpoint_img": null,
-   "mark": 563,
+   "mark": 564,
    "lab": [
     2.7,
     0.9,
@@ -22324,7 +22402,7 @@
     ]
    ],
    "checkpoint_img": null,
-   "mark": 564,
+   "mark": 565,
    "lab": [
     0,
     -2.9
@@ -22365,7 +22443,7 @@
     ]
    ],
    "checkpoint_img": null,
-   "mark": 565,
+   "mark": 566,
    "lab": [
     -1.6,
     -2.9,
@@ -22384,7 +22462,7 @@
    "x": 81,
    "y": 37.5,
    "checkpoint_img": null,
-   "mark": 566
+   "mark": 567
   },
   {
    "id": "S1-PHC",
@@ -22420,7 +22498,7 @@
     ]
    ],
    "checkpoint_img": null,
-   "mark": 567,
+   "mark": 568,
    "lab": [
     2.7,
     0.9,
@@ -22462,7 +22540,7 @@
     ]
    ],
    "checkpoint_img": null,
-   "mark": 568,
+   "mark": 569,
    "lab": [
     0,
     4.9
@@ -22480,7 +22558,7 @@
    "x": 82.5,
    "y": 17.5,
    "checkpoint_img": null,
-   "mark": 569
+   "mark": 570
   },
   {
    "id": "S3-BP",
@@ -22507,7 +22585,7 @@
    "room_th": "ข้างประตูไประเบียงทางเชื่อม",
    "room_en": "Beside the door to the link terrace.",
    "checkpoint_img": null,
-   "mark": 570,
+   "mark": 571,
    "lab": [
     0,
     4.9
@@ -22537,7 +22615,7 @@
    "room_th": "ถัดจากจุดวัดความดัน",
    "room_en": "Next to the blood pressure point.",
    "checkpoint_img": null,
-   "mark": 571,
+   "mark": 572,
    "lab": [
     1.6,
     -2.9,
@@ -22556,7 +22634,7 @@
    "x": -37,
    "y": 33,
    "checkpoint_img": null,
-   "mark": 572
+   "mark": 573
   },
   {
    "id": "E1-REF",
@@ -22582,7 +22660,7 @@
    "room_th": "ในโถงรอตึกฉุกเฉิน ข้างประตูห้องฉุกเฉิน",
    "room_en": "In the Emergency waiting hall, beside the Emergency Department door.",
    "checkpoint_img": null,
-   "mark": 573,
+   "mark": 574,
    "lab": [
     0,
     -2.9
@@ -22610,12 +22688,782 @@
    "room_th": "สุดโถงลิฟต์ โปรดแจ้งเจ้าหน้าที่ก่อนเข้า",
    "room_en": "At the end of the lift hall. Please tell the staff before you go in.",
    "checkpoint_img": null,
-   "mark": 574,
+   "mark": 575,
    "lab": [
     -2.3,
     3.6,
     "end"
    ]
+  },
+  {
+   "id": "S2-NW",
+   "name_th": "หัวมุมระเบียงหลังสิริเวชรักษ์ ชั้น 2",
+   "short_th": "หัวมุมระเบียงหลังตึก",
+   "name_en": "Rear balcony corner, Siriwetcharak, Floor 2",
+   "short_en": "Rear balcony corner",
+   "floor": 2,
+   "building": "SIRI",
+   "type": "junction",
+   "x": 70,
+   "y": 5,
+   "checkpoint_img": null,
+   "mark": 576
+  },
+  {
+   "id": "S2-NE",
+   "name_th": "สุดระเบียงหลังสิริเวชรักษ์ ชั้น 2",
+   "short_th": "สุดระเบียงหลังตึก",
+   "name_en": "End of the rear balcony, Floor 2",
+   "short_en": "End of the rear balcony",
+   "floor": 2,
+   "building": "SIRI",
+   "type": "junction",
+   "x": 121,
+   "y": 5,
+   "checkpoint_img": null,
+   "mark": 577
+  },
+  {
+   "id": "N2-HA",
+   "name_th": "หัวโค้งสะพานไปชยานันท์ ชั้น 2",
+   "short_th": "หัวโค้งสะพาน",
+   "name_en": "Bend in the bridge to Chayanan, Floor 2",
+   "short_en": "Bend in the bridge",
+   "floor": 2,
+   "building": "N",
+   "type": "junction",
+   "x": 121,
+   "y": -3,
+   "checkpoint_img": null,
+   "mark": 578
+  },
+  {
+   "id": "X2-SJ",
+   "name_th": "หน้าบันไดชยานันท์ ชั้น 2",
+   "short_th": "หน้าบันไดชยานันท์",
+   "name_en": "By the Chayanan stairs, Floor 2",
+   "short_en": "By the Chayanan stairs",
+   "floor": 2,
+   "building": "CHA",
+   "type": "junction",
+   "x": 131,
+   "y": -3,
+   "checkpoint_img": null,
+   "mark": 579
+  },
+  {
+   "id": "X2-CJ",
+   "name_th": "หน้าศูนย์ตรวจสุขภาพ ชั้น 2",
+   "short_th": "หน้าศูนย์ตรวจสุขภาพ",
+   "name_en": "Outside the Check Up Center",
+   "short_en": "Outside the Check Up Center",
+   "floor": 2,
+   "building": "CHA",
+   "type": "junction",
+   "x": 137,
+   "y": -3,
+   "checkpoint_img": null,
+   "mark": 580
+  },
+  {
+   "id": "X2-OJ",
+   "name_th": "ทางเดินอาชีวเวชกรรม ชั้น 2",
+   "short_th": "ทางเดินอาชีวเวชกรรม",
+   "name_en": "Occupational Medicine corridor",
+   "short_en": "Occupational Medicine corridor",
+   "floor": 2,
+   "building": "CHA",
+   "type": "junction",
+   "x": 146,
+   "y": -3,
+   "checkpoint_img": null,
+   "mark": 581
+  },
+  {
+   "id": "X1-ST",
+   "name_th": "บันได ชยานันท์ ชั้น 1",
+   "short_th": "บันไดชยานันท์",
+   "name_en": "Stairs, Chayanan Building, Floor 1",
+   "short_en": "the Chayanan stairs",
+   "floor": 1,
+   "building": "CHA",
+   "type": "stairs",
+   "x": 131,
+   "y": 0,
+   "door_heading": 180,
+   "qr": true,
+   "sign_heading": 180,
+   "checkpoint_img": null,
+   "mark": 582,
+   "lab": [
+    2.3,
+    3.6,
+    "start"
+   ]
+  },
+  {
+   "id": "X2-ST",
+   "name_th": "บันได ชยานันท์ ชั้น 2",
+   "short_th": "บันไดชยานันท์",
+   "name_en": "Stairs, Chayanan Building, Floor 2",
+   "short_en": "the Chayanan stairs",
+   "floor": 2,
+   "building": "CHA",
+   "type": "stairs",
+   "x": 131,
+   "y": 0,
+   "door_heading": 180,
+   "qr": true,
+   "sign_heading": 180,
+   "checkpoint_img": null,
+   "mark": 583,
+   "lab": [
+    0,
+    4.9
+   ]
+  },
+  {
+   "id": "Q2-J",
+   "name_th": "ปากทางเข้าพิทักษ์ไทย ชั้น 2",
+   "short_th": "ปากทางพิทักษ์ไทย",
+   "name_en": "Way into Phithak Thai, Floor 2",
+   "short_en": "Way into Phithak Thai",
+   "floor": 2,
+   "building": "PHI",
+   "type": "junction",
+   "x": 137,
+   "y": -12.5,
+   "checkpoint_img": null,
+   "mark": 586
+  },
+  {
+   "id": "Q2-SJ",
+   "name_th": "หน้าบันไดพิทักษ์ไทย ชั้น 2",
+   "short_th": "หน้าบันไดพิทักษ์ไทย",
+   "name_en": "By the Phithak Thai stairs, Floor 2",
+   "short_en": "By the Phithak Thai stairs",
+   "floor": 2,
+   "building": "PHI",
+   "type": "junction",
+   "x": 142,
+   "y": -12.5,
+   "checkpoint_img": null,
+   "mark": 587
+  },
+  {
+   "id": "Q1-SJ",
+   "name_th": "หน้าบันไดพิทักษ์ไทย ชั้น 1",
+   "short_th": "หน้าบันไดพิทักษ์ไทย",
+   "name_en": "By the Phithak Thai stairs, Floor 1",
+   "short_en": "By the Phithak Thai stairs",
+   "floor": 1,
+   "building": "PHI",
+   "type": "junction",
+   "x": 142,
+   "y": -12.5,
+   "checkpoint_img": null,
+   "mark": 588
+  },
+  {
+   "id": "Q2-AJ",
+   "name_th": "หน้าห้องธุรการ พิทักษ์ไทย ชั้น 2",
+   "short_th": "หน้าห้องธุรการ",
+   "name_en": "Outside the office, Phithak Thai, Floor 2",
+   "short_en": "Outside the office",
+   "floor": 2,
+   "building": "PHI",
+   "type": "junction",
+   "x": 147,
+   "y": -12.5,
+   "checkpoint_img": null,
+   "mark": 589
+  },
+  {
+   "id": "Q2-NJ",
+   "name_th": "ทางเดินการพยาบาลชุมชน",
+   "short_th": "ทางเดินพยาบาลชุมชน",
+   "name_en": "Community Nursing corridor",
+   "short_en": "Community Nursing corridor",
+   "floor": 2,
+   "building": "PHI",
+   "type": "junction",
+   "x": 154,
+   "y": -12.5,
+   "checkpoint_img": null,
+   "mark": 590
+  },
+  {
+   "id": "Q1-ST",
+   "name_th": "บันได พิทักษ์ไทย ชั้น 1",
+   "short_th": "บันไดพิทักษ์ไทย",
+   "name_en": "Stairs, Phithak Thai Building, Floor 1",
+   "short_en": "the Phithak Thai stairs",
+   "floor": 1,
+   "building": "PHI",
+   "type": "stairs",
+   "x": 142,
+   "y": -16,
+   "door_heading": 0,
+   "qr": true,
+   "sign_heading": 0,
+   "checkpoint_img": null,
+   "mark": 591,
+   "lab": [
+    2.7,
+    0.9,
+    "start"
+   ]
+  },
+  {
+   "id": "Q2-ST",
+   "name_th": "บันได พิทักษ์ไทย ชั้น 2",
+   "short_th": "บันไดพิทักษ์ไทย",
+   "name_en": "Stairs, Phithak Thai Building, Floor 2",
+   "short_en": "the Phithak Thai stairs",
+   "floor": 2,
+   "building": "PHI",
+   "type": "stairs",
+   "x": 142,
+   "y": -16,
+   "door_heading": 0,
+   "qr": true,
+   "sign_heading": 0,
+   "checkpoint_img": null,
+   "mark": 592,
+   "lab": [
+    -1.6,
+    4.9,
+    "start"
+   ]
+  },
+  {
+   "id": "Q2-EQ",
+   "name_th": "จุดยืม-คืนอุปกรณ์ใช้ที่บ้าน",
+   "short_th": "ยืม-คืนอุปกรณ์",
+   "name_en": "Home Equipment Lending and Return",
+   "short_en": "Home Equipment",
+   "floor": 2,
+   "building": "PHI",
+   "type": "poi",
+   "x": 147,
+   "y": -15.5,
+   "door_heading": 0,
+   "qr": true,
+   "sign_heading": 0,
+   "icon": "desk",
+   "say": [
+    "ยืมอุปกรณ์",
+    "คืนอุปกรณ์",
+    "ยืมคืนอุปกรณ์",
+    "อุปกรณ์ใช้ที่บ้าน",
+    "ยืมเตียง",
+    "ยืมไม้เท้า",
+    "home equipment"
+   ],
+   "room_th": "ข้างหน้าต่างงานธุรการ ถัดจากบันได ปากทางเข้าตึกมีขอบพื้น รถเข็นควรมีคนช่วยเข็น",
+   "room_en": "Beside the office window, just past the stairs. There is a small ledge at the building entrance, so wheelchair users should have a helper.",
+   "checkpoint_img": null,
+   "mark": 593,
+   "lab": [
+    2.7,
+    0.9,
+    "start"
+   ]
+  },
+  {
+   "id": "Q2-CN",
+   "name_th": "กลุ่มงานการพยาบาลชุมชน",
+   "short_th": "พยาบาลชุมชน",
+   "name_en": "Community Nursing",
+   "short_en": "Community Nursing",
+   "floor": 2,
+   "building": "PHI",
+   "type": "poi",
+   "x": 154,
+   "y": -15.5,
+   "door_heading": 0,
+   "qr": true,
+   "sign_heading": 0,
+   "icon": "desk",
+   "say": [
+    "พยาบาลชุมชน",
+    "การพยาบาลชุมชน",
+    "เยี่ยมบ้าน",
+    "community nursing",
+    "home visit"
+   ],
+   "room_th": "ป้ายตัวอักษรสีทองแขวนเหนือทางเดิน",
+   "room_en": "Gold letters on the sign above the corridor.",
+   "checkpoint_img": null,
+   "mark": 594,
+   "lab": [
+    0,
+    -2.9
+   ]
+  },
+  {
+   "id": "J2-J",
+   "name_th": "หน้าป้ายหอผู้ป่วยเคมีบำบัด ชั้น 2",
+   "short_th": "หน้าป้ายเคมีบำบัด",
+   "name_en": "By the Chemotherapy Ward sign, Floor 2",
+   "short_en": "By the Chemotherapy sign",
+   "floor": 2,
+   "building": "RAT",
+   "type": "junction",
+   "x": 137,
+   "y": -32,
+   "checkpoint_img": null,
+   "mark": 595
+  },
+  {
+   "id": "J2-W",
+   "name_th": "หัวมุมโถงเคมีบำบัด ชั้น 2",
+   "short_th": "หัวมุมโถงเคมีบำบัด",
+   "name_en": "Chemotherapy hall corner, Floor 2",
+   "short_en": "Chemotherapy hall corner",
+   "floor": 2,
+   "building": "RAT",
+   "type": "junction",
+   "x": 133.8,
+   "y": -32,
+   "checkpoint_img": null,
+   "mark": 596
+  },
+  {
+   "id": "J2-A",
+   "name_th": "หน้าห้องให้ยาเคมีบำบัด ชั้น 2",
+   "short_th": "หน้าห้องให้ยาเคมีบำบัด",
+   "name_en": "Outside the day chemotherapy room",
+   "short_en": "Outside day chemotherapy",
+   "floor": 2,
+   "building": "RAT",
+   "type": "junction",
+   "x": 133.8,
+   "y": -35.5,
+   "checkpoint_img": null,
+   "mark": 597
+  },
+  {
+   "id": "J2-B",
+   "name_th": "ทางเดินหอผู้ป่วยเคมีบำบัด ชั้น 2",
+   "short_th": "ทางเดินเคมีบำบัด",
+   "name_en": "Chemotherapy Ward corridor",
+   "short_en": "Chemotherapy corridor",
+   "floor": 2,
+   "building": "RAT",
+   "type": "junction",
+   "x": 133.8,
+   "y": -41.5,
+   "checkpoint_img": null,
+   "mark": 598
+  },
+  {
+   "id": "J2-CW",
+   "name_th": "หอผู้ป่วยเคมีบำบัด",
+   "short_th": "หอเคมีบำบัด",
+   "name_en": "Chemotherapy Ward",
+   "short_en": "Chemotherapy Ward",
+   "floor": 2,
+   "building": "RAT",
+   "type": "poi",
+   "x": 136.5,
+   "y": -41.5,
+   "door_heading": 90,
+   "qr": true,
+   "sign_heading": 90,
+   "icon": "bed",
+   "say": [
+    "หอผู้ป่วยเคมีบำบัด",
+    "เคมีบำบัด",
+    "คีโม",
+    "chemotherapy ward"
+   ],
+   "room_th": "ประตูฝั่งขวามือ ถ้ามาจากโต๊ะติดต่อ",
+   "room_en": "The door is on the right when you come from the reception desk.",
+   "checkpoint_img": null,
+   "mark": 600,
+   "lab": [
+    0,
+    -2.9
+   ]
+  },
+  {
+   "id": "R3-N1",
+   "name_th": "หน้าห้องตรวจสมรรถภาพหัวใจ ชั้น 3",
+   "short_th": "หน้าห้องตรวจหัวใจ",
+   "name_en": "Outside the heart test room, Floor 3",
+   "short_en": "Outside the heart test room",
+   "floor": 3,
+   "building": "RAD",
+   "type": "junction",
+   "x": 30,
+   "y": 33,
+   "checkpoint_img": null,
+   "mark": 601
+  },
+  {
+   "id": "R3-N2",
+   "name_th": "โถงรอตรวจหัวใจ ชั้น 3",
+   "short_th": "โถงรอตรวจหัวใจ",
+   "name_en": "Heart clinic waiting area, Floor 3",
+   "short_en": "Heart waiting area",
+   "floor": 3,
+   "building": "RAD",
+   "type": "junction",
+   "x": 25,
+   "y": 33,
+   "checkpoint_img": null,
+   "mark": 602
+  },
+  {
+   "id": "R3-N3",
+   "name_th": "หน้า CCU ชั้น 3",
+   "short_th": "หน้า CCU",
+   "name_en": "Outside the CCU, Floor 3",
+   "short_en": "Outside the CCU",
+   "floor": 3,
+   "building": "RAD",
+   "type": "junction",
+   "x": 17,
+   "y": 33,
+   "checkpoint_img": null,
+   "mark": 603
+  },
+  {
+   "id": "R3-N4",
+   "name_th": "แยกห้องน้ำ อาคารรังสี ชั้น 3",
+   "short_th": "แยกห้องน้ำ",
+   "name_en": "Turn for the toilets, Radiology, Floor 3",
+   "short_en": "Turn for the toilets",
+   "floor": 3,
+   "building": "RAD",
+   "type": "junction",
+   "x": 14.5,
+   "y": 33,
+   "checkpoint_img": null,
+   "mark": 604
+  },
+  {
+   "id": "R3-CATH",
+   "name_th": "ห้องตรวจสวนหัวใจ (Cath Lab) อาคารรังสี",
+   "short_th": "ห้องสวนหัวใจ รังสี",
+   "name_en": "Cath Lab, Radiology Building",
+   "short_en": "Cath Lab, Radiology",
+   "floor": 3,
+   "building": "RAD",
+   "type": "poi",
+   "x": 25,
+   "y": 37.5,
+   "door_heading": 180,
+   "qr": true,
+   "sign_heading": 180,
+   "icon": "pulse",
+   "say": [
+    "สวนหัวใจ",
+    "ห้องสวนหัวใจ",
+    "ฉีดสีหัวใจ",
+    "บอลลูนหัวใจ",
+    "cath lab",
+    "cardiac cath"
+   ],
+   "room_th": "ตามเส้นสีเขียวบนผนัง ประตูอยู่ในโถงรอ",
+   "room_en": "Follow the green line on the wall. The door is in the waiting area.",
+   "checkpoint_img": null,
+   "mark": 606,
+   "lab": [
+    1.6,
+    -2.9,
+    "end"
+   ]
+  },
+  {
+   "id": "R3-CCU",
+   "name_th": "หอผู้ป่วยวิกฤตหัวใจและหลอดเลือด (CCU)",
+   "short_th": "CCU",
+   "name_en": "Cardiac Care Unit (CCU)",
+   "short_en": "CCU",
+   "floor": 3,
+   "building": "RAD",
+   "type": "poi",
+   "x": 17,
+   "y": 37.5,
+   "door_heading": 180,
+   "qr": true,
+   "sign_heading": 180,
+   "icon": "bed",
+   "say": [
+    "ccu",
+    "ซีซียู",
+    "ไอซียูหัวใจ",
+    "วิกฤตหัวใจ",
+    "cardiac care unit"
+   ],
+   "room_th": "ตามเส้นสีแดงบนผนัง ถัดจากโถงรอ",
+   "room_en": "Follow the red line on the wall, just past the waiting area.",
+   "checkpoint_img": null,
+   "mark": 607,
+   "lab": [
+    2.3,
+    3.6,
+    "start"
+   ]
+  },
+  {
+   "id": "R3-WC",
+   "name_th": "ห้องน้ำ อาคารรังสี ชั้น 3",
+   "short_th": "ห้องน้ำ",
+   "name_en": "Toilets, Radiology, Floor 3",
+   "short_en": "Toilets",
+   "floor": 3,
+   "building": "RAD",
+   "type": "poi",
+   "x": 14.5,
+   "y": 37.5,
+   "door_heading": 180,
+   "qr": true,
+   "sign_heading": 180,
+   "icon": "wc",
+   "say": [
+    "ห้องน้ำ",
+    "สุขา",
+    "ส้วม",
+    "ห้องน้ำรถเข็น",
+    "toilet",
+    "restroom"
+   ],
+   "room_th": "ข้าง CCU มีห้องน้ำผู้พิการ",
+   "room_en": "Beside the CCU. An accessible toilet is available.",
+   "checkpoint_img": null,
+   "mark": 608,
+   "lab": [
+    0,
+    4.9
+   ]
+  },
+  {
+   "id": "P2-KJ",
+   "name_th": "สุดทางเดินประชารักษ์ ชั้น 2",
+   "short_th": "สุดทางเดิน",
+   "name_en": "End of the Pracharak corridor, Floor 2",
+   "short_en": "End of the corridor",
+   "floor": 2,
+   "building": "PRA",
+   "type": "junction",
+   "x": 101.5,
+   "y": -59,
+   "checkpoint_img": null,
+   "mark": 609
+  },
+  {
+   "id": "P2-PV",
+   "name_th": "ห้องพิเศษ 201–204 ประชารักษ์",
+   "short_th": "ห้องพิเศษ 201–204",
+   "name_en": "Private Rooms 201–204, Pracharak",
+   "short_en": "Private Rooms 201–204",
+   "floor": 2,
+   "building": "PRA",
+   "type": "poi",
+   "x": 101.5,
+   "y": -65,
+   "door_heading": 0,
+   "qr": true,
+   "sign_heading": 0,
+   "icon": "bed",
+   "say": [
+    "ห้องพิเศษ",
+    "ห้องพิเศษประชารักษ์",
+    "private room",
+    "201",
+    "202",
+    "203",
+    "204"
+   ],
+   "room_th": "ห้อง 201 อยู่ตรงหน้าสุดทางเดิน เลี้ยวซ้ายแล้วห้องถัดไปอยู่ขวามือ",
+   "room_en": "Room 201 is straight ahead at the end of the corridor. Turn left for the other rooms, on the right.",
+   "checkpoint_img": null,
+   "mark": 610,
+   "lab": [
+    1.6,
+    -2.9,
+    "end"
+   ]
+  },
+  {
+   "id": "P3-KJ",
+   "name_th": "สุดทางเดินประชารักษ์ ชั้น 3",
+   "short_th": "สุดทางเดิน",
+   "name_en": "End of the Pracharak corridor, Floor 3",
+   "short_en": "End of the corridor",
+   "floor": 3,
+   "building": "PRA",
+   "type": "junction",
+   "x": 101.5,
+   "y": -59,
+   "checkpoint_img": null,
+   "mark": 611
+  },
+  {
+   "id": "P3-PV",
+   "name_th": "ห้องพิเศษ 301–306 ประชารักษ์",
+   "short_th": "ห้องพิเศษ 301–306",
+   "name_en": "Private Rooms 301–306, Pracharak",
+   "short_en": "Private Rooms 301–306",
+   "floor": 3,
+   "building": "PRA",
+   "type": "poi",
+   "x": 101.5,
+   "y": -65,
+   "door_heading": 0,
+   "qr": true,
+   "sign_heading": 0,
+   "icon": "bed",
+   "say": [
+    "ห้องพิเศษ",
+    "ห้องพิเศษประชารักษ์",
+    "private room",
+    "301",
+    "302",
+    "303",
+    "304",
+    "305",
+    "306"
+   ],
+   "room_th": "ห้อง 301 อยู่ตรงหน้าสุดทางเดิน เลี้ยวซ้ายแล้วห้องถัดไปอยู่ขวามือ",
+   "room_en": "Room 301 is straight ahead at the end of the corridor. Turn left for the other rooms, on the right.",
+   "checkpoint_img": null,
+   "mark": 612,
+   "lab": [
+    1.6,
+    -2.9,
+    "end"
+   ]
+  },
+  {
+   "id": "P4-KJ",
+   "name_th": "สุดทางเดินประชารักษ์ ชั้น 4",
+   "short_th": "สุดทางเดิน",
+   "name_en": "End of the Pracharak corridor, Floor 4",
+   "short_en": "End of the corridor",
+   "floor": 4,
+   "building": "PRA",
+   "type": "junction",
+   "x": 101.5,
+   "y": -59,
+   "checkpoint_img": null,
+   "mark": 613
+  },
+  {
+   "id": "P4-PV",
+   "name_th": "ห้องพิเศษ 401–405 ประชารักษ์",
+   "short_th": "ห้องพิเศษ 401–405",
+   "name_en": "Private Rooms 401–405, Pracharak",
+   "short_en": "Private Rooms 401–405",
+   "floor": 4,
+   "building": "PRA",
+   "type": "poi",
+   "x": 101.5,
+   "y": -65,
+   "door_heading": 0,
+   "qr": true,
+   "sign_heading": 0,
+   "icon": "bed",
+   "say": [
+    "ห้องพิเศษ",
+    "ห้องพิเศษประชารักษ์",
+    "private room",
+    "401",
+    "402",
+    "403",
+    "404",
+    "405"
+   ],
+   "room_th": "ห้อง 401 อยู่ตรงหน้าสุดทางเดิน เลี้ยวซ้ายแล้วห้องถัดไปอยู่ขวามือ",
+   "room_en": "Room 401 is straight ahead at the end of the corridor. Turn left for the other rooms, on the right.",
+   "checkpoint_img": null,
+   "mark": 614,
+   "lab": [
+    1.6,
+    -2.9,
+    "end"
+   ]
+  },
+  {
+   "id": "P5-KJ",
+   "name_th": "สุดทางเดินประชารักษ์ ชั้น 5",
+   "short_th": "สุดทางเดิน",
+   "name_en": "End of the Pracharak corridor, Floor 5",
+   "short_en": "End of the corridor",
+   "floor": 5,
+   "building": "PRA",
+   "type": "junction",
+   "x": 101.5,
+   "y": -59,
+   "checkpoint_img": null,
+   "mark": 615
+  },
+  {
+   "id": "P5-PV",
+   "name_th": "ห้องพิเศษ 501–506 ประชารักษ์",
+   "short_th": "ห้องพิเศษ 501–506",
+   "name_en": "Private Rooms 501–506, Pracharak",
+   "short_en": "Private Rooms 501–506",
+   "floor": 5,
+   "building": "PRA",
+   "type": "poi",
+   "x": 101.5,
+   "y": -65,
+   "door_heading": 0,
+   "qr": true,
+   "sign_heading": 0,
+   "icon": "bed",
+   "say": [
+    "ห้องพิเศษ",
+    "ห้องพิเศษประชารักษ์",
+    "private room",
+    "501",
+    "502",
+    "503",
+    "504",
+    "505",
+    "506"
+   ],
+   "room_th": "ห้อง 501 อยู่ตรงหน้าสุดทางเดิน เลี้ยวซ้ายแล้วห้องถัดไปอยู่ขวามือ",
+   "room_en": "Room 501 is straight ahead at the end of the corridor. Turn left for the other rooms, on the right.",
+   "checkpoint_img": null,
+   "mark": 616,
+   "lab": [
+    1.6,
+    -2.9,
+    "end"
+   ]
+  },
+  {
+   "id": "P4-WJ",
+   "name_th": "หน้าทางเข้าหอผู้ป่วยกระดูก ชั้น 4",
+   "short_th": "หน้าหอกระดูก",
+   "name_en": "By the orthopedic ward entrance, Floor 4",
+   "short_en": "By the ward entrance",
+   "floor": 4,
+   "building": "PRA",
+   "type": "junction",
+   "x": 77,
+   "y": -59,
+   "checkpoint_img": null,
+   "mark": 617
+  },
+  {
+   "id": "P5-WJ",
+   "name_th": "หน้าทางเข้าหอผู้ป่วยกระดูก ชั้น 5",
+   "short_th": "หน้าหอกระดูก",
+   "name_en": "By the orthopedic ward entrance, Floor 5",
+   "short_en": "By the ward entrance",
+   "floor": 5,
+   "building": "PRA",
+   "type": "junction",
+   "x": 77,
+   "y": -59,
+   "checkpoint_img": null,
+   "mark": 619
   }
  ],
  "edges": [
@@ -25299,17 +26147,6 @@
    "instruction_th": null
   },
   {
-   "id": "O2-LIFT__O2-LJ",
-   "from": "O2-LIFT",
-   "to": "O2-LJ",
-   "kind": "walk",
-   "distance_m": 3.0,
-   "heading_deg": 90,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
    "id": "O1-LIFT__O2-LIFT",
    "from": "O1-LIFT",
    "to": "O2-LIFT",
@@ -26266,17 +27103,6 @@
    "instruction_th": null
   },
   {
-   "id": "P5-J__P5-SJ",
-   "from": "P5-J",
-   "to": "P5-SJ",
-   "kind": "walk",
-   "distance_m": 13.0,
-   "heading_deg": 270,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
    "id": "P2-SJ__P2-ST",
    "from": "P2-SJ",
    "to": "P2-ST",
@@ -26532,17 +27358,6 @@
    "kind": "walk",
    "distance_m": 4.0,
    "heading_deg": 0,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "P4-J__P4-SJ",
-   "from": "P4-J",
-   "to": "P4-SJ",
-   "kind": "walk",
-   "distance_m": 13.0,
-   "heading_deg": 270,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
@@ -27876,17 +28691,6 @@
    "to": "R4-CW",
    "kind": "walk",
    "distance_m": 10.0,
-   "heading_deg": 90,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "R3-CW__R3-SCOPE",
-   "from": "R3-CW",
-   "to": "R3-SCOPE",
-   "kind": "walk",
-   "distance_m": 38.0,
    "heading_deg": 90,
    "wheelchair_ok": true,
    "closed": false,
@@ -31144,22 +31948,11 @@
    "instruction_th": null
   },
   {
-   "id": "O2-LJ__O2-HD",
+   "id": "O2-LJ__O2-J",
    "from": "O2-LJ",
-   "to": "O2-HD",
-   "kind": "walk",
-   "distance_m": 3.0,
-   "heading_deg": 0,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "O2-HD__O2-J",
-   "from": "O2-HD",
    "to": "O2-J",
    "kind": "walk",
-   "distance_m": 3.0,
+   "distance_m": 6.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -31177,6 +31970,39 @@
    "closed": false,
    "instruction_th": null,
    "staff": true
+  },
+  {
+   "id": "O2-LIFT__O2-LH",
+   "from": "O2-LIFT",
+   "to": "O2-LH",
+   "kind": "walk",
+   "distance_m": 2.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "O2-LH__O2-LJ",
+   "from": "O2-LH",
+   "to": "O2-LJ",
+   "kind": "walk",
+   "distance_m": 1.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "O2-LH__O2-HD",
+   "from": "O2-LH",
+   "to": "O2-HD",
+   "kind": "walk",
+   "distance_m": 3.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
   },
   {
    "id": "U2-RT__U2-CO",
@@ -31900,6 +32726,571 @@
    "kind": "walk",
    "distance_m": 2.5,
    "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S2-ND__S2-NW",
+   "from": "S2-ND",
+   "to": "S2-NW",
+   "kind": "walk",
+   "distance_m": 9.5,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S2-NW__S2-NE",
+   "from": "S2-NW",
+   "to": "S2-NE",
+   "kind": "walk",
+   "distance_m": 51.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "S2-NE__N2-HA",
+   "from": "S2-NE",
+   "to": "N2-HA",
+   "kind": "walk",
+   "distance_m": 8.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "N2-HA__X2-SJ",
+   "from": "N2-HA",
+   "to": "X2-SJ",
+   "kind": "walk",
+   "distance_m": 10.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "X2-SJ__X2-CJ",
+   "from": "X2-SJ",
+   "to": "X2-CJ",
+   "kind": "walk",
+   "distance_m": 6.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "X2-CJ__X2-OJ",
+   "from": "X2-CJ",
+   "to": "X2-OJ",
+   "kind": "walk",
+   "distance_m": 9.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "H2-SJ__X1-ST",
+   "from": "H2-SJ",
+   "to": "X1-ST",
+   "kind": "walk",
+   "distance_m": 3.0,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "X2-SJ__X2-ST",
+   "from": "X2-SJ",
+   "to": "X2-ST",
+   "kind": "walk",
+   "distance_m": 3.0,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "X1-ST__X2-ST",
+   "from": "X1-ST",
+   "to": "X2-ST",
+   "kind": "stairs",
+   "distance_m": 0,
+   "cost_m": 14,
+   "seconds": 28,
+   "heading_deg": null,
+   "wheelchair_ok": false,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "X2-CJ__H2-CHK",
+   "from": "X2-CJ",
+   "to": "H2-CHK",
+   "kind": "walk",
+   "distance_m": 2.5,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "X2-OJ__H2-OCC",
+   "from": "X2-OJ",
+   "to": "H2-OCC",
+   "kind": "walk",
+   "distance_m": 2.5,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "X2-CJ__Q2-J",
+   "from": "X2-CJ",
+   "to": "Q2-J",
+   "kind": "walk",
+   "distance_m": 9.5,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "Q2-J__Q2-SJ",
+   "from": "Q2-J",
+   "to": "Q2-SJ",
+   "kind": "walk",
+   "distance_m": 5.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "Q2-SJ__Q2-AJ",
+   "from": "Q2-SJ",
+   "to": "Q2-AJ",
+   "kind": "walk",
+   "distance_m": 5.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "Q2-AJ__Q2-NJ",
+   "from": "Q2-AJ",
+   "to": "Q2-NJ",
+   "kind": "walk",
+   "distance_m": 7.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "H1-DOOR__Q1-SJ",
+   "from": "H1-DOOR",
+   "to": "Q1-SJ",
+   "kind": "walk",
+   "distance_m": 5.0,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "Q1-SJ__Q1-ST",
+   "from": "Q1-SJ",
+   "to": "Q1-ST",
+   "kind": "walk",
+   "distance_m": 3.5,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "Q2-SJ__Q2-ST",
+   "from": "Q2-SJ",
+   "to": "Q2-ST",
+   "kind": "walk",
+   "distance_m": 3.5,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "Q1-ST__Q2-ST",
+   "from": "Q1-ST",
+   "to": "Q2-ST",
+   "kind": "stairs",
+   "distance_m": 0,
+   "cost_m": 14,
+   "seconds": 28,
+   "heading_deg": null,
+   "wheelchair_ok": false,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "Q2-AJ__Q2-EQ",
+   "from": "Q2-AJ",
+   "to": "Q2-EQ",
+   "kind": "walk",
+   "distance_m": 3.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "Q2-NJ__Q2-CN",
+   "from": "Q2-NJ",
+   "to": "Q2-CN",
+   "kind": "walk",
+   "distance_m": 3.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "Q2-J__J2-J",
+   "from": "Q2-J",
+   "to": "J2-J",
+   "kind": "walk",
+   "distance_m": 19.5,
+   "heading_deg": 0,
+   "wheelchair_ok": false,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "J2-J__J2-W",
+   "from": "J2-J",
+   "to": "J2-W",
+   "kind": "walk",
+   "distance_m": 3.2,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "J2-W__J2-A",
+   "from": "J2-W",
+   "to": "J2-A",
+   "kind": "walk",
+   "distance_m": 3.5,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "J2-A__J2-B",
+   "from": "J2-A",
+   "to": "J2-B",
+   "kind": "walk",
+   "distance_m": 6.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "J2-B__N2-C",
+   "from": "J2-B",
+   "to": "N2-C",
+   "kind": "walk",
+   "distance_m": 11.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "J2-A__J2-CHEMO",
+   "from": "J2-A",
+   "to": "J2-CHEMO",
+   "kind": "walk",
+   "distance_m": 2.8,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "J2-B__J2-CW",
+   "from": "J2-B",
+   "to": "J2-CW",
+   "kind": "walk",
+   "distance_m": 2.7,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "R3-SCOPE__R3-N1",
+   "from": "R3-SCOPE",
+   "to": "R3-N1",
+   "kind": "walk",
+   "distance_m": 8.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "R3-N1__R3-N2",
+   "from": "R3-N1",
+   "to": "R3-N2",
+   "kind": "walk",
+   "distance_m": 5.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "R3-N2__R3-N3",
+   "from": "R3-N2",
+   "to": "R3-N3",
+   "kind": "walk",
+   "distance_m": 8.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "R3-N3__R3-N4",
+   "from": "R3-N3",
+   "to": "R3-N4",
+   "kind": "walk",
+   "distance_m": 2.5,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "R3-N4__R3-CW",
+   "from": "R3-N4",
+   "to": "R3-CW",
+   "kind": "walk",
+   "distance_m": 14.5,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "R3-N1__R3-ECHO",
+   "from": "R3-N1",
+   "to": "R3-ECHO",
+   "kind": "walk",
+   "distance_m": 2.5,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "R3-N2__R3-CATH",
+   "from": "R3-N2",
+   "to": "R3-CATH",
+   "kind": "walk",
+   "distance_m": 4.5,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "R3-N3__R3-CCU",
+   "from": "R3-N3",
+   "to": "R3-CCU",
+   "kind": "walk",
+   "distance_m": 4.5,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "R3-N4__R3-WC",
+   "from": "R3-N4",
+   "to": "R3-WC",
+   "kind": "walk",
+   "distance_m": 4.5,
+   "heading_deg": 180,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "P2-EJ__P2-KJ",
+   "from": "P2-EJ",
+   "to": "P2-KJ",
+   "kind": "walk",
+   "distance_m": 6.5,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "P2-KJ__P2-PV",
+   "from": "P2-KJ",
+   "to": "P2-PV",
+   "kind": "walk",
+   "distance_m": 6.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "P3-EJ__P3-KJ",
+   "from": "P3-EJ",
+   "to": "P3-KJ",
+   "kind": "walk",
+   "distance_m": 6.5,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "P3-KJ__P3-PV",
+   "from": "P3-KJ",
+   "to": "P3-PV",
+   "kind": "walk",
+   "distance_m": 6.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "P4-EJ__P4-KJ",
+   "from": "P4-EJ",
+   "to": "P4-KJ",
+   "kind": "walk",
+   "distance_m": 6.5,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "P4-KJ__P4-PV",
+   "from": "P4-KJ",
+   "to": "P4-PV",
+   "kind": "walk",
+   "distance_m": 6.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "P5-EJ__P5-KJ",
+   "from": "P5-EJ",
+   "to": "P5-KJ",
+   "kind": "walk",
+   "distance_m": 6.5,
+   "heading_deg": 90,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "P5-KJ__P5-PV",
+   "from": "P5-KJ",
+   "to": "P5-PV",
+   "kind": "walk",
+   "distance_m": 6.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "P4-J__P4-WJ",
+   "from": "P4-J",
+   "to": "P4-WJ",
+   "kind": "walk",
+   "distance_m": 8.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "P4-WJ__P4-SJ",
+   "from": "P4-WJ",
+   "to": "P4-SJ",
+   "kind": "walk",
+   "distance_m": 5.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "P4-WJ__P4-OM",
+   "from": "P4-WJ",
+   "to": "P4-OM",
+   "kind": "walk",
+   "distance_m": 2.5,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "P5-J__P5-WJ",
+   "from": "P5-J",
+   "to": "P5-WJ",
+   "kind": "walk",
+   "distance_m": 8.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "P5-WJ__P5-SJ",
+   "from": "P5-WJ",
+   "to": "P5-SJ",
+   "kind": "walk",
+   "distance_m": 5.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "P5-WJ__P5-OF",
+   "from": "P5-WJ",
+   "to": "P5-OF",
+   "kind": "walk",
+   "distance_m": 2.5,
+   "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
