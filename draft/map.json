@@ -13422,8 +13422,8 @@
    "qr": true,
    "sign_heading": 0,
    "icon": "door",
-   "room_th": "ทางเข้าหลักอยู่ใต้ซุ้มไม้ ข้างศาลา จากอาคารจอดรถ เดินตามทางพื้นแดงเลียบตึก",
-   "room_en": "The main entrance is under the wooden pergola, beside the pavilion. From the Car Park, follow the red path along the building.",
+   "room_th": "ทางเข้าหลักอยู่ใต้ซุ้มไม้ ข้างศาลา จากอาคารจอดรถ เดินตามทางพื้นแดงเลียบตึก รถเข็นผ่านได้",
+   "room_en": "The main entrance is under the wooden pergola, beside the pavilion. From the Car Park, follow the red path along the building. Wheelchairs can use it.",
    "say": [
     "บุญยงค์บริรักษ์",
     "อาคารอนุรักษ์",
@@ -31220,7 +31220,7 @@
    "kind": "walk",
    "distance_m": 42.0,
    "heading_deg": 92,
-   "wheelchair_ok": false,
+   "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null,
    "outdoor": true
