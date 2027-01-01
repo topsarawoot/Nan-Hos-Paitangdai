@@ -21,7 +21,11 @@ await p.click('#cSteps');await W(600);ok('steps open',(await st()).view==='plan'
 // นำทาง 3 มิติ
 await p.click('#c3dNav');await W(900);s=await st();ok('3D nav',s.ui==='nav'&&await vis('#nTop')&&await vis('#nFoot')&&!await vis('#cSheet'));ok('finish flag + dot',await p.evaluate(()=>!!document.querySelector('.goal .flag')&&!!document.querySelector('.me .dot')));ok('prev off at start',await p.isDisabled('#nPrev'));
 await p.click('#cInM');await W(900);ok('inside opens a floor',await p.evaluate(()=>[...Campus.debug.rooms.values()].some(m=>m.visible)));ok('floor buttons',await p.innerText('#cLvl'));
-const len=await p.evaluate(()=>Campus.state.nav.st.length);for(let i=0;i<len;i++){await p.click('#nNext');await W(500)}ok('walked to the end '+len,await p.innerText('#nSay'));await W(900);ok('dot reached flag',await p.evaluate(()=>{const N=Campus.state.nav;return Math.abs(N.d-Campus.debug.path.userData.len)<.1}));
+const len=await p.evaluate(()=>Campus.state.nav.st.length);for(let i=0;i<len;i++){await p.click('#nNext');await W(500)}ok('walked to the end '+len,await p.innerText('#nSay'));
+// รอการเคลื่อนที่จริงบนเครื่องที่วาด 3 มิติช้า คงเกณฑ์ระยะเดิม
+const atFlag = () => Math.abs(Campus.state.nav.d - Campus.debug.path.userData.len) < .1;
+await p.waitForFunction(atFlag, null, { timeout: 30000 });
+ok('dot reached flag', await p.evaluate(atFlag));
 await p.click('#nPrev');await W(500);ok('prev works',await p.evaluate(()=>Campus.state.nav.i)===len-1);
 const other=await p.evaluate(()=>{const g=Campus.debug.tags.find(g=>/bld/.test(g.e.className)&&g.e.style.visibility!=='hidden');if(!g)return 0;g.e.click();return Campus.state.nav.look?.b||0});await W(600);if(other){ok('tap another building',other);await p.click('#cFit');await W(500);ok('back to my place',await p.evaluate(()=>!Campus.state.nav.look))}
 await p.click('#cOutM');await W(700);ok('outside closes roofs',await p.evaluate(()=>!Campus.state.open));await p.click('#nExit');await W(700);ok('exit nav → route',(await st()).ui==='route');
@@ -44,7 +48,19 @@ await p.click('#cInM');await W(1500);ok('inside whole hospital',await p.evaluate
 await p.evaluate(()=>Campus.debug.tags.find(g=>g.e.onclick).e.click());await W(900);await p.click('#cPlan');await W(1200);const rm=await p.evaluate(()=>{const g=Campus.debug.tags.find(g=>/rm/.test(g.e.className)&&g.e.onclick&&g.e.style.visibility!=='hidden');if(!g)return 0;const r=g.e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,g.e.textContent]});if(rm){await p.mouse.click(rm[0],rm[1]);await W(900);ok('tap a room in 3D '+rm[2],(await st()).ui==='where');await p.click('#cBack');await W(500)}else ok('tap a room in 3D',false);
 await p.evaluate(a=>Campus.open({from:a[0],to:a[1]}),[s.from,s.to]);await W(300);
 await p.evaluate(a=>Campus.open({from:a[0],to:a[1]}),[D.a,D.t]);await W(900);
-await p.click('#cGo');await W(2500);s=await st();ok('start navigates',s.view==='nav'&&s.known);await p.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close()});await p.click('#quit');await W(1500);s=await st();ok('quit to home, start known',s.ui==='home'&&s.from===s.start);ok('here shown',await p.innerText('#hereT'));
+await p.click('#cGo');
+await p.waitForFunction(()=>app.S.view==='nav');
+s=await st();ok('start navigates',s.view==='nav'&&s.known);
+// Camera startup is asynchronous. Pick a direction after the dialog opens
+// so a late calibration dialog cannot cover Stop during the click.
+if (port==8140) {
+  await p.locator('#dCal[open] #calPick button').first().click();
+  await p.waitForSelector('#dCal',{state:'hidden'});
+} else {
+  await W(2500);
+  await p.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close()});
+}
+await p.click('#quit');await W(1500);s=await st();ok('quit to home, start known',s.ui==='home'&&s.from===s.start);ok('here shown',await p.innerText('#hereT'));
 await p.click('#hereX');await W(500);ok('forget here',!(await st()).known&&!await vis('#xHere'));
 await p.click('#openDesk');await W(500);ok('app name opens staff',(await st()).view==='desk');ok('same size heads',await p.evaluate(()=>{const [a,b]=document.querySelectorAll('.tab');return a.offsetWidth===b.offsetWidth&&a.offsetHeight===b.offsetHeight}));await p.click('#dkTiles [data-tab]');await W(200);ok('rooms of building',(await p.$$('#dkList [data-qr]')).length);await p.click('#dkBack');await p.click('#dkQ');await p.fill('#dkQ','ยา');await W(200);await p.click('#dkList [data-qr]');await W(300);ok('QR shown',(await st()).view==='pass');await p.click('#psBack');await W(300);ok('tiles again',await vis('#dkTiles'));await p.screenshot({path:'n3.png'});await p.click('#dkExit');await W(700);ok('staff exit',(await st()).ui==='home');
 await p.evaluate(()=>localStorage.setItem(Object.keys(localStorage).find(k=>/recent/.test(k))||'recent',''));

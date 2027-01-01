@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#392147">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>ไปตางใด · ทดสอบ GPS ข้ามอาคาร</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f2f7,#19131f);--panel:light-dark(#fff,#2b2131);--ink:light-dark(#301e39,#fcf4ff);--soft:light-dark(#64526c,#d6c5dc);--line:light-dark(#ded4e4,#524158);--accent:light-dark(#612980,#e9baff);--field:light-dark(#e2f5ef,#123832);--green:light-dark(#00604d,#97efd7)}
+@supports not (color:light-dark(black,white)){
+  :root{color-scheme:light;--bg:#f5f2f7;--panel:white;--ink:#301e39;--soft:#64526c;--line:#ded4e4;--accent:#612980;--field:#e2f5ef;--green:#00604d}
+}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.48 system-ui,sans-serif;overflow-wrap:anywhere}main{width:min(100%,680px);margin:auto;padding:0 14px 24px}
+header,.row,.actions,dt,summary{display:flex;align-items:center;gap:10px}header{justify-content:space-between;padding:18px 2px 14px}header b{font-size:23px;letter-spacing:-.5px}header span{font-weight:600;color:var(--accent)}
+h1,h2,p,dl,dd{margin:0}h1{font-size:26px;line-height:1.3}h2{font-size:21px}p{color:var(--soft)}button,input,select{font:inherit;color:inherit;max-width:100%}button,select,.file{border-radius:15px;background:var(--panel);color:var(--accent);border:1.5px solid var(--accent);min-height:52px;font-weight:650;cursor:pointer;padding:9px 13px}
+button{touch-action:manipulation}button:disabled{opacity:.55;cursor:default}button:focus-visible,select:focus-visible,summary:focus-visible,.file:focus-within{outline:3px solid #c07d00;outline-offset:3px}
+select,.file,.wide{width:100%}select{display:block;margin-top:6px}section,details{background:var(--panel);border:1px solid var(--line);padding:14px;margin-bottom:12px;border-radius:21px}
+section,details[open] .stack,.stack{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}summary{cursor:pointer;justify-content:space-between;font-weight:650;min-height:48px}summary::after{content:'＋';color:var(--accent)}details[open] summary::after{content:'−'}summary::-webkit-details-marker{display:none}
+details{padding-block:6px}details[open] .stack{padding:8px 0 12px}.file{display:block;text-align:center;position:relative}.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.row{flex-wrap:wrap;justify-content:space-between}.check{display:flex;align-items:center;gap:10px;min-height:48px}.check input{width:25px;height:25px;accent-color:var(--accent)}
+#live{border:0;background:#392147;color:#fff;padding:18px}#live p{color:#f0dfef}#live h1{color:#ffe4a3}#status{font-weight:650;color:#fff}
+#plot{display:block;width:100%;background:#30203e;border-radius:15px;border:1px solid #725c80}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}.metrics div{border-top:1px solid #826992;padding-top:6px}dt{color:#e9dbf0}dd{font-size:23px;font-weight:650;font-variant-numeric:tabular-nums}#raw,#matched,#smooth{font-variant-numeric:tabular-nums}
+#legend{font-size:18px;display:flex;flex-wrap:wrap;gap:4px 15px}#arrow{display:inline-block;text-align:center;font:bold 44px/1 system-ui;color:#ffdc74;width:52px}
+#arrival,#card{background:var(--field);color:var(--green)}#arrival p,#card p{color:inherit}#picture{width:100%;max-height:42vh;object-fit:contain;border-radius:12px}
+.actions{position:sticky;bottom:0;padding:10px 0 max(10px,env(safe-area-inset-bottom));background:var(--bg);flex-wrap:wrap}.actions button{flex:1;min-width:130px}.primary{border:0;background:#682c86;color:#fff;min-height:60px;font-size:20px}
+#start,#pin,#inside,#nextCard{flex-basis:100%}#reset{color:var(--ink);border-color:var(--soft)}#offline{margin-top:10px}small{font-size:18px} [hidden]{display:none!important}
+</style>
+<main>
+<header><b>ไปตางใด</b><span>ทดสอบภาคสนาม</span></header>
+<section id="live">
+<h1 id="phase">สำรวจหน้าประตู</h1>
+<p id="status" role="status">ยืนที่จุดอ้างอิง แล้วกดเริ่มวัด GPS</p>
+<dl class="metrics">
+<div><dt>ความคลาดเคลื่อน</dt><dd id="accuracy">—</dd></div><div><dt>ห่างจากประตู</dt><dd id="distance">—</dd></div>
+<div><dt>ห่างจากทางเดิน</dt><dd id="gap">—</dd></div><div><dt>อยู่ในรัศมี</dt><dd id="hits">0 / 2 ครั้ง</dd></div>
+</dl>
+<svg id="plot" role="img" aria-label="ผังทดสอบหันด้านบนไปทางเหนือ" viewBox="0 0 320 200" hidden></svg>
+<div id="legend" hidden><span>○ ค่าที่วัด</span><span style="color:#ffdc74">◆ ค่ากรอง</span><span style="color:#84f6e1">● บนทาง</span><span>▣ ประตู</span></div>
+<div class="row" id="compass" hidden><span id="arrow" hidden>↑</span><span id="heading"></span></div>
+</section>
+<section id="arrival" hidden><h2 id="doorTitle"></h2><p>ตรวจชื่อประตูตรงหน้า ก่อนยืนยันเข้าอาคาร</p></section>
+<section id="card" hidden><h2 id="cardTitle"></h2><img id="picture" alt="จุดสังเกต" hidden><p id="stepText"></p><p id="landmark"></p><button id="voice">ฟังคำแนะนำ</button></section>
+<section id="survey">
+<h2 id="surveyTitle">ยังไม่มีแผนที่ก็ทดสอบได้</h2>
+<p id="explain">รอค่าคลาดเคลื่อนไม่เกิน 12 ม. 5 ครั้งติดกัน ตั้งจุดที่ยืนเป็นประตูชั่วคราว แล้วลองเดินออกและกลับมา</p>
+<p id="fixed" hidden></p>
+</section>
+<details id="debug"><summary>ดูพิกัดสำหรับผู้สำรวจ</summary>
+<div class="stack"><div>ละติจูด / ลองจิจูด</div><div>ค่าที่วัดได้ <b id="raw">—</b></div><div>ค่าหลังกรอง <b id="smooth">—</b></div><div>จุดบนแนวทาง <b id="matched">—</b></div>
+<p>พิกัดที่ผ่านเกณฑ์เท่านั้น ค่าคลาดเคลื่อนมาจากโทรศัพท์ ยังไม่ใช่ผลวัดความแม่นยำจริง</p></div></details>
+<details id="settings"><summary>ตั้งรัศมีและเลือกไฟล์สำรวจ</summary>
+<div class="stack">
+<label>รัศมีประตู<select id="radius"><option value="">ตามข้อมูลประตู (ปกติ 12 ม.)</option><option value="10">10 เมตร</option><option value="12">12 เมตร</option><option value="15">15 เมตร</option></select></label>
+<label class="file">เลือกไฟล์จากเครื่อง<input type="file" id="files" multiple accept=".geojson,.json,.webp"></label>
+<p id="dataStatus" role="status">เลือก nodes.json, walkways.geojson, indoor_cards.json และภาพ WebP พร้อมกันได้</p>
+<label class="check"><input type="checkbox" id="wheel">ใช้ทางสำหรับรถเข็นเท่านั้น</label>
+<label>จุดหมายกลางแจ้ง<select id="door"><option value="">สำรวจจุดใหม่</option></select></label>
+<label id="lineLabel" hidden>ทางเดินไปยังประตู<select id="line"></select></label>
+<button id="compassButton">เปิดเข็มทิศ</button>
+<p id="sensorNote">หากไม่มีทิศอ้างอิง จะแสดงมุมจากทิศเหนือ</p>
+</div></details>
+<section id="manual" hidden><h2>เลือกจุดที่เห็น</h2><p>ตรวจชื่ออาคารและชั้นก่อนเลือก</p><div id="choices" class="stack"></div><button id="back">กลับ</button></section>
+<div class="actions">
+<button class="primary" id="pin" hidden disabled>ตั้งประตูทดสอบ · 0/5</button>
+<button class="primary" id="start">เริ่มวัด GPS</button>
+<button class="primary" id="inside" hidden>ยืนยันเข้าอาคาร</button>
+<button class="primary" id="nextCard" hidden>ถึงจุดนี้แล้ว · ถัดไป</button>
+<button id="lost">หลงทาง / สัญญาณไม่นิ่ง</button>
+<button id="reset" hidden>จบและล้างค่า</button>
+</div>
+<p>สำหรับเจ้าหน้าที่ทดสอบเท่านั้น ยังไม่ใช่เส้นทางที่ยืนยันแล้ว พิกัดและไฟล์ที่เลือกใช้เฉพาะในหน้านี้</p>
+<p id="offline" role="status">เปิดผ่าน HTTPS เพื่อวัดตำแหน่งและเตรียมใช้ออฟไลน์</p>
+</main>
+<script id="engine">
+const GPS = (() => {
+  const rad = Math.PI / 180, metre = 6371008.8 * rad;
+  const valid = p => Array.isArray(p) && p.length >= 2 && p.slice(0,2).every(Number.isFinite) &&
+    Math.abs(p[0]) <= 180 && Math.abs(p[1]) < 90;
+  // Coordinates in files are [longitude, latitude]. Work on a local metre plane at campus scale.
+  const xy = (p, o) => [(p[0]-o[0])*metre*Math.cos(o[1]*rad), (p[1]-o[1])*metre];
+  const distance = (a,b) => Math.hypot(...xy(a,b));
+  const bearing = (a,b) => { const [x,y] = xy(b,a); return (360 + Math.atan2(x,y)/rad)%360; };
+  const mix = (a,b,k) => [a[0]+k*(b[0]-a[0]),a[1]+k*(b[1]-a[1])];
+  function snap(p,line) {
+    let best=null, left=0;
+    for(let i=line.length-1;i>0;i--) {
+      const a=line[i-1], b=line[i], [x,y]=xy(b,a), [u,v]=xy(p,a);
+      const len=Math.hypot(x,y);
+      if (!len) continue;
+      const k=Math.max(0,Math.min(1,(x*u+y*v)/(len*len)));
+      const point=mix(a,b,k), gap=distance(point,p);
+      if(!best || gap<best.gap) best={point,gap,left:left+len*(1-k),toward:b};
+      left+=len;
+    }
+    return best;
+  }
+  function filter() {
+    let last=-Infinity, prev=null, hits=0;
+    const clear = () => { prev=null; hits=0; };
+    function read(fix,now,door,radius=12,line=null) {
+      const t=fix.timestamp, c=fix.coords, raw=[c.longitude,c.latitude], accuracy=c.accuracy;
+      if(!Number.isFinite(t) || t<=last || now-t>5000 || t>now+1000) {
+        clear(); return {state:'stale',hits};
+      }
+      if(t-last>6000) clear();
+      last=t;
+      if(!valid(raw) || !Number.isFinite(accuracy) || accuracy<=0 || accuracy>25) {
+        clear(); return {state:'weak',accuracy,hits};
+      }
+      const smooth=prev=prev?mix(prev,raw,.35):raw;
+      const match=line?snap(smooth,line):null;
+      const off=!!line && (!match || match.gap>25 || snap(raw,line).gap>25);
+      const meters=door?distance(smooth,door):null;
+      // Never count a snap as evidence of entering a building.
+      const inside=door && !off && accuracy<=radius && meters<=radius && distance(raw,door)<=radius;
+      hits=inside?Math.min(2,hits+1):0;
+      const state=off?'off':!door?'survey':hits===2?'door':'walking';
+      return {raw,smooth,accuracy,hits,state,meters,gap:match?.gap,match:off?null:match};
+    }
+    return {read};
+  }
+  return {xy,valid,distance,bearing,snap,filter};
+})();
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const put=(id,text)=>$(id).textContent=text;
+const visible=(id,on)=>$(id).toggleAttribute('hidden',!on);
+const fmt=x=>Number.isFinite(x)?x.toFixed(1)+' ม.':'—';
+const coord=p=>p?p[1].toFixed(6)+' / '+p[0].toFixed(6):'—';
+const empty=()=>({nodes:[],edges:[],cards:{},lines:[],photos:new Map()});
+let data=empty(), target=null, path=null, edge=null;
+let watch=null, expiry, epoch=0, generation=0, filter=GPS.filter(), sampleSet=[], armed=true;
+let north=null, northAt=0, useCompass=false, lastFix=null, mode='idle';
+const radius=()=>Number($('radius').value)||target?.geofence_m||12;
+const enabled=v=>!$('wheel').checked || (v.wheelchair===true &&
+  ![v.mode,v.surface,v.type].some(k=>['stairs','stair','steps'].includes(String(k).toLowerCase())));
+const byId=id=>data.nodes.find(n=>n.id===id);
+const title=n=>[n.label||n.id,n.building,n.floor!=null?'ชั้น '+n.floor:''].filter(Boolean).join(' · ');
+const entry=n=>n.type==='entrance' && !n.indoor_only;
+const fileName=p=>p.split('/').pop();
+const incoming=n=>data.edges.find(e=>e.to===n.id && data.cards[e.id]?.image_url);
+const preview=n=>data.photos.get(fileName(n.image_url||data.cards[incoming(n)?.id]?.image_url||''));
+const setStatus=msg=>{if($('status').textContent!==msg)put('status',msg)};
+const say=text=>{
+  if(!window.speechSynthesis) return false;
+  const voice=speechSynthesis.getVoices().find(v=>v.localService && /^th(-|$)/i.test(v.lang));
+  if(!voice) return false;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='th-TH';u.voice=voice;speechSynthesis.speak(u);return true;
+};
+function stopCompass(){
+  for(const name of ['deviceorientationabsolute','deviceorientation'])removeEventListener(name,onHeading);
+  useCompass=false; north=null; put('compassButton','เปิดเข็มทิศ');
+}
+function stop(){
+  epoch++; clearTimeout(expiry);
+  if(watch!==null) navigator.geolocation.clearWatch(watch);
+  watch=null; stopCompass(); filter=GPS.filter(); lastFix=null; sampleSet=[];
+}
+function reset(){
+  stop(); generation++; $('start').disabled=false; window.speechSynthesis?.cancel();
+  for(const url of data.photos.values()) URL.revokeObjectURL(url);
+  data=empty(); target=path=edge=null; armed=true;
+  $('files').value=''; $('radius').value=''; $('wheel').checked=false;
+  $('door').replaceChildren(new Option('สำรวจจุดใหม่','')); $('line').replaceChildren();
+  $('voice').onclick=null; $('choices').replaceChildren(); $('picture').removeAttribute('src'); $('plot').replaceChildren();
+  for(const id of ['stepText','cardTitle','doorTitle','landmark','fixed','heading']) put(id,'');
+  put('dataStatus','เลือกไฟล์สำรวจจากเครื่องได้'); put('sensorNote','หากไม่มีทิศอ้างอิง จะแสดงมุมจากทิศเหนือ');
+  visible('fixed',false);visible('lineLabel',false);
+  $('settings').open=$('debug').open=false; display({hits:0}); phase('idle');
+  setStatus('ยืนที่จุดอ้างอิง แล้วกดเริ่มวัด GPS');
+}
+function phase(next){
+  mode=next;
+  const idle=next==='idle', outdoor=next==='gps', indoors=next==='card', arrived=next==='arrival';
+  put('phase',({idle:'สำรวจหน้าประตู',gps:target?'ไปยัง '+target.label:'วัดสัญญาณที่ประตู',
+    arrival:'ใกล้ประตูแล้ว',card:'จุดสังเกตในอาคาร',manual:'ยืนยันตำแหน่ง',done:'สิ้นสุดการทดสอบ'})[next]);
+  visible('arrival',arrived);visible('card',indoors);visible('manual',next==='manual');
+  put('reset',next==='done'?'เริ่มทดสอบใหม่':'จบและล้างค่า');
+  visible('start',idle);visible('reset',!idle || data.nodes.length || data.lines.length || useCompass);
+  visible('inside',arrived);visible('nextCard',indoors);visible('lost',next!=='manual'&&next!=='done');
+  visible('settings',idle);visible('debug',outdoor||arrived);visible('survey',(idle&&!target)||(outdoor&&target?.temp));
+  visible('pin',outdoor&&!target);visible('explain',!target);visible('surveyTitle',!target);
+  document.querySelector('.metrics').hidden=!(idle||outdoor||arrived);
+  if(!outdoor){visible('plot',false); visible('legend',false);visible('compass',false)}
+  if(indoors||arrived||next==='manual'||next==='done')window.scrollTo(0,0);
+}
+function paint(r) {
+  const center=target?.coords||r.smooth;
+  if(!center) return;
+  const points=[r.smooth,r.raw,...(path||[])];
+  let scale=80/Math.max(34,...points.map(p=>GPS.distance(center,p)));
+  const pos=p=>{const [x,y]=GPS.xy(p,center);return [160+x*scale,100-y*scale]};
+  const area=$('plot'); area.replaceChildren();
+  function add(tag,attrs,label){
+    const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);
+    if(label)e.textContent=label;
+    area.append(e);
+  }
+  const step=[5,10,20,50,100,200,500,1000,2000,5000].find(x=>x*scale>=26)||10000;
+  const size=step*scale;
+  if(size>=1)for(let i=-Math.ceil(160/size);i<=Math.ceil(160/size);i++)
+    add('path',{d:'M'+(160+i*size)+' 0v200 M0 '+(100+i*size)+'h320',stroke:'#543f60'});
+  if(path)add('polyline',{points:path.map(p=>pos(p).join(',')).join(' '),stroke:'#80c6fa','stroke-width':5,fill:'none'});
+  if(target){
+    add('circle',{cx:160,cy:100,r:radius()*scale,fill:'#c9a4ff22',stroke:'#ecd9ff','stroke-dasharray':'4 3'});
+    add('rect',{x:153,y:93,width:14,height:14,fill:'#fcf5ff',stroke:'#301642','stroke-width':2});
+  }
+  const [x,y]=pos(r.raw),[u,v]=pos(r.smooth);
+  add('circle',{cx:x,cy:y,r:r.accuracy*scale,fill:'#ffffff0b',stroke:'#ad96c1'});
+  add('circle',{cx:x,cy:y,r:11,stroke:'#fff','stroke-width':2,fill:'none'});
+  add('rect',{x:u-6,y:v-6,width:12,height:12,transform:'rotate(45 '+u+' '+v+')',fill:'#ffdc74'});
+  if(r.match){const [a,b]=pos(r.match.point);add('circle',{cx:a,cy:b,r:5,fill:'#84f6e1',stroke:'#064236','stroke-width':2})}
+  add('text',{x:10,y:23,'font-size':19,fill:'white'},'↑ เหนือ');
+  add('text',{x:10,y:187,'font-size':18,fill:'white'},'ช่องละ '+step+' ม.');
+}
+function heading(){
+  const r=lastFix;
+  if(!r?.match||mode!=='gps'||r.accuracy>radius()||r.match.left<2){visible('compass',false);return}
+  const a=r.match.point,b=r.match.toward;
+  if(GPS.distance(a,b)<.5){visible('compass',false);return}
+  const angle=GPS.bearing(a,b);
+  const valid=Number.isFinite(north)&&Date.now()-northAt<2500;
+  visible('compass',true);visible('arrow',valid);
+  $('arrow').style.transform='rotate('+(angle-north)+'deg)';
+  put('heading','ตามแนวทางอีก '+fmt(r.match.left)+(valid?'':' · มุม '+Math.round(angle)+'° จากเหนือ'));
+}
+function onHeading(e){
+  if(!useCompass)return;
+  const a=screen.orientation?.angle??window.orientation??0;
+  if(a!==0 || (Number.isFinite(e.beta)&&Math.abs(e.beta)>65) || e.webkitCompassAccuracy>25)north=null;
+  else if(Number.isFinite(e.webkitCompassHeading) && !(e.webkitCompassAccuracy<0))north=e.webkitCompassHeading;
+  else if(e.absolute && Number.isFinite(e.alpha))north=(360-e.alpha)%360;
+  else return;
+  northAt=Date.now();heading();
+}
+$('compassButton').onclick=async()=>{
+  if(useCompass){stopCompass();put('sensorNote','ปิดเข็มทิศแล้ว');return}
+  const D=window.DeviceOrientationEvent, token=epoch;
+  try{
+    if(!D || (D.requestPermission && await D.requestPermission(true)!=='granted'))throw Error();
+    if(token!==epoch||mode!=='idle')return;
+    useCompass=true;
+    for(const name of ['deviceorientationabsolute','deviceorientation'])addEventListener(name,onHeading);
+    put('sensorNote','ถือเครื่องแนวตั้งจอหงายราบ ลูกศรจะแสดงเมื่อมีแนวทางและทิศอ้างอิง');put('compassButton','ปิดเข็มทิศ');visible('reset',true);
+  }catch{put('sensorNote','เข็มทิศไม่พร้อม ใช้มุมจากทิศเหนือแทน')}
+};
+setInterval(()=>{if(north!==null&&Date.now()-northAt>=2500){north=null;heading()}},500);
+function display(r){
+  lastFix=r;
+  put('accuracy',r.accuracy>0?fmt(r.accuracy):'—');put('distance',fmt(r.meters));put('gap',fmt(r.gap));
+  put('hits',r.hits+' / 2 ครั้ง');put('raw',coord(r.raw));put('smooth',coord(r.smooth));put('matched',coord(r.match?.point));
+  visible('plot',!!r.smooth);visible('legend',!!r.smooth);if(r.smooth)paint(r);else $('plot').replaceChildren();
+  $('pin').disabled=sampleSet.length<5;put('pin',sampleSet.length<5?'ตั้งประตูทดสอบ · '+sampleSet.length+'/5':'ใช้จุดนี้เป็นประตูทดสอบ');
+  heading();
+}
+function sample(fix){
+  const r=filter.read(fix,Date.now(),target?.coords,radius(),path);
+  clearTimeout(expiry);
+  const token=epoch;
+  expiry=setTimeout(()=>{if(token===epoch)lostSignal('ไม่มีค่าตำแหน่งใหม่ กรุณาตรวจจุดที่อยู่')},6000);
+  if(!target){
+    if(!r.raw||r.accuracy>12||sampleSet.some(p=>GPS.distance(p,r.raw)>12))sampleSet=[];
+    if(r.raw&&r.accuracy<=12){sampleSet.push(r.raw);if(sampleSet.length>5)sampleSet.shift()}
+  }
+  if(!armed){
+    if(r.accuracy<=radius() && r.meters>radius()+5 && GPS.distance(r.raw,target.coords)>radius()+5){armed=true;filter=GPS.filter()}
+    r.hits=0;
+    if(r.state==='door')r.state='walking';
+  }
+  display(r);
+  if(r.state==='weak'||r.state==='stale')return setStatus('สัญญาณไม่นิ่ง กรุณารอค่าที่ชัดขึ้น');
+  if(!armed&&r.accuracy>radius())return setStatus('ค่าคลาดเคลื่อนมากกว่ารัศมี กรุณารอสัญญาณ');
+  if(!armed)return setStatus('เดินห่างจากประตูเกิน '+(radius()+5)+' ม. ก่อนลองกลับมา');
+  if(r.state==='off')return setStatus('อาจออกนอกทางที่เลือก กรุณาตรวจจุดที่ยืน');
+  if(r.state==='door')return arrive();
+  if(!target)return setStatus(sampleSet.length===5?'พร้อมตั้งจุดทดสอบ':r.accuracy>12?'รอค่าคลาดเคลื่อนไม่เกิน 12 ม.':'กรุณายืนนิ่งที่จุดเดิม');
+  setStatus(r.hits?'ใกล้ประตู รอยืนยันอีกครั้ง':r.accuracy>radius()?'ค่าคลาดเคลื่อนมากกว่ารัศมี ยังยืนยันไม่ได้':path?'กำลังตรวจแนวทางเดิน':'วัดระยะตรงถึงประตู ยังไม่มีแนวทางเดิน');
+}
+function lostSignal(message){
+  clearTimeout(expiry);sampleSet=[];filter=GPS.filter();display({hits:0});setStatus(message);
+}
+function arrive(){
+  stop();phase('arrival');put('doorTitle',target.label);
+  setStatus(target.temp?'เข้าเขตทดสอบ 2 ครั้งติดกัน':'สัญญาณเข้าเขตประตู 2 ครั้งติดกัน');
+  put('inside',target.temp?'จบทดสอบประตู':'ยืนยันเข้าอาคาร');
+  navigator.vibrate?.(150);say('ใกล้'+target.label+' กรุณาตรวจชื่อประตู');
+}
+$('pin').onclick=()=>{
+  if(mode!=='gps'||sampleSet.length<5||target)return;
+  const median=i=>sampleSet.map(p=>p[i]).sort((a,b)=>a-b)[2];
+  target={temp:true,label:'ประตูทดสอบ',coords:[median(0),median(1)]};
+  sampleSet=[];armed=false;filter=GPS.filter();phase('gps');display({hits:0});
+  put('fixed','จุดชั่วคราว '+coord(target.coords));visible('fixed',true);
+  setStatus('เดินห่างจากประตูเกิน '+(radius()+5)+' ม. ก่อนลองกลับมา');
+};
+function begin(){
+  window.scrollTo(0,0);
+  if(!isSecureContext||!navigator.geolocation)return setStatus('กรุณาเปิดเว็บผ่าน HTTPS ในเบราว์เซอร์ที่รองรับตำแหน่ง');
+  if(!selectPath())return;
+  const token=++epoch;
+  filter=GPS.filter();sampleSet=[];armed=true;phase('gps');display({hits:0});setStatus('กำลังรับตำแหน่งจากมือถือ');
+  const fail=e=>{
+    if(token!==epoch)return;
+    if(e.code===1){stop();phase('idle');visible('reset',true);lostSignal('กรุณาอนุญาตตำแหน่ง หรือเลือกจุดที่ยืนเอง')}
+    else lostSignal('สัญญาณไม่นิ่ง เลือกจุดที่ยืนเองได้');
+  };
+  try{
+    watch=navigator.geolocation.watchPosition(fix=>{if(token===epoch)sample(fix)},fail,
+      {enableHighAccuracy:true,maximumAge:1000,timeout:5000});
+  } catch {fail({code:1})}
+}
+$('start').onclick=begin;
+$('reset').onclick=reset;
+window.addEventListener('pagehide',reset);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&mode==='gps'){
+    stop();visible('fixed',false);put('fixed','');chooseDoor();visible('reset',true);
+    lostSignal('หยุดวัดเมื่อออกจากหน้า กดเริ่มเพื่อรับตำแหน่งใหม่');
+  }
+});
+function doors(){
+  target=path=null;
+  $('door').replaceChildren(new Option('สำรวจจุดใหม่',''));
+  for(const n of data.nodes.filter(entry))$('door').add(new Option(title(n),n.id));
+  chooseDoor();
+}
+function chooseDoor(){
+  target=byId($('door').value);path=null;
+  const menu=$('line');menu.replaceChildren();
+  if(target){
+    for(const [i,l] of data.lines.entries()){
+      if(!enabled(l.properties))continue;
+      const a=l.geometry.coordinates;
+      if(Math.min(GPS.distance(a[0],target.coords),GPS.distance(a.at(-1),target.coords))<=radius())
+        menu.add(new Option(l.properties.name||l.properties.id,String(i)));
+    }
+    if(menu.options.length>1)menu.insertBefore(new Option('เลือกแนวทางเดิน','',true,true),menu.firstChild);
+    if(!menu.options.length)menu.add(new Option('ไม่มีแนวที่ตรงกับประตู',''));
+  }
+  visible('lineLabel',!!target);
+  phase('idle');
+  setStatus(!target?'ยืนที่จุดอ้างอิง แล้วกดเริ่มวัด GPS':menu.value?'ตรวจชื่อทางเดินก่อนเริ่มวัด':'ยังไม่ได้เลือกทางเดินที่ตรงกับประตู');
+}
+function selectPath(){
+  path=null;
+  if(!target)return true;
+  if(!$('line').value){
+    if(data.lines.length||$('wheel').checked){
+      $('settings').open=true;setStatus('เลือกทางที่ตรงกับประตูและโหมดก่อนเริ่มวัด');return false;
+    }
+    return true;
+  }
+  const l=data.lines[Number($('line').value)];
+  if(!enabled(l.properties))return false;
+  path=l.geometry.coordinates.slice();
+  if(GPS.distance(path[0],target.coords)<GPS.distance(path.at(-1),target.coords))path.reverse();
+  return true;
+}
+$('door').onchange=$('wheel').onchange=$('radius').onchange=chooseDoor;
+function validate(d){
+  const require=ok=>{if(!ok)throw Error('invalid')};
+  const key=x=>typeof x==='string'&&x.trim().length>0;
+  const unique=list=>Array.isArray(list)&&list.every(o=>key(o.id))&&new Set(list.map(o=>o.id)).size===list.length;
+  require(unique(d.nodes)&&unique(d.edges)&&Array.isArray(d.lines));
+  require(d.nodes.length||d.lines.length);
+  const ids=new Set(d.nodes.map(n=>n.id));
+  for(const n of d.nodes) {
+    require(!entry(n)||GPS.valid(n.coords));
+    require(n.geofence_m==null||(Number.isFinite(n.geofence_m)&&n.geofence_m>=1&&n.geofence_m<=25));
+    require(n.image_url==null||key(n.image_url));
+    if(!key(n.label))n.label=n.id;
+  }
+  for(const e of d.edges)require(ids.has(e.from)&&ids.has(e.to)&&e.from!==e.to);
+  require(d.cards&&typeof d.cards==='object'&&!Array.isArray(d.cards));
+  for(const [id,c] of Object.entries(d.cards)){
+    require(d.edges.some(e=>e.id===id)&&key(c.instruction));
+    for(const k of ['image_url','title','landmark','voice_text'])require(c[k]==null||key(c[k]));
+  }
+  require(unique(d.lines.map(l=>l.properties)));
+  for(const {geometry:g} of d.lines){
+    require(g.type==='LineString' && Array.isArray(g.coordinates) && g.coordinates.length>=2 && g.coordinates.length<=5000);
+    require(g.coordinates.every(GPS.valid)&&GPS.snap(g.coordinates[0],g.coordinates));
+  }
+}
+$('files').onchange=async()=>{
+  const files=[...$('files').files];if(!files.length)return;
+  const wheel=$('wheel').checked, selectedRadius=$('radius').value;
+  reset(); $('settings').open=true;
+  $('wheel').checked=wheel; $('radius').value=selectedRadius;
+  const mine=++generation, d=empty(), names=new Set();
+  $('start').disabled=true;
+  try{
+    for(const f of files){
+      if(mine!==generation)return;
+      if(f.size>5000000||names.has(f.name))throw Error();
+      names.add(f.name);
+      if(/\.webp$/i.test(f.name)){d.photos.set(f.name,URL.createObjectURL(new Blob([f],{type:'image/webp'})));continue}
+      const obj=JSON.parse(await f.text());
+      if(f.name==='walkways.geojson'&&obj.type==='FeatureCollection')d.lines=obj.features;
+      else if(f.name==='nodes.json'){d.nodes=obj.nodes;d.edges=obj.edges??[]}
+      else if(f.name==='indoor_cards.json')d.cards=obj;
+      else throw Error();
+    }
+    if(mine!==generation)return;
+    validate(d);data=d;doors();
+    put('dataStatus','โหลดแล้ว '+d.nodes.length+' จุด · '+d.lines.length+' ทาง · '+Object.keys(d.cards).length+' การ์ด');
+    if(!d.nodes.length)put('dataStatus','พบแนวทางเดิน กรุณาเลือก nodes.json พร้อมไฟล์ทางเดินเพื่อทดสอบประตู');
+  }catch{
+    if(mine===generation)put('dataStatus','กรุณาตรวจชื่อไฟล์ พิกัด และรหัสจุดเชื่อม แล้วเลือกไฟล์ใหม่พร้อมกัน');
+  }finally{
+    if(data!==d)for(const url of d.photos.values())URL.revokeObjectURL(url);
+    if(mine===generation)$('start').disabled=false;
+  }
+};
+function choices(items){
+  const panel=$('choices');panel.replaceChildren();
+  for(const {label,photo,run} of items){
+    const button=document.createElement('button');button.textContent=label;button.onclick=run;
+    if(photo){
+      const img=new Image();img.alt='';img.src=photo;img.style.cssText='width:100%;max-height:24vh;object-fit:contain;display:block';
+      img.onerror=()=>img.remove();button.prepend(img);
+    }
+    panel.append(button);
+  }
+}
+function done(){
+  reset();phase('done');setStatus('ทดสอบครบช่วงที่เลือกและล้างค่าแล้ว');
+}
+function showCard(e){
+  edge=e;const card=data.cards[e.id];phase('card');
+  setStatus(title(byId(e.to)));
+  put('cardTitle',card.title||title(byId(e.to)));put('stepText',card.instruction);
+  put('landmark',card.landmark||'');
+  const url=data.photos.get(fileName(card.image_url||''));
+  $('picture').onerror=()=>visible('picture',false);visible('picture',!!url);
+  if(url)$('picture').src=url;
+  const play=()=>say(card.voice_text||card.instruction);
+  $('voice').onclick=()=>{if(!play())put('voice','ไม่มีเสียงไทยในเครื่อง')};
+  put('voice','ฟังคำแนะนำ');play();
+}
+function indoors(n){
+  const all=data.edges.filter(e=>e.from===n.id);
+  const options=all.filter(e=>enabled(e)&&e.mode!=='outdoor'&&Object.hasOwn(data.cards,e.id));
+  if(options.length===1)return showCard(options[0]);
+  if(!all.length&&edge)return done();
+  phase('manual');
+  setStatus(options.length?'เลือกช่วงทางที่ต้องการทดสอบ':'ไม่มีการ์ดที่ใช้ได้ในโหมดนี้ กรุณาตรวจข้อมูลทางเดิน');
+  choices(options.map(e=>({label:title(byId(e.to)),run:()=>showCard(e)})));
+}
+$('inside').onclick=()=>target.temp?done():indoors(target);
+$('nextCard').onclick=()=>indoors(byId(edge.to));
+function manual(){
+  stop();window.speechSynthesis?.cancel();display({hits:0});phase('manual');edge=null;
+  if(target?.temp){target=null;put('fixed','');visible('fixed',false)}
+  setStatus(data.nodes.length?'เลือกจากชื่อหรือภาพจุดสังเกต':'ยังไม่มีไฟล์จุดสังเกต กลับไปเริ่มวัดหรือเลือกไฟล์สำรวจ');
+  choices(data.nodes.map(n=>({label:title(n),photo:preview(n),run:()=>indoors(n)})));
+}
+$('lost').onclick=manual;
+$('back').onclick=()=>{window.speechSynthesis?.cancel();edge=null;chooseDoor();visible('reset',true);$('settings').open=true};
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && isSecureContext){
+  navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+    put('offline','เก็บหน้าทดสอบไว้ออฟไลน์แล้ว เมื่อเปิดใหม่ให้เลือกไฟล์อีกครั้ง');
+  }).catch(()=>put('offline','ยังไม่พร้อมออฟไลน์ โปรดเปิดหน้านี้ค้างไว้'));
+}
+</script>
+</html>
