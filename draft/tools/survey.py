@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parents[2]; out = root / 'lab/survey'
 m = json.loads((root / 'draft/map.json').read_text()); geo = json.loads((root / 'draft/geo.json').read_text())
 N = {n['id']: n for n in m['nodes']}
 NEAR = 10   # จุดที่ห่างกันไม่เกินนี้ GPS แยกไม่ออก รวมเป็นจุดเดียว
-DONE = set('C1-GATE E-GATE E1-ER E1-J G-E G-L G-R G-W G-Y H1-DOOR H2-DOOR I1-MAIN I1-RT J1-DOOR K-FOR K-GATE K-J K-LC K-RD K-RW N-B N-BUD N-DJ N-SH1 N-SH2 N-U N-XJ N1-W O-AMZ O-GATE O-LN O1-DOOR P1-DOOR R1-EX S1-EF S1-OUT T1-DOOR V1-DOOR W-PR W-RD W-X Y1-DOOR'.split())  # วัดแล้ว 2 รอบ 1-2 ม.ค. 2570 ใช้ได้ (N-SH2 สองรอบตรงกัน แต่ห่างจากแผนที่ 27 ม. ผู้ใช้ยืนยัน 2 ม.ค. 2570 ว่าร้านอยู่ตรงข้ามราษฎร์อนุรักษ์พอดี ตรงกับแผนที่ จึงไม่ย้ายตาม GPS)
+DONE = set('C1-GATE E-GATE E1-ER E1-J G-E G-L G-R G-W G-Y H1-DOOR H2-DOOR I1-MAIN I1-RT J1-DOOR K-FOR K-GATE K-J K-LC K-RD K-RW N-B N-BUD N-DJ N-SH1 N-SH2 N-U N-XJ N1-W O-AMZ O-GATE O-LN O1-DOOR P1-DOOR R1-EX S1-EF S1-OUT T1-DOOR V1-DOOR W-PR W-RD W-X Y1-DOOR'.split())  # วัดแล้ว 2 รอบ 1-2 ม.ค. 2570 ใช้ได้
 REDO = {'B1-S': 'ครั้งก่อนได้ค่าไปทางอาคารจอดรถ ห่างไป\u00a023\u00a0ม. ยืนให้พ้นซุ้มไม้แล้ววัดอีกครั้ง'}
 CARE = {'K-EQ': 'ยังไม่ยืนยันว่าศูนย์ยืมอุปกรณ์อยู่ตรงนี้ ดูป้ายก่อน', 'C1-GATE': 'ทางเข้ารถ อย่ายืนในช่องรถ', 'E-GATE': 'ทางเข้ารถฉุกเฉิน อย่ายืนขวางทาง', 'E-DROP': 'อย่ายืนขวางทางรถฉุกเฉิน', 'E-W': 'อย่ายืนขวางทางรถฉุกเฉิน'}
 

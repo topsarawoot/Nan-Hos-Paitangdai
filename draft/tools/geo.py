@@ -21,7 +21,7 @@ def fit(G):
     at('G-R',107,-59); at('G-M',107,-76); at('G-Y',117,-76); at('G-V',128,-76); at('G-L',107,-81.5); at('G-C',117,-81.5); at('G-W',128,-81.5); at('G-T',107,-97); at('L-LC',117,-84)
     at('V#-LJ',137,-76); at('V#-LIFT',134,-76,270); at('E#-LF',-26.5,40,270); at('E-W',-94,47); at('E-DROP',-79,47); at('E1-ER',-64,47,180); at('V1-PSY',141,-76); at('V#-BJ',137,-81); at('V#-BS',134,-81); at('V#-URO V#-PAL V#-ENT',137,-86); at('V#-JS',137,-60); at('V#-ST',141,-60)
     at('N-VF',128,-52.5); at('V1-DOOR',133,-52.5); at('V1-J',137,-52.5)
-    at('N-RV',121,-48); at('N-SJ',121,-57); at('N-SH1',118,-57); at('N-SJ2',121,-40); at('N-SH2',118,-40); at('N-HJ',121,-27.5); at('N-XB',121,-20); at('N-BUD',126,-20); at('N-XJ',121,-16); at('N-HW',121,-12.5); at('N-HC',121,-3); at('S1-RE',121,5); at('S1-EF',121,57); at('O-AMZ',121,78)
+    at('N-RV',121,-48); at('N-SJ',121,-57); at('N-SH1',118,-57); at('N-SJ2',121,-24); at('N-SH2',115,-24); at('N-HJ',121,-27.5); at('N-XB',121,-20); at('N-BUD',126,-20); at('N-XJ',121,-16); at('N-HW',121,-12.5); at('N-HC',121,-3); at('S1-RE',121,5); at('S1-EF',121,57); at('O-AMZ',121,78)
     at('J1-T',136,-27.5); at('J1-DOOR',136,-31); at('J1-H',136,-35); at('J1-HW',130,-35); at('J1-WC',130,-40); at('J1-REH',136,-39); at('J1-HE',149,-35); at('J1-PO',149,-39); at('J1-RL',157,-35); at('H1-TB',167,-35)
     at('H1-DOOR',137,-12.5); at('H2-DOOR',127,-3); at('H2-SJ',131,-3); at('H2-CATH',147,-3)
     # อายุรกรรม 7 ชั้น: แปลน A-05 หมุน 180 องศา โถงลิฟต์อยู่ฝั่งตะวันออก ลิฟต์ 2 ตัวหันหน้าเข้าโถง
@@ -51,7 +51,7 @@ def fit(G):
     for f in(2,3,4): P(f'T{f}-PRI')['short_th']='ห้องพิเศษ'
     for f in(1,2,3,4): P(f'V{f}-BS')['short_th']='บันไดหลังลิฟต์'
     for i,t in(('I1-ICU','ICU อายุรกรรม'),('I3-F','อายุรกรรมหญิง'),('I4-M','อายุรกรรมชาย ชั้น 4'),('I5-M','อายุรกรรมชาย ชั้น 5'),('I6-P','พิเศษอายุรกรรม ชั้น 6'),('I7-P','พิเศษอายุรกรรม ชั้น 7')): P(i)['short_th']=t
-    siri(G); er(G); wan(G); nut(G); front(G); nan(G); pics(G); inside(G); upper(G)
+    siri(G); er(G); wan(G); nut(G); front(G); nan(G); pics(G); inside(G); upper(G); shop(G)
     for e in E:
         if e['kind']!='walk': continue
         p,q=P(e['from']),P(e['to']); dx,dy=q['x']-p['x'],q['y']-p['y']; e['distance_m']=round(math.hypot(dx,dy),1); e['heading_deg']=round(math.degrees(math.atan2(dx,-dy)))%360
@@ -299,6 +299,17 @@ def inside(G):   # ข้างในสิริเวชรักษ์ ชั
     say=P('E1-REF').get('say',[]); N[:]=[q for q in N if q['id']!='E1-REF']; R('E1-REF','ER',1,-54,42,90,'ศูนย์ประสานส่งต่อ','ศูนย์ส่งต่อ','Referral Center','Referral Center','desk',say,room_th='ในโถงรอตึกฉุกเฉิน ข้างประตูห้องฉุกเฉิน',room_en='In the Emergency waiting hall, beside the Emergency Department door.'); w('E1-HB','E1-REF','E1-HD')
     P('E1-ER').update(room_th='ประตูห้องฉุกเฉินอยู่ด้านในของโถง ข้างศูนย์ส่งต่อ',room_en='The Emergency Department door is further inside the hall, beside the Referral Center.')
     R('E1-OBS','ER',1,-24,44.5,180,'ห้องสังเกตอาการ ตึกฉุกเฉิน','ห้องสังเกตอาการ','Observation Room, Emergency Building','Observation Room','bed',['สังเกตอาการ','observation'],room_th='สุดโถงลิฟต์ โปรดแจ้งเจ้าหน้าที่ก่อนเข้า',room_en='At the end of the lift hall. Please tell the staff before you go in.'); w('E1-K','E1-OBS')
+def shop(G):   # ระเบียงร้านสวัสดิการ สาขา 2 มีบันไดลงโถงตึก 40 ปี ชั้น 1 ฝั่งอายุรกรรม 2 (ผู้ใช้ยืนยัน พร้อมรูป 2 ม.ค. 2570) ขั้นบันไดนับจากรูป
+    P,n,w=[G[k] for k in('P','n','w')]
+    def to(i,x,y): q=P(i); q['x'],q['y']=x,y
+    def J(i,b,x,y,th,sth,en,sen): n(i,b,1,'junction',(x,y),th,sth,en,sen); to(i,x,y)
+    J('N-SV','N',109,-24,'หัวมุมระเบียงร้านสวัสดิการ สาขา 2','หัวมุมระเบียงร้าน','Veranda corner, Welfare Shop Branch 2','Shop veranda corner')
+    J('N-SD','N',109,-38,'หัวบันไดหน้าตัวร้านสวัสดิการ สาขา 2','หัวบันไดข้างร้าน','Top of the steps, Branch 2 straight ahead','Top of the shop steps')
+    J('Y1-BJ','Y40',101,-38,'หน้าหน่วยบริการให้เลือด ตึก 40 ปี','หน้าหน่วยให้เลือด','By the Blood Transfusion Unit','By Blood Transfusion')
+    n('Y1-BL','Y40',1,'poi',(101,-32),'หน่วยบริการให้เลือด','หน่วยให้เลือด','Blood Transfusion Unit','Blood Transfusion',180,180,icon='desk',say=['ให้เลือด','หน่วยให้เลือด','เติมเลือด','รับเลือด','transfusion'],room_th='โถงเดียวกับอายุรกรรม 2',room_en='Same hall as Medicine 2'); to('Y1-BL',101,-32)
+    q=P('N-SH2'); q['door_heading']=q['sign_heading']=0; q.update(room_th='ตัวร้านอยู่ตรงแนวทางเดินอายุรกรรม 2 ตึก 40 ปี พอดี',room_en='The shop is straight in line with the Medicine 2 corridor.')
+    w('N-SH2','N-SV','N-SD'); w('N-SD','Y1-BJ',step=7); w('Y1-BJ','Y1-EJ'); w('Y1-BJ','Y1-BL')
+
 def upper(G):   # ทางเดินชั้น 2 หลังสิริเวชรักษ์ถึงวันน่าน ชั้น 3 อาคารรังสี และห้องพิเศษประชารักษ์ (รูปหน้างาน 1 ม.ค. 2570 20.31-20.40 น.)
     N,E,P,n,w,v=[G[k] for k in('N','E','P','n','w','v')]
     def to(i,x,y): q=P(i); q['x'],q['y']=x,y
@@ -404,7 +415,7 @@ HALLS={'2':[[77.7,18.4,33,12,'โถงผู้ป่วยนอก ชั้�
  '5':[[77.7,24.4,39.4,11.8],[77.7,36,20.7,9.8],[77.7,45.6,5.8,2.8],[113.6,14,2.6,10.6]]}
 WELLS={f:[[84.6,31.4,10.2,10.1]] for f in '2345'}
 RECT={'IM':(-55.1,-33.9,-11.6,-15.1),'OR':(3.8,-55.1,56.5,-17.6),'Y40':(70.3,-40.4,106.4,-22.4),'PRA':(70.2,-74.5,106.1,-56.6),'NAN':(68.6,-92.8,103.2,-82.8),'WAN':(131.7,-94.4,149.8,-58.6),'NUT':(-2.3,-99.9,63.3,-81.3),'PHA':(.5,-78.4,25.8,-53.4),
- 'DEN':(33.1,-76.7,61.6,-62.4),'CHA':(125.1,-10.6,158.5,14.3),'RAT':(124.6,-48.1,164.3,-30.2),'PHI':(140.2,-28.9,177.3,-11.3),'SUK':(117.8,-150,129.3,-133),'LAU':(70.2,-131,85.3,-114.4)}
+ 'DEN':(33.1,-76.7,61.6,-62.4),'CHA':(125.1,-10.6,158.5,14.3),'RAT':(124.6,-48.1,164.3,-30.2),'PHI':(140.2,-28.9,177.3,-11.3),'SUK':(117.8,-150,129.3,-133),'LAU':(70.2,-131,85.3,-114.4),'SHP':(112,-39.5,118.6,-26.4)}
 EXTRA={'OR':[(22.6,-17.8,46,-11.9)],'Y40':[(81.4,-43.2,91.4,-40.2),(94,-45,97.8,-40.2)],'PRA':[(78.2,-56.8,91.6,-54.1),(94.2,-56.8,106.1,-51.5)],'NAN':[(80.4,-97,97.8,-92.6)],'WAN':[(126.9,-87.7,131.9,-81.6),(128.6,-79.2,131.9,-65.8)],'PHI':[(137.6,-19.6,140.4,-11.3)]}
 def rc(r): return [round(r[0],1),round(r[1],1),round(r[2]-r[0],1),round(r[3]-r[1],1)]
 def shape(blds):

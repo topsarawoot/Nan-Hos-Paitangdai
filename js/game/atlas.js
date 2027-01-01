@@ -19,7 +19,7 @@ const GameAtlas = (() => {
   const small = b => { const P = b.plates['*'], x0 = Math.min(...P.map(p => p[0])), x1 = Math.max(...P.map(p => p[0] + p[2])), z0 = Math.min(...P.map(p => p[1])), z1 = Math.max(...P.map(p => p[1] + p[3])), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; return P.filter(p => p[2] * p[3] > 60).map(([x, z, w, d]) => [cx + (x - cx) * SHRINK, cz + (z - cz) * SHRINK, w * SHRINK, d * SHRINK]); };
 
   function build(raw, kit, counts) {
-    const g = new THREE.Group(), { slab, ribbon, sign, colors, plain } = kit, solid = [], lit = [], R = NT.seeded(41), blds = raw.buildings.filter(b => !b.future && !b.hidden && !b.walkway).map(b => ({ b, P: small(b) })), add = (list, m = skin) => { const q = new THREE.Mesh(merge(list), m); q.castShadow = q.receiveShadow = true; g.add(q); return q; };
+    const g = new THREE.Group(), { slab, ribbon, sign, colors, plain } = kit, solid = [], lit = [], R = NT.seeded(41), blds = raw.buildings.filter(b => !b.future && !b.hidden && !b.walkway && !b.tiny).map(b => ({ b, P: small(b) })), add = (list, m = skin) => { const q = new THREE.Mesh(merge(list), m); q.castShadow = q.receiveShadow = true; g.add(q); return q; };
     const isle = NT.island([-150, -168, 356, 276], 7, 'day'); g.add(isle.g); const sea = isle.g.children.find(o => o.material.isMeshBasicMaterial && o.material.map);
     add([[slab(-148, 84, 352, 11, -.02, .14, 3), '#b9b4a6'], [slab(-104, 80.5, 300, 3, -.02, .12, 1), '#ecdcb4'], ...Array.from({ length: 30 }, (_, i) => [new THREE.PlaneGeometry(6, .7).rotateX(-Math.PI / 2).translate(-140 + i * 11.6, .16, 89.5), '#fff6d6'])]).castShadow = false;
     for (const { b, P } of blds) {

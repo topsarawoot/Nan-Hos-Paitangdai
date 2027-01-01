@@ -2923,21 +2923,21 @@
      ],
      [
       119,
-      -29.5,
+      -26,
       4,
-      11.5
+      8
      ],
      [
       119,
-      -42,
+      -29.5,
       4,
-      16.5
+      7.5
      ],
      [
       119,
       -50,
       4,
-      12
+      24.5
      ],
      [
       119,
@@ -3060,9 +3060,9 @@
       4
      ],
      [
-      116,
-      -42,
-      7,
+      113,
+      -26,
+      10,
       4
      ],
      [
@@ -3232,6 +3232,24 @@
       -99,
       4,
       8
+     ],
+     [
+      107,
+      -26,
+      10,
+      4
+     ],
+     [
+      107,
+      -40,
+      4,
+      18
+     ],
+     [
+      99,
+      -40,
+      12,
+      4
      ]
     ],
     "3": [
@@ -7965,6 +7983,43 @@
      -131,
      15.1,
      16.6,
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "SHP",
+   "sign": "ร้านสวัสดิการ สาขา 2",
+   "name_th": "ร้านค้าสวัสดิการ สาขา 2",
+   "short_th": "ร้านสวัสดิการ สาขา 2",
+   "name_en": "Welfare Shop, Branch 2",
+   "short_en": "Welfare Shop, Branch 2",
+   "floors": 1,
+   "context": true,
+   "skin": "plain",
+   "plates": {
+    "*": [
+     [
+      112,
+      -39.5,
+      6.6,
+      13.1
+     ]
+    ]
+   },
+   "levels": [
+    0,
+    3.4
+   ],
+   "quiet": true,
+   "tiny": true,
+   "blocks": [
+    [
+     112,
+     -39.5,
+     6.6,
+     13.1,
      0,
      1
     ]
@@ -13971,8 +14026,9 @@
    "checkpoint_img": null,
    "mark": 132,
    "lab": [
-    0,
-    4.9
+    1.6,
+    4.9,
+    "end"
    ]
   },
   {
@@ -18971,7 +19027,7 @@
    "building": "N",
    "type": "junction",
    "x": 121,
-   "y": -40,
+   "y": -24,
    "checkpoint_img": null,
    "mark": 366
   },
@@ -19487,11 +19543,11 @@
    "floor": 1,
    "building": "N",
    "type": "poi",
-   "x": 118,
-   "y": -40,
-   "door_heading": 270,
+   "x": 115,
+   "y": -24,
+   "door_heading": 0,
    "qr": true,
-   "sign_heading": 270,
+   "sign_heading": 0,
    "icon": "desk",
    "say": [
     "ร้านค้า",
@@ -19508,7 +19564,9 @@
     "สหกรณ์ สาขา 2"
    ],
    "checkpoint_img": null,
-   "mark": 394
+   "mark": 394,
+   "room_th": "ตัวร้านอยู่ตรงแนวทางเดินอายุรกรรม 2 ตึก 40 ปี พอดี",
+   "room_en": "The shop is straight in line with the Medicine 2 corridor."
   },
   {
    "id": "N1-A",
@@ -23432,6 +23490,80 @@
    "y": -59,
    "checkpoint_img": null,
    "mark": 619
+  },
+  {
+   "id": "N-SV",
+   "name_th": "หัวมุมระเบียงร้านสวัสดิการ สาขา 2",
+   "short_th": "หัวมุมระเบียงร้าน",
+   "name_en": "Veranda corner, Welfare Shop Branch 2",
+   "short_en": "Shop veranda corner",
+   "floor": 1,
+   "building": "N",
+   "type": "junction",
+   "x": 109,
+   "y": -24,
+   "checkpoint_img": null,
+   "mark": 621
+  },
+  {
+   "id": "N-SD",
+   "name_th": "หัวบันไดหน้าตัวร้านสวัสดิการ สาขา 2",
+   "short_th": "หัวบันไดข้างร้าน",
+   "name_en": "Top of the steps, Branch 2 straight ahead",
+   "short_en": "Top of the shop steps",
+   "floor": 1,
+   "building": "N",
+   "type": "junction",
+   "x": 109,
+   "y": -38,
+   "checkpoint_img": null,
+   "mark": 622
+  },
+  {
+   "id": "Y1-BJ",
+   "name_th": "หน้าหน่วยบริการให้เลือด ตึก 40 ปี",
+   "short_th": "หน้าหน่วยให้เลือด",
+   "name_en": "By the Blood Transfusion Unit",
+   "short_en": "By Blood Transfusion",
+   "floor": 1,
+   "building": "Y40",
+   "type": "junction",
+   "x": 101,
+   "y": -38,
+   "checkpoint_img": null,
+   "mark": 623
+  },
+  {
+   "id": "Y1-BL",
+   "name_th": "หน่วยบริการให้เลือด",
+   "short_th": "หน่วยให้เลือด",
+   "name_en": "Blood Transfusion Unit",
+   "short_en": "Blood Transfusion",
+   "floor": 1,
+   "building": "Y40",
+   "type": "poi",
+   "x": 101,
+   "y": -32,
+   "door_heading": 180,
+   "qr": true,
+   "sign_heading": 180,
+   "icon": "desk",
+   "say": [
+    "ให้เลือด",
+    "หน่วยให้เลือด",
+    "เติมเลือด",
+    "รับเลือด",
+    "transfusion"
+   ],
+   "room_th": "โถงเดียวกับอายุรกรรม 2",
+   "room_en": "Same hall as Medicine 2",
+   "checkpoint_img": null,
+   "mark": 624,
+   "lab": [
+    -2.3,
+    3.6,
+    "end"
+   ]
   }
  ],
  "edges": [
@@ -28947,33 +29079,33 @@
    "instruction_th": null
   },
   {
-   "id": "N-XB__N-HJ",
+   "id": "N-XB__N-SJ2",
    "from": "N-XB",
-   "to": "N-HJ",
-   "kind": "walk",
-   "distance_m": 7.5,
-   "heading_deg": 0,
-   "wheelchair_ok": true,
-   "closed": false,
-   "instruction_th": null
-  },
-  {
-   "id": "N-HJ__N-SJ2",
-   "from": "N-HJ",
    "to": "N-SJ2",
    "kind": "walk",
-   "distance_m": 12.5,
+   "distance_m": 4.0,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
   },
   {
-   "id": "N-SJ2__N-RV",
+   "id": "N-SJ2__N-HJ",
    "from": "N-SJ2",
+   "to": "N-HJ",
+   "kind": "walk",
+   "distance_m": 3.5,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "N-HJ__N-RV",
+   "from": "N-HJ",
    "to": "N-RV",
    "kind": "walk",
-   "distance_m": 8.0,
+   "distance_m": 20.5,
    "heading_deg": 0,
    "wheelchair_ok": true,
    "closed": false,
@@ -29384,7 +29516,7 @@
    "from": "N-SJ2",
    "to": "N-SH2",
    "kind": "walk",
-   "distance_m": 3.0,
+   "distance_m": 6.0,
    "heading_deg": 270,
    "wheelchair_ok": true,
    "closed": false,
@@ -33248,6 +33380,62 @@
    "kind": "walk",
    "distance_m": 2.5,
    "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "N-SH2__N-SV",
+   "from": "N-SH2",
+   "to": "N-SV",
+   "kind": "walk",
+   "distance_m": 6.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "N-SV__N-SD",
+   "from": "N-SV",
+   "to": "N-SD",
+   "kind": "walk",
+   "distance_m": 14.0,
+   "heading_deg": 0,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "N-SD__Y1-BJ",
+   "from": "N-SD",
+   "to": "Y1-BJ",
+   "kind": "walk",
+   "distance_m": 8.0,
+   "heading_deg": 270,
+   "wheelchair_ok": false,
+   "closed": false,
+   "instruction_th": null,
+   "step": 7
+  },
+  {
+   "id": "Y1-BJ__Y1-EJ",
+   "from": "Y1-BJ",
+   "to": "Y1-EJ",
+   "kind": "walk",
+   "distance_m": 6.0,
+   "heading_deg": 270,
+   "wheelchair_ok": true,
+   "closed": false,
+   "instruction_th": null
+  },
+  {
+   "id": "Y1-BJ__Y1-BL",
+   "from": "Y1-BJ",
+   "to": "Y1-BL",
+   "kind": "walk",
+   "distance_m": 6.0,
+   "heading_deg": 180,
    "wheelchair_ok": true,
    "closed": false,
    "instruction_th": null
