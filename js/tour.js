@@ -1,95 +1,302 @@
-// ทัวร์ทางเดินสำคัญ: เดินดูภาพทีละจุดแบบ Street View และหน้าถ่ายภาพด้วยมือถือ
-// จุดยืน ทิศ และลำดับสร้างจากแผนที่ ยังไม่มีรูปจริงใช้ภาพจำลองจากโมเดล รูปที่ถ่ายอยู่ในเครื่องนี้จนกว่าจะบันทึกไฟล์ออก
-const Tour = (() => {
-  const ROUTES = [{ id: 'lab', from: 'S1-ENTRY', to: 'R4-LAB' }], GAP = 8, $ = s => root.querySelector(s), A = () => window.app, R = Route;
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), svg = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, P = {
-    back: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>'), x: svg('<path d="M6 6l12 12M18 6L6 18"/>'), cam: svg('<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.700"/>'), undo: svg('<path d="M9 7L4.500 11.500 9 16M5 11.500h9a5 5 0 0 1 0 10h-2"/>'), ok: svg('<path d="M5 12.500l4.500 4.500L19 7.500"/>'),
-    on: '<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M50 4L96 46 82 56 50 28 18 56 4 46z"/></svg>' };
-  let root, r = ROUTES[0], shots = [], i = 0, mine = {}, real = {}, view = '', url = {}, fake = {}, busy = false, big = false;
-
-  /* ---------- จุดถ่ายและจุดดู มาจากเส้นทางในแผนที่ ---------- */
+// Live pilot. Positions here belong to the preview, never to app.S or the AR tracker.
+window.Tour = (() => {
+  const A = window.app, from = 'S1-ENTRY', dest = 'R4-LAB', rad = Math.PI / 180;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const floor = f => L(`ชั้น ${f}`, `Floor ${f}`), zone = n => A.sh(A.bld(n.building));
+  let session;
+  // Keep each graph vertex, even when Route.steps combined several straight edges.
+  // The two ends of a bridge are decisions even if the heading never changes.
   function plan() {
-    const map = A().map, g = R.index(map), path = R.find(g, r.from, r.to) || [], out = [], n = id => g.nodes[id], legs = [];
-    for (const p of path) { const l = legs.at(-1); if (l && l.kind === p.e.kind && (p.e.kind !== 'walk' || Math.abs(R.diff(p.h, l.h)) < 15)) { l.pts.push(n(p.to)); } else legs.push({ kind: p.e.kind, h: p.h, pts: [n(p.from), n(p.to)] }); }
-    legs.forEach((l, k) => {
-      const a = l.pts[0], b = l.pts.at(-1), next = legs[k + 1];
-      if (l.kind !== 'walk') return out.push({ x: a.x, y: a.y, floor: a.floor, building: a.building, at: a, h: a.door_heading ?? out.at(-1)?.h ?? 0, kind: l.kind, up: b.floor > a.floor, to: b, back: 3, near: 1.15 });
-      const len = Math.hypot(b.x - a.x, b.y - a.y), c = Math.max(1, Math.ceil((len - 2) / GAP));
-      for (let j = 0; j < c; j++) { const t = j / c, d = t * len, p = l.pts.reduce((m, q) => Math.hypot(q.x - a.x, q.y - a.y) <= d + .1 ? q : m, a); out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, floor: p.floor, building: p.building, at: p, far: d - Math.hypot(p.x - a.x, p.y - a.y), h: l.h, kind: 'walk', to: b, left: len - d }); }
-      if (!next) out.push({ x: b.x, y: b.y, floor: b.floor, building: b.building, at: b, h: b.door_heading ?? l.h, kind: 'end', to: b, back: 3 });
-    });
-    if (out[0]) out[0].back = 4; // ภาพแรกถอยออกมาให้เห็นทางเข้า
-    return out.map((s, k) => ({ ...s, cross: s.kind === 'walk' && out[k + 1]?.floor !== s.floor ? out[k + 1] : null, id: `${r.id}-${String(k + 1).padStart(2, '0')}` }));
+    const legs = [];
+    for (const s of A.ways(from, dest)[0]?.st || []) {
+      let a = A.node(s.from), part;
+      if (s.kind !== 'walk') {
+        legs.push({kind:s.kind, a, b:A.node(s.to), h:a.door_heading, points:[a,A.node(s.to)]});
+        continue;
+      }
+      for (const e of s.edges) {
+        const b = A.node(e.from === a.id ? e.to : e.from);
+        const cross = a.floor !== b.floor || a.building !== b.building;
+        if (!part || cross || part.cross) {
+          part = {kind:'walk', a, h:s.h, points:[a], cross, metres:0};
+          legs.push(part);
+        }
+        part.points.push(b);
+        part.b = b;
+        part.metres += Math.hypot(b.x-a.x,b.y-a.y);
+        a = b;
+      }
+    }
+    return legs;
   }
-  const nm = n => A().nm(n), sh = n => A().sh(n), F = f => L(`ชั้น\u00a0${f}`, `Floor\u00a0${f}`);
-  const to = n => n.type === 'poi' ? nm(n) : sh(n), go = s => s.kind === 'end' ? L('ถึงแล้ว', 'You have arrived') : s.cross ? L(`ข้ามทางเชื่อมไป${sh(A().bld(s.cross.building))} ${F(s.cross.floor)}`, `Cross the bridge to ${sh(A().bld(s.cross.building))}, ${F(s.cross.floor)}`) : s.kind === 'walk' ? L(`เดินไปทาง${to(s.to)}`, `Toward ${to(s.to)}`) : L(`${s.up ? 'ขึ้น' : 'ลง'}${s.kind === 'lift' ? 'ลิฟต์' : 'บันได'}ไป${F(s.to.floor)}`, `Take the ${s.kind === 'lift' ? 'lift' : 'stairs'} ${s.up ? 'up' : 'down'} to ${F(s.to.floor)}`);
-  const turn = (a, b) => { const d = b && a.floor === b.floor ? R.diff(b.h, a.h) : 0; return Math.abs(d) < 35 ? 0 : d > 0 ? 1 : -1; };
-  const sim = s => fake[s.id] ||= A().Scene.ok ? A().Scene.snap(s, s.h, s.near || s.back || 0, 1200, 800) : '';
-  const pic = s => { const b = mine[s.id]?.blob; return b ? url[s.id] ||= URL.createObjectURL(b) : real[s.id] ? 'tour/' + real[s.id] : sim(s); }, isReal = s => !!(mine[s.id] || real[s.id]);
-  // แผนที่ย่อของชั้นที่ยืนอยู่ วาดเฉพาะเส้นทางนี้
-  function mini(s) {
-    const same = shots.filter(q => q.floor === s.floor), all = A().map, near = all.edges.filter(e => e.kind === 'walk' && !e.leave).map(e => [A().node(e.from), A().node(e.to)]).filter(([a, b]) => a && b && a.floor === s.floor && b.floor === s.floor), xs = same.map(q => q.x), ys = same.map(q => q.y), m = 7, x0 = Math.min(...xs) - m, y0 = Math.min(...ys) - m, w = Math.max(...xs) - x0 + m, h = Math.max(...ys) - y0 + m, k = Math.max(w, h) / 22;
-    const pl = all.buildings.flatMap(b => b.walkway ? [] : b.plates?.[s.floor] || b.plates?.['*'] || []).map(q => `<rect x="${q[0]}" y="${q[1]}" width="${q[2]}" height="${q[3]}" class="b"/>`).join('');
-    return `<svg viewBox="${x0} ${y0} ${w} ${h}" aria-hidden="true">${pl}<path class="w" d="${near.map(([a, b]) => `M${a.x} ${a.y}L${b.x} ${b.y}`).join('')}" stroke-width="${k * 1.3}"/><path class="r" d="M${same.map(q => `${q.x} ${q.y}`).join('L')}" stroke-width="${k * .8}"/><g transform="translate(${s.x} ${s.y}) rotate(${s.h}) scale(${k})"><path class="v" d="M0 0L-3 -5.500A6.300 6.300 0 0 1 3 -5.500z"/><circle r="1.500"/></g></svg>`;
+
+  function open(onClose) {
+    if (session || !A.Scene.ok) return;
+    const legs = plan();
+    if (!legs.length) return;
+    const stops = [...legs.map(l => l.a), legs.at(-1).b];
+    const last = legs.length, root = document.createElement('section');
+    const $ = id => root.querySelector('#'+id), controls = new AbortController();
+    const listen = (el, name, fn) => el.addEventListener(name,fn,{signal:controls.signal});
+    const lens = new THREE.PerspectiveCamera(72,1,.05,90);
+    const eye = {x:stops[0].x,y:stops[0].y,h:legs[0].h,p:0,floor:stops[0].floor};
+    let i=0, motion=null, paused=false, auto=false, wait=0, frame=0, stamp=0, zones=[], mapFloor;
+    const view = A.Scene.preview(), canvas = view.canvas, parent = canvas.parentNode;
+    const sibling = canvas.nextSibling, focus = document.activeElement, hidden = canvas.hidden;
+    const behind = [...document.querySelectorAll('#app > .view:not([inert])')];
+    const opened = new Set(legs.filter(l => l.a.type==='entry' && l.kind==='walk' &&
+      Math.abs(Route.diff(l.h,l.a.door_heading))<15).map(l=>l.a.id));
+    const close = (back=false) => {
+      if (!session) return;
+      cancelAnimationFrame(frame);
+      controls.abort();
+      parent.insertBefore(canvas,sibling);
+      canvas.hidden=hidden;
+      view.release();
+      root.remove();
+      behind.forEach(el=>el.inert=false);
+      session=null;
+      focus?.focus({preventScroll:true});
+      onClose?.();
+      if (!back && history.state?.tourLab) history.back();
+    };
+    session = {close, get debug() {
+      return {i,last,stops,legs,eye:{...eye},zones,auto,paused,busy:!!motion,frames:drawn};
+    }};
+    let drawn=0;
+    try {
+      root.id='tour';
+      root.setAttribute('role','dialog');
+      root.setAttribute('aria-modal','true');
+      root.setAttribute('aria-labelledby','tName');
+      root.innerHTML=`
+        <div id="tView"></div>
+        <button id="tWalk" aria-label="${L('เดินต่อ','Walk on')}"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M50 5L95 45 82 55 50 29 18 55 5 45Z"/></svg></button>
+        <div class="tTop">
+          <button class="tc" id="tX" aria-label="${L('ปิดทัวร์','Close tour')}">${A.ic('close')}</button>
+          <div class="tc" id="tName"><img src="icons/mark.png" alt=""><b></b></div>
+          <button class="tc" id="tMap" aria-expanded="false" aria-label="${L('ขยายแผนที่','Enlarge map')}"></button>
+        </div>
+        <div class="tc" id="tCard">
+          <div id="tBar"><i></i></div>
+          <div class="tLine"><div id="tSay" aria-live="polite"><b></b><span></span></div><span id="tNo"></span></div>
+          <div class="tActions">
+            <button class="alt" id="tPrev" aria-label="${L('ย้อนกลับ','Previous stop')}">${A.ic('prev')}</button>
+            <button class="go" id="tNext"></button>
+            <button class="alt" id="tAuto" aria-pressed="false">${A.ic('play')}<span>${L('อัตโนมัติ','Auto')}</span></button>
+          </div>
+        </div>`;
+      $('tName').querySelector('b').textContent=L('ไป'+A.nm(stops[last]),'To '+A.sh(stops[last]));
+      behind.forEach(el=>el.inert=true);
+      document.getElementById('app').append(root);
+      $('tView').append(canvas);
+      canvas.hidden=false;
+      $('tX').onclick=()=>close();
+      $('tNext').onclick=next;
+      $('tPrev').onclick=()=>start(-1);
+      $('tWalk').onclick=()=>start(1);
+      $('tAuto').onclick=()=>{
+        auto=!auto;
+        if (auto && !motion) start(1);
+        else if (motion && auto) { paused=false; stamp=0; schedule(); }
+        update();
+      };
+      $('tMap').onclick=()=>{
+        const big=$('tMap').classList.toggle('big');
+        $('tMap').setAttribute('aria-expanded',big);
+        $('tMap').setAttribute('aria-label',big ? L('ย่อแผนที่','Shrink map') : L('ขยายแผนที่','Enlarge map'));
+      };
+      let drag;
+      $('tView').onpointerdown=e=>{
+        if (motion || auto) return;
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+        $('tView').setPointerCapture(e.pointerId);
+      };
+      $('tView').onpointermove=e=>{
+        if (drag?.id!==e.pointerId || motion) return;
+        eye.h=Route.mod(eye.h+(drag.x-e.clientX)*180/root.clientWidth);
+        eye.p=Math.max(-35,Math.min(30,eye.p+(e.clientY-drag.y)*.2));
+        drag.x=e.clientX; drag.y=e.clientY;
+        schedule();
+      };
+      $('tView').onlostpointercapture=()=>{drag=null;};
+      listen(window,'resize',schedule);
+      listen(document,'visibilitychange',()=>{stamp=0; if (!document.hidden) schedule();});
+      listen(window,'popstate',()=>close(true));
+      listen(document,'keydown',e=>{
+        if (e.key==='Escape') { e.preventDefault(); close(); }
+        if (e.repeat) return;
+        if (e.key==='ArrowRight') start(1);
+        if (e.key==='ArrowLeft') start(-1);
+      });
+      try { history.pushState({tourLab:true},''); } catch {}
+      settle(0);
+      $('tX').focus({preventScroll:true});
+    } catch (err) { close(); throw err; }
+
+    function heading(k) {
+      const n=stops[k], prev=legs[k-1];
+      if (!k) return legs[0].h;
+      if (prev.kind!=='walk') return Route.mod((n.door_heading ?? prev.h)+180);
+      if (legs[k]?.kind!=='walk') return n.door_heading ?? prev.h;
+      return prev.h;
+    }
+    // At a door, tilt up to include the name above it. Keep the eye on the graph.
+    function pitch(k) { return !k ? -10 : !legs[k] || legs[k].kind!=='walk' ? 13 : 0; }
+    function settle(k) {
+      i=k; motion=null; paused=false;
+      if (i===last) auto=false;
+      const n=stops[i];
+      Object.assign(eye,{x:n.x,y:n.y,floor:n.floor,h:heading(i),p:pitch(i)});
+      // The connecting corridor must remain open on both sides of the seam.
+      zones=view.zones([n,...[legs[i-1],legs[i]].filter(l=>l?.cross).flatMap(l=>[l.a,l.b])],opened);
+      wait=auto ? (legs[i].cross || legs[i].kind!=='walk' ? 2.8 : 1.35) : 0;
+      $('tView').style.opacity=1;
+      update();
+      schedule();
+    }
+    function update() {
+      const l=legs[i], n=stops[i], reverse=motion?.dir===-1;
+      let title, sub=zone(n)+' · '+floor(n.floor), label=L('เดินต่อ','Walk on');
+      if (reverse) title=L('ย้อนกลับไป'+A.sh(stops[i-1]),'Back to '+A.sh(stops[i-1]));
+      else if (!l) {
+        title=L('ถึง'+A.nm(n)+'แล้ว','Arrived at '+A.sh(n));
+        label=L('เริ่มนำทางไปที่นี่','Guide me here');
+      } else if (l.kind!=='walk') {
+        const up=l.b.floor>n.floor, lift=l.kind==='lift';
+        title=L(`${up?'ขึ้น':'ลง'}${lift?'ลิฟต์':'บันได'}ไป${floor(l.b.floor)}`,
+          `Take the ${lift?'lift':'stairs'} ${up?'up':'down'} to ${floor(l.b.floor)}`);
+        label=L('ไป'+floor(l.b.floor),'Go to '+floor(l.b.floor));
+      } else if (l.cross) {
+        title=L('เดินตรงไปตามทางเชื่อม','Go straight across the bridge');
+        sub=L(`จาก${zone(n)} ${floor(n.floor)} ไป${zone(l.b)} ${floor(l.b.floor)}`,
+          `${zone(n)} ${floor(n.floor)} → ${zone(l.b)} ${floor(l.b.floor)}`);
+        label=L('ข้ามทางเชื่อม','Cross bridge');
+      } else {
+        const d=Route.diff(l.h,heading(i));
+        if (Math.abs(d)>35) label=d>0 ? L('เลี้ยวขวา','Turn right') : L('เลี้ยวซ้าย','Turn left');
+        const name=l.b.type==='poi' ? A.nm(l.b) : A.sh(l.b);
+        title=L('เดินไปทาง'+name,'Walk toward '+name);
+        sub=(i ? zone(n) : A.nm(n))+' · '+floor(n.floor)+L(` · ${Math.round(l.metres)} ม.`,` · ${Math.round(l.metres)} m`);
+      }
+      $('tSay').querySelector('b').textContent=title;
+      $('tSay').querySelector('span').textContent=sub;
+      $('tNo').textContent=`${i+1}/${last+1}`;
+      $('tBar').style.setProperty('--p',(i+1)/(last+1));
+      $('tPrev').disabled=!i || !!motion || auto;
+      $('tNext').textContent=paused ? L('เดินต่อ','Resume') : motion || auto ? L('หยุด','Pause') : label;
+      $('tAuto').hidden=!l && !motion;
+      $('tAuto').querySelector('span').textContent=auto ? L('ทีละจุด','Manual') : L('อัตโนมัติ','Auto');
+      $('tAuto').querySelector('svg').outerHTML=A.ic(auto ? 'walk' : 'play');
+      $('tAuto').setAttribute('aria-pressed',auto);
+      $('tWalk').hidden=!l || !!motion || auto;
+      $('tWalk').setAttribute('aria-label',label);
+      $('tWalk').classList.toggle('vertical',l?.kind!=='walk');
+      root.classList.toggle('arrived',!l && !motion);
+    }
+    function next() {
+      if (motion) {
+        paused=!paused;
+        stamp=0; update(); schedule();
+      } else if (auto) {
+        auto=false; update();
+      } else if (i===last) {
+        close(); A.go(dest);
+      } else start(1);
+    }
+
+    function start(dir) {
+      if (motion || !stops[i+dir]) return;
+      const l=legs[dir===1 ? i : i-1], points=dir===1 ? l.points : [...l.points].reverse();
+      const cut=reduced.matches || l.kind!=='walk';
+      const target=Route.mod((l.h??eye.h)+(dir===1 ? 0 : 180));
+      const angle=Route.diff(target,eye.h), end=Route.diff(heading(i+dir),target);
+      const turn=Math.abs(angle)/155+Math.abs(eye.p)/90, walk=l.metres/4;
+      const duration=cut ? .42 : turn+walk+Math.abs(end)/155;
+      motion={dir,l,points,cut,target,angle,end,turn,walk,duration,t:0,h:eye.h,p:eye.p};
+      stamp=0; paused=false;
+      if (l.cross) zones=view.zones(points,opened);
+      update(); schedule();
+    }
+    function move(dt) {
+      const m=motion;
+      m.t=Math.min(m.t+dt,m.duration);
+      const ease=k=>k*k*(3-2*k);
+      if (m.cut) {
+        const f=m.t/m.duration;
+        $('tView').style.opacity=Math.abs(1-2*f);
+        if (f>=.5 && !m.changed) {
+          const n=stops[i+m.dir];
+          zones=view.zones([n],opened);
+          Object.assign(eye,{x:n.x,y:n.y,floor:n.floor,h:heading(i+m.dir),p:pitch(i+m.dir)});
+          m.changed=true;
+        }
+      } else if (m.t<m.turn) {
+        const k=ease(m.t/m.turn);
+        eye.h=m.h+m.angle*k; eye.p=m.p*(1-k);
+      } else {
+        // Interpolate by arc length along the ordered edges, never through a corner.
+        let d=Math.min(m.l.metres,(m.t-m.turn)*4);
+        for (let j=1;j<m.points.length;j++) {
+          const a=m.points[j-1], b=m.points[j], length=Math.hypot(b.x-a.x,b.y-a.y);
+          if (d>length && j<m.points.length-1) { d-=length; continue; }
+          const f=length ? Math.min(1,d/length) : 1;
+          eye.x=a.x+(b.x-a.x)*f; eye.y=a.y+(b.y-a.y)*f;
+          eye.floor=f<.5 ? a.floor : b.floor;
+          break;
+        }
+        eye.p=0; eye.h=m.target;
+        if (m.t>m.turn+m.walk) {
+          const f=ease((m.t-m.turn-m.walk)/(m.duration-m.turn-m.walk));
+          eye.h+=m.end*f;
+          eye.p=pitch(i+m.dir)*f;
+        }
+      }
+      if (m.t>=m.duration) settle(i+m.dir);
+    }
+    function schedule() { if (!frame && session) frame=requestAnimationFrame(draw); }
+    function draw(now) {
+      frame=0;
+      const dt=stamp ? Math.min(.25,(now-stamp)/1000) : 0;
+      stamp=now;
+      if (motion && !paused) move(dt);
+      else if (!motion && auto && (wait-=dt)<=0) start(1);
+      lens.position.set(eye.x,1.55,eye.y);
+      lens.rotation.set(eye.p*rad,-eye.h*rad,0,'YXZ');
+      // Fit the overhead sign on tall phones without moving behind the route.
+      const doorFov=Math.min(119,Math.max(96,2*Math.atan(.8*root.clientHeight/root.clientWidth)/rad));
+      lens.fov=76+Math.min(1,Math.max(0,eye.p/13))*(doorFov-76);
+      view.render(lens);
+      drawn++;
+      mini();
+      const l=legs[i];
+      if (l && !motion) {
+        const d=l.kind==='walk' ? Route.diff(l.h,eye.h) : l.b.floor>l.a.floor ? 0 : 180;
+        $('tWalk').style.setProperty('--angle',d+'deg');
+      }
+      if (!paused && (motion || auto)) schedule();
+    }
+    function mini() {
+      if (mapFloor!==eye.floor) {
+        mapFloor=eye.floor;
+        const nodes=legs.flatMap(l=>l.points).filter(n=>n.floor===mapFloor);
+        const xs=nodes.map(n=>n.x), ys=nodes.map(n=>n.y);
+        const size=Math.max(16,Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))+14;
+        const x=(Math.min(...xs)+Math.max(...xs)-size)/2, y=(Math.min(...ys)+Math.max(...ys)-size)/2;
+        const plates=A.map.buildings.flatMap(b=>b.walkway ? [] : b.plates?.[mapFloor] || b.plates?.['*'] || []);
+        const line=(a,b)=>`M${a.x} ${a.y}L${b.x} ${b.y}`;
+        const paths=A.map.edges.filter(e=>e.kind==='walk' && !e.closed && !e.staff && !e.leave)
+          .map(e=>[A.node(e.from),A.node(e.to)]).filter(([a,b])=>a.floor===mapFloor && b.floor===mapFloor);
+        const route=legs.filter(l=>l.kind==='walk' && (l.a.floor===mapFloor || l.b.floor===mapFloor));
+        $('tMap').innerHTML=`<svg viewBox="${x} ${y} ${size} ${size}" aria-hidden="true">
+          ${plates.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}
+          <path class="tw" stroke-width="${size*.064}" d="${paths.map(p=>line(...p)).join('')}"/>
+          <path class="tr" stroke-width="${size*.042}" d="${route.map(l=>'M'+l.points.map(n=>n.x+' '+n.y).join('L')).join('')}"/>
+          <g><path d="M0 -3.6L2.5 2.5 0 1.5 -2.5 2.5Z"/></g></svg><b>${floor(mapFloor)}</b>`;
+        $('tMap').dataset.scale=size/27;
+      }
+      $('tMap').querySelector('g').setAttribute('transform',`translate(${eye.x} ${eye.y}) rotate(${eye.h}) scale(${$('tMap').dataset.scale})`);
+    }
   }
-
-  /* ---------- รูปที่ถ่ายในเครื่องนี้ ---------- */
-  const DB = () => new Promise((ok, no) => { const q = indexedDB.open('tour', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
-  const tx = async (m, f) => { const d = await DB(); return new Promise((ok, no) => { const t = d.transaction('p', m), q = f(t.objectStore('p')); t.oncomplete = () => { ok(q?.result); d.close(); }; t.onerror = t.onabort = () => { no(t.error); d.close(); }; }); };
-  async function load() {
-    try { const j = await (await fetch('tour/photos.json')).json(); for (const [k, v] of Object.entries(j)) if (/^[\w-]+\.webp$/.test(v)) real[k] = v; } catch {}
-    try { const ks = await tx('readonly', s => s.getAllKeys()), vs = await tx('readonly', s => s.getAll()); ks.forEach((k, j) => { mine[k] = vs[j]; }); } catch {}
-  }
-  async function keep(id, blob) { mine[id] = { blob, at: Date.now() }; if (url[id]) URL.revokeObjectURL(url[id]); delete url[id]; try { await tx('readwrite', s => s.put(mine[id], id)); return true; } catch { return false; } }
-
-  /* ---------- หน้าดูทัวร์ ---------- */
-  function look(k, how) {
-    const s = shots[k], old = $('.tp.on'), im = document.createElement('div'), q = $('#tPics'); i = k; im.className = 'tp ' + (how || 'cut'); const el = new Image(); el.alt = ''; el.draggable = false; im.append(el);
-    const src = pic(s); el.onload = () => { fit(el, 0); q.append(im); requestAnimationFrame(() => requestAnimationFrame(() => { im.classList.add('on'); if (old) { old.classList.remove('on'); old.classList.add(how === 'prev' ? 'far' : how === 'cut' ? 'gone' : how); setTimeout(() => old.remove(), 480); } })); busy = false; }; el.onerror = () => { busy = false; }; busy = true; el.src = src;
-    const t = turn(s, shots[k + 1]), last = k === shots.length - 1;
-    $('#tSay').innerHTML = `<b>${esc(go(s))}</b><span>${esc(L(`${s.at.type === 'poi' || !(s.far > 2) ? '' : 'เลย'}${sh(s.at)}${s.far > 2 ? ` ${Math.round(s.far)}\u00a0เมตร` : ''} ${F(s.floor)}`, `${sh(s.at)}${s.far > 2 ? ` +${Math.round(s.far)}\u00a0m` : ''}, ${F(s.floor)}`))}</span>`;
-    $('#tMap').innerHTML = mini(s) + `<b>${F(s.floor)}</b>`; $('#tBar').style.setProperty('--p', (k + 1) / shots.length); $('#tNo').textContent = `${k + 1}/${shots.length}`; $('#tFake').hidden = isReal(s); $('#tPrev').disabled = !k;
-    const w = $('#tWalk'); w.hidden = last; w.className = t ? t > 0 ? 'right' : 'left' : s.kind === 'walk' ? '' : s.up ? 'up' : 'down'; w.setAttribute('aria-label', L('เดินต่อ', 'Walk on'));
-    $('#tNext').innerHTML = last ? L('เริ่มนำทางไปที่นี่', 'Guide me here') : s.kind !== 'walk' ? esc(go(s)) : t && s.left <= GAP + 2 ? L(t > 0 ? 'เลี้ยวขวา' : 'เลี้ยวซ้าย', t > 0 ? 'Turn right' : 'Turn left') : L('เดินต่อ', 'Walk on');
-    if (shots[k + 1] && isReal(shots[k + 1])) new Image().src = pic(shots[k + 1]);
-  }
-  const step = d => { if (busy) return; const k = i + d; if (k < 0 || k >= shots.length) return; const t = turn(shots[i], shots[k]); look(k, d < 0 ? 'prev' : t > 0 ? 'right' : t < 0 ? 'left' : 'on1'); };
-  // รูปกว้างกว่าจอ ลากซ้ายขวาเพื่อมองรอบ ๆ
-  function fit(el, dx) { const W = $('#tPics').clientWidth, H = $('#tPics').clientHeight, k = Math.max(W / el.naturalWidth, H / el.naturalHeight), w = el.naturalWidth * k, max = (w - W) / 2; el.style.width = w + 'px'; el.style.height = el.naturalHeight * k + 'px'; el.pan = Math.max(-max, Math.min(max, (el.pan || 0) + dx)); el.style.transform = `translate(calc(-50% + ${el.pan}px),-50%)`; }
-  function open(k = 0) { mount(); shell('see', `<div id="tPics"></div><button id="tWalk">${P.on}</button><div class="tTop"><button class="tb" id="tX" aria-label="${L('ปิดทัวร์', 'Close the tour')}">${P.x}</button><p class="tc" id="tName">${esc(L(`ไป${nm(A().node(r.to))}`, `To ${nm(A().node(r.to))}`))}</p><button class="tc" id="tMap" aria-label="${L('ขยายแผนที่', 'Larger map')}"></button></div><p id="tFake" class="tc">${L('ภาพจำลอง รอรูปจริง', 'Simulated picture')}</p><div class="tc" id="tCard"><div id="tBar"><i></i></div><div class="ln"><p id="tSay" aria-live="polite"></p><span id="tNo"></span></div><div class="row"><button class="alt" id="tPrev" aria-label="${L('ย้อนกลับ', 'Back')}">${P.back}</button><button class="go" id="tNext"></button></div></div>`);
-    $('#tX').onclick = close; $('#tPrev').onclick = () => step(-1); $('#tWalk').onclick = () => step(1); $('#tNext').onclick = () => { if (i < shots.length - 1) return step(1); close(); A().go(r.to); }; $('#tMap').onclick = () => { big = !big; $('#tMap').classList.toggle('big', big); };
-    let p = null; const q = $('#tPics'); q.onpointerdown = e => { p = [e.clientX, 0]; q.setPointerCapture(e.pointerId); }; q.onpointermove = e => { if (!p) return; const el = $('.tp.on img'); if (el) fit(el, e.clientX - p[0]); p[1] += Math.abs(e.clientX - p[0]); p[0] = e.clientX; }; q.onpointerup = q.onpointercancel = e => { if (p && p[1] < 6 && e.type === 'pointerup') step(1); p = null; };
-    big = false; look(Math.min(k, shots.length - 1), 'cut'); }
-
-  /* ---------- หน้าถ่ายภาพ ---------- */
-  const left = () => shots.filter(s => !mine[s.id]);
-  function shoot() { mount(); const n = shots.length - left().length;
-    shell('list', `<div class="tHead"><button class="tb" id="tX" aria-label="${L('ปิด', 'Close')}">${P.x}</button><h2>${L('ถ่ายภาพทัวร์', 'Tour photos')}</h2></div><div id="tList"><p class="tn">${L(`ไป${nm(A().node(r.to))} ถ่ายแล้ว ${n} จาก ${shots.length} ภาพ`, `${n} of ${shots.length} taken`)}</p><ul class="tr"><li>${L('ได้รับอนุญาตจากโรงพยาบาลก่อนถ่าย', 'Get hospital permission first')}</li><li>${L('รอให้ไม่มีคนในภาพ ถ้ามี ต้องเบลอ', 'Wait until nobody is in the picture, or blur them')}</li><li>${L('ไม่ถ่ายจอคอม เอกสาร หรือป้ายชื่อคนไข้', 'No screens, papers or patient names')}</li></ul><ol>${shots.map((s, k) => `<li><button data-k="${k}"><span class="th"${mine[s.id] ? ` style="background-image:url('${pic(s)}')"` : ''}>${mine[s.id] ? '' : P.cam}</span><span><b>${k + 1}. ${esc(sh(s.at))}${s.far > 2 ? ` +${Math.round(s.far)}\u00a0${L('ม.', 'm')}` : ''}</b><small>${esc(go(s))}</small></span><i class="${mine[s.id] ? 'y' : ''}">${mine[s.id] ? P.ok + L('ถ่ายแล้ว', 'Done') : L('ยังไม่ถ่าย', 'To do')}</i></button></li>`).join('')}</ol></div><div class="tFoot"><button class="go" id="tGo">${P.cam}${n ? n < shots.length ? L('ถ่ายต่อ', 'Continue') : L('บันทึกไฟล์ส่ง', 'Save the file') : L('เริ่มถ่าย', 'Start')}</button>${n ? `<div class="two"><button class="alt" id="tSee">${L('ดูทัวร์', 'View tour')}</button><button class="alt" id="tZip" ${n === shots.length ? 'hidden' : ''}>${L('บันทึกไฟล์', 'Save file')}</button></div>` : ''}<p id="tMsg" role="status"></p></div>`);
-    $('#tX').onclick = close; $('#tGo').onclick = () => { const s = left()[0]; s ? frame(shots.indexOf(s)) : zip(); }; if (n) { $('#tSee').onclick = () => open(0); $('#tZip').onclick = zip; } root.querySelectorAll('[data-k]').forEach(b => b.onclick = () => frame(+b.dataset.k)); }
-  function frame(k) { const s = shots[k];
-    shell('frame', `<div class="tHead"><button class="tb" id="tX" aria-label="${L('กลับไปรายการ', 'Back to the list')}">${P.back}</button><h2>${L(`ภาพที่ ${k + 1} จาก ${shots.length}`, `Photo ${k + 1} of ${shots.length}`)}</h2></div><div id="tHow"><div class="tMini">${mini(s)}</div><p class="big">${esc(L(`ยืนที่${sh(s.at)}${s.far > 2 ? ` แล้วเดินต่อ ${Math.round(s.far)}\u00a0เมตร` : s.back ? ` ถอยออกมา ${s.back}\u00a0เมตร` : ''}`, `Stand at ${sh(s.at)}${s.far > 2 ? `, then ${Math.round(s.far)}\u00a0m on` : s.back ? `, step back ${s.back}\u00a0m` : ''}`))}</p><p class="big">${esc(s.kind === 'walk' ? L(`หันไปทาง${to(s.to)}`, `Face ${to(s.to)}`) : L(`หันหน้าเข้าหา${to(s.at)}`, `Face ${to(s.at)}`))}</p><figure><img src="${mine[s.id] ? pic(s) : sim(s)}" alt=""><figcaption>${mine[s.id] ? L('รูปที่ถ่ายไว้', 'Your photo') : L('มุมที่ควรได้ (ภาพจำลอง)', 'What it should show (simulated)')}</figcaption></figure><p class="tn">${L('ถือมือถือแนวนอน ระดับสายตา ใช้เลนส์มุมกว้าง 0.6x ถ้ามี', 'Hold the phone sideways at eye level. Use the 0.6x lens if you have one.')}</p></div><div class="tFoot"><label class="go" tabindex="0" id="tShot">${P.cam}<span>${mine[s.id] ? L('ถ่ายใหม่', 'Retake') : L('ถ่ายภาพ', 'Take photo')}</span><input type="file" accept="image/*" capture="environment" id="tFile"></label><div class="two"><label class="alt">${L('จากคลังภาพ', 'From gallery')}<input type="file" accept="image/*" id="tPick"></label><button class="alt" id="tSkip">${L('ข้ามไปก่อน', 'Skip')}</button></div><p id="tMsg" role="status"></p></div>`);
-    $('#tX').onclick = shoot; $('#tSkip').onclick = () => k + 1 < shots.length ? frame(k + 1) : shoot(); $('#tShot').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#tFile').click(); } };
-    $('#tFile').onchange = $('#tPick').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('#tMsg').textContent = L('กำลังเปิดรูป', 'Opening'); try { blur(k, await createImageBitmap(f)); } catch { $('#tMsg').textContent = L('เปิดรูปนี้ไม่ได้ ลองถ่ายใหม่', 'This picture will not open. Try again.'); } }; }
-  // แตะเพื่อเบลอใบหน้า จอ หรือเอกสาร ภาพที่เก็บคือภาพที่เบลอแล้ว ไม่เก็บต้นฉบับ
-  function blur(k, bmp) { const s = shots[k], z = Math.min(1, 2000 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'), x = c.getContext('2d'), dots = []; c.width = Math.round(bmp.width * z); c.height = Math.round(bmp.height * z);
-    const paint = () => { x.drawImage(bmp, 0, 0, c.width, c.height); for (const [px, py, rad] of dots) { let t = c, sx = px - rad, sy = py - rad, sz = rad * 2; for (let n = 112; n >= 7; n /= 2) { const u = document.createElement('canvas'); u.width = u.height = n; const y = u.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(t, sx, sy, sz, sz, 0, 0, n, n); t = u; sx = sy = 0; sz = n; } // ย่อทีละครึ่งจนเหลือ 7 ช่อง รายละเอียดเดิมกู้คืนไม่ได้
-      x.save(); x.beginPath(); x.arc(px, py, rad, 0, 7); x.clip(); x.drawImage(t, px - rad, py - rad, rad * 2, rad * 2); x.restore(); } $('#tUndo').disabled = !dots.length; };
-    shell('blur', `<div class="tHead"><button class="tb" id="tX" aria-label="${L('ถ่ายใหม่', 'Retake')}">${P.back}</button><h2>${L('ตรวจภาพ', 'Check the picture')}</h2></div><div id="tEdit"></div><div class="tFoot"><p class="big">${L('แตะใบหน้า จอ หรือเอกสาร เพื่อเบลอ', 'Tap faces, screens or papers to blur them')}</p><div class="seg" role="group" aria-label="${L('ขนาดที่เบลอ', 'Blur size')}">${[['S', L('เล็ก', 'Small'), .03], ['M', L('กลาง', 'Medium'), .06], ['L', L('ใหญ่', 'Large'), .12]].map(([a, t, v]) => `<button data-v="${v}" aria-pressed="${a === 'M'}">${t}</button>`).join('')}</div><div class="row"><button class="alt" id="tUndo" aria-label="${L('เลิกเบลอจุดล่าสุด', 'Undo')}" disabled>${P.undo}</button><button class="go" id="tOk">${L('ใช้ภาพนี้', 'Use this picture')}</button></div><p id="tMsg" role="status"></p></div>`);
-    $('#tEdit').append(c); let v = .06; paint(); c.onclick = e => { const b = c.getBoundingClientRect(); dots.push([(e.clientX - b.left) / b.width * c.width, (e.clientY - b.top) / b.height * c.height, v * Math.max(c.width, c.height)]); paint(); }; $('#tUndo').onclick = () => { dots.pop(); paint(); }; root.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { v = +b.dataset.v; root.querySelectorAll('[data-v]').forEach(q => q.setAttribute('aria-pressed', q === b)); }); $('#tX').onclick = () => frame(k);
-    $('#tOk').onclick = async () => { $('#tOk').disabled = true; const blob = await new Promise(ok => c.toBlob(b => b?.type === 'image/webp' ? ok(b) : c.toBlob(ok, 'image/jpeg', .85), 'image/webp', .82)); const saved = await keep(s.id, blob); bmp.close?.(); const n = shots.findIndex((q, j) => j > k && !mine[q.id]); n < 0 ? shoot() : frame(n); if (!saved) $('#tMsg').textContent = L('เครื่องนี้เก็บรูปถาวรไม่ได้ บันทึกไฟล์ก่อนปิดหน้านี้', 'Photos will be lost when you close this page. Save the file first.'); }; }
-
-  /* ---------- บันทึกเป็นไฟล์เดียว (zip ไม่บีบอัด) ---------- */
-  const T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ c >>> 1 : c >>> 1; t[n] = c; } return t; })(), crc = b => { let c = -1; for (const v of b) c = T[(c ^ v) & 255] ^ c >>> 8; return (c ^ -1) >>> 0; };
-  function pack(files) { const out = [], dir = []; let at = 0, size = 0; for (const [name, b] of files) { const n = new TextEncoder().encode(name), h = new DataView(new ArrayBuffer(30)), d = new DataView(new ArrayBuffer(46)), c = crc(b); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint32(10, 0x5c210000, true); h.setUint32(14, c, true); h.setUint32(18, b.length, true); h.setUint32(22, b.length, true); h.setUint16(26, n.length, true); d.setUint32(0, 0x02014b50, true); d.setUint16(4, 20, true); d.setUint16(6, 20, true); d.setUint32(12, 0x5c210000, true); d.setUint32(16, c, true); d.setUint32(20, b.length, true); d.setUint32(24, b.length, true); d.setUint16(28, n.length, true); d.setUint32(42, at, true); out.push(h, n, b); dir.push(d, n); at += 30 + n.length + b.length; size += 46 + n.length; } const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, at, true); return new Blob([...out, ...dir, e], { type: 'application/zip' }); }
-  async function zip() { const files = [], list = {}; for (const s of shots) if (mine[s.id]) { const b = mine[s.id].blob, f = `${s.id}.${b.type === 'image/webp' ? 'webp' : 'jpg'}`; files.push([f, new Uint8Array(await b.arrayBuffer())]); list[s.id] = { file: f, x: +s.x.toFixed(1), y: +s.y.toFixed(1), floor: s.floor, h: s.h, at: s.at.id }; } files.push(['photos.json', new TextEncoder().encode(JSON.stringify({ route: r, map: A().map.version, shots: list }, null, 1))]); const data = pack(files), filename = `tour-${r.id}.zip`; const say = t => { if ($('#tMsg')) $('#tMsg').textContent = t; };
-    try { const d = window.claude?.use ? await claude.use('downloads') : null; if (d) await d.save({ filename, data }); else if (window.claude?.use) throw 0; else { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } say(L(`บันทึก ${filename} แล้ว`, `Saved ${filename}`)); } catch { say(L('บันทึกไม่สำเร็จ ลองอีกครั้ง', 'Could not save. Try again.')); } return data; }
-
-  /* ---------- โครงหน้าจอ ---------- */
-  function shell(v, html) { view = v; root.dataset.v = v; root.innerHTML = html; root.hidden = false; }
-  function mount() { if (!root) { root = document.createElement('section'); root.id = 'tour'; root.hidden = true; document.getElementById('app').append(root); addEventListener('resize', () => { const el = root.hidden ? null : root.querySelector('.tp.on img'); if (el) fit(el, 0); }); addEventListener('popstate', () => { if (!root.hidden) close(true); }); document.addEventListener('keydown', e => { if (root.hidden) return; if (e.key === 'Escape') close(); if (view === 'see') { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') step(1); if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') step(-1); } }); }
-    if (root.hidden) { try { history.pushState({ tour: 1 }, ''); } catch {} } }
-  function close(gone) { if (root.hidden) return; root.hidden = true; root.innerHTML = ''; if (gone !== true) try { history.state?.tour && history.back(); } catch {} }
-  let ready = null; const init = () => ready ||= load();
-  return { fits: () => !!(A().node('S1-ENTRY') && A().node('R4-LAB')), async open(k) { await init(); shots = plan(); fake = {}; if (shots.length) open(k); }, async shoot() { await init(); shots = plan(); fake = {}; shoot(); }, close, zip, pack, get debug() { return { shots, i, mine, view, busy }; } };
+  return {open,close:()=>session?.close(),get debug(){return session?.debug;}};
 })();
-window.Tour = Tour;

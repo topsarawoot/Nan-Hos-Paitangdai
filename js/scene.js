@@ -116,7 +116,9 @@ const Scene = (() => {
       if (!mine(n) || n.at) continue;
       if (n.door_heading != null) {
         const lift = n.type === 'lift', st = n.type === 'stairs';
-        G.add(onWall(new THREE.PlaneGeometry(st ? 2.6 : 2.1, st ? 2.4 : 2.15), mat(doorTex(lift ? 'lift' : st ? 'stairs' : n.type)), n, n.door_heading, st ? 1.2 : 1.075, .03));
+        const door = onWall(new THREE.PlaneGeometry(st ? 2.6 : 2.1, st ? 2.4 : 2.15), mat(doorTex(lift ? 'lift' : st ? 'stairs' : n.type)), n, n.door_heading, st ? 1.2 : 1.075, .03);
+        door.userData.door = n.id;
+        G.add(door);
         G.add(onWall(new THREE.BoxGeometry(2.5, .4, .06), mat(signTex(n.name_th)), n, n.door_heading, 2.46, .05));
         if (n.type === 'poi') {
           const [dx, dz] = dir(n.door_heading), s = new THREE.Mesh(new THREE.BoxGeometry(1.15, .34, .05), mat(signTex(n.short_th, 460, 136, C.red)));
@@ -128,7 +130,7 @@ const Scene = (() => {
           }
         }
       }
-      if (n.qr) { const same = n.sign_heading === n.door_heading; G.add(onWall(new THREE.BoxGeometry(.62, .87, .03), mat(qrTex(n)), n, n.sign_heading, 1.42, .03, same ? -1.7 : 0)); }
+      if (n.qr) { const same = n.sign_heading === n.door_heading; const qr = onWall(new THREE.BoxGeometry(.62, .87, .03), mat(qrTex(n)), n, n.sign_heading, 1.42, .03, same ? -1.7 : 0); qr.userData.qr = true; G.add(qr); }
     }
     // ปลายทางเชื่อมที่ไปต่อเข้าอีกอาคาร: ถ้าอาคารนั้นไม่ได้แสดงอยู่ ให้เห็นเป็นประตูปิด ไม่เป็นช่องมืด
     G.userData.caps = []; for (const e of link ? map.edges : joins) { const p = g.nodes[e.from], o = g.nodes[e.to]; if (e.kind !== 'walk' || mine(p) === mine(o)) continue; const [w, d] = mine(p) ? [p, o] : [o, p], h = Math.round(Math.atan2(d.x - w.x, -(d.y - w.y)) / RAD), cap = new THREE.Group(); cap.add(...[-90, 90].map(k => onWall(new THREE.PlaneGeometry(3.1, TALL), mat(T.wall), d, h + k, TALL / 2, 0)), onWall(new THREE.PlaneGeometry(3, TALL), mat(T.wall), d, h, TALL / 2, .06), onWall(new THREE.PlaneGeometry(2.1, 2.15), mat(doorTex('entry')), d, h, 1.075, .1), onWall(new THREE.BoxGeometry(2.5, .4, .06), mat(signTex(map.buildings.find(x => x.id === d.building).short_th)), d, h, 2.46, .12)); cap.userData.z = d.building + ':' + d.floor; G.add(cap); G.userData.caps.push(cap); }
@@ -169,7 +171,7 @@ const Scene = (() => {
     pin.add(cone, ball, dot, dot2); scene.add(pin);
     ring = new THREE.Mesh(new THREE.RingGeometry(.42, .56, 40), new THREE.MeshBasicMaterial({ color: '#f2cf1c', transparent: true, depthWrite: false })); ring.rotation.x = -Math.PI / 2; scene.add(ring);
     let last = 0;
-    const loop = t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (canvas.offsetParent !== null) frame(t / 1000, dt); requestAnimationFrame(loop); };
+    const loop = t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (!previewing && canvas.offsetParent !== null) frame(t / 1000, dt); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
 
@@ -215,7 +217,52 @@ const Scene = (() => {
 
   // โซนที่ต้องเห็น: จุดที่ยืน และทุกโซนที่ช่วงเดินนี้ผ่าน
   let spotZ = '', near = new Set(); const zk = n => n.building + ':' + n.floor, need = k => { floors[k] ||= buildFloor(...k.split(':').map((v, i) => i ? +v : v)); return k; };
+  // Borrow only the renderer and floor cache. Navigation keeps its own camera,
+  // path, markers, pose and in-flight tween. Never send tour data to onWay.
+  let previewing = false;
+  function preview() {
+    if (previewing) throw Error('Preview already open');
+    const canvas = ren.domElement, size = ren.getSize(new THREE.Vector2());
+    const original = new Map();
+    function visible(o, value) {
+      if (!original.has(o)) original.set(o, o.visible);
+      o.visible = value;
+    }
+    previewing = true;
+    for (const o of scene.children) if (o !== world && !o.isLight) visible(o, false);
+    return {
+      canvas,
+      zones(nodes, openDoors) {
+        const keys = new Set(nodes.map(n => need(zk(n))));
+        for (const [k, group] of Object.entries(floors)) {
+          visible(group, keys.has(k));
+          if (!group.visible) continue;
+          for (const cap of group.userData.caps) visible(cap, !keys.has(cap.userData.z));
+          for (const o of group.children) {
+            if (o.userData.door) visible(o, !openDoors.has(o.userData.door));
+            if (o.userData.qr) visible(o, false); // The demo must not invite a real location scan.
+          }
+        }
+        return [...keys].map(k => floors[k]);
+      },
+      render(lens) {
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        if (!w || !h) return;
+        const pr = ren.getPixelRatio();
+        if (canvas.width !== Math.floor(w*pr) || canvas.height !== Math.floor(h*pr)) ren.setSize(w,h,false);
+        lens.aspect = w/h;
+        lens.updateProjectionMatrix();
+        ren.render(scene,lens);
+      },
+      release() {
+        for (const [o, was] of original) o.visible = was;
+        ren.setSize(size.x,size.y,false);
+        previewing = false;
+      }
+    };
+  }
   const api = {
+    preview, get memory() { return { ...ren.info.memory }; },
     init, swap(m, g2) { map = m; g = g2; for (const k in floors) { world.remove(floors[k]); floors[k].traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(x => x.dispose()); }); } floors = {}; spotZ = ''; near = new Set(); tween = null; }, get pose() { return { ...pose, h: Route.mod(pose.h + look.h), floor: floorNow }; },
     stand(n, h) { floorNow = n.floor; spotZ = need(zk(n)); near = new Set(); pose = { x: n.x, z: n.y, h, p: 0 }; look = { h: 0, p: 0 }; tween = null; },
     aim(h, at, left, goal) { target = h; pin.at = at || null; pin.goal = !!goal; legLeft = left ?? 99; },
