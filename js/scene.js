@@ -77,7 +77,7 @@ const Scene = (() => {
   }
 
   // หนึ่งชุดต่อหนึ่งอาคารหนึ่งชั้น สร้างตอนที่ต้องเห็นเท่านั้น หลายอาคารจึงไม่ทำให้เปิดแอปช้า
-  function buildFloor(b, f) {
+  function buildFloor(b, f, parent = world) {
     const mine = n => n.building === b && n.floor === f, isW = id => !!map.buildings?.find(x => x.id === id)?.walkway, link = isW(b), joins = map.edges.filter(e => { const p = g.nodes[e.from], o = g.nodes[e.to]; return e.kind === 'walk' && mine(p) !== mine(o) && !isW(p.building) && !isW(o.building); });
     const G = new THREE.Group(), cells = new Set(), next = new Set(), key = (x, z) => x + ',' + z, lamps = new Set();
     for (const e of map.edges) {
@@ -91,13 +91,19 @@ const Scene = (() => {
     }
     for (const e of joins) { // ต่อตรงเข้าอีกตึก: วาดครึ่งของตัวเอง อีกครึ่งเว้นผนังไว้ให้มองทะลุ
       const [p, o] = mine(g.nodes[e.from]) ? [g.nodes[e.from], g.nodes[e.to]] : [g.nodes[e.to], g.nodes[e.from]], mx = (p.x + o.x) / 2, mz = (p.y + o.y) / 2;
+      // A zone may consist of joins alone. Continue the preview floor around
+      // the landing so half-metre endpoints do not end on a wall face.
+      if (parent !== world) {
+        for (let x=Math.round(p.x)-1; x<=Math.round(p.x)+1; x++)
+          for (let z=Math.round(p.y)-1; z<=Math.round(p.y)+1; z++) cells.add(key(x,z));
+      }
       for (const [a, c, to] of [[[mx, mz], [o.x, o.y], next], [[p.x, p.y], [mx, mz], cells]]) for (let x = Math.round(Math.min(a[0], c[0])) - (a[1] === c[1] ? 0 : 1); x <= Math.max(a[0], c[0]) + (a[1] === c[1] ? 0 : 1); x++) for (let z = Math.round(Math.min(a[1], c[1])) - (a[1] === c[1] ? 1 : 0); z <= Math.max(a[1], c[1]) + (a[1] === c[1] ? 1 : 0); z++) { if (to === cells) next.delete(key(x, z)); to.add(key(x, z)); }
     }
     for (const k of cells) next.delete(k);
     const list = [...cells].map(k => k.split(',').map(Number)), M = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), E = new THREE.Euler();
     const inst = (geo, m, items) => { const I = new THREE.InstancedMesh(geo, m, items.length); items.forEach(([x, y, z, rx, ry, c], i) => { q.setFromEuler(E.set(rx, ry, 0, 'YXZ')); I.setMatrixAt(i, M.compose(v.set(x, y, z), q, one)); if (c) I.setColorAt(i, new THREE.Color(c)); }); I.frustumCulled = false; G.add(I); return I; };
     const sq = new THREE.PlaneGeometry(1, 1);
-    inst(sq, mat(T.floor), list.map(([x, z]) => [x, 0, z, -Math.PI / 2, 0]));
+    inst(sq, mat(T.floor), list.map(([x, z]) => [x, 0, z, -Math.PI / 2, 0])).name='floor';
     inst(sq, mat(T.ceil), list.map(([x, z]) => [x, TALL, z, Math.PI / 2, 0]));
     const wall = [], rail = [], open = new Set(); // ช่องประตูไม่มีราวจับพาดผ่าน
     for (const n of map.nodes) if (mine(n) && !n.at && n.door_heading != null) { const [dx, dz] = dir(n.door_heading).map(Math.round); for (const k of [-1, 0, 1]) open.add(key(n.x + dx - dz * k, n.y + dz + dx * k) + ',' + n.door_heading); }
@@ -107,7 +113,8 @@ const Scene = (() => {
       wall.push([x + dx * .5, TALL / 2, z + dz * .5, 0, -h * RAD, tint]);
       if (!open.has(key(x, z) + ',' + h)) rail.push([x + dx * .44, .94, z + dz * .44, 0, -h * RAD, h % 180 ? '#b57fb6' : '#c48cbd']);
     }
-    inst(new THREE.PlaneGeometry(1, TALL), mat(T.wall), wall); inst(new THREE.BoxGeometry(1, .1, .05), new THREE.MeshBasicMaterial(), rail);
+    inst(new THREE.PlaneGeometry(1, TALL), mat(T.wall), wall).name='wall';
+    inst(new THREE.BoxGeometry(1, .1, .05), new THREE.MeshBasicMaterial(), rail).name='rail';
     const L = [...lamps].map(k => k.split(',').map(Number));
     inst(new THREE.PlaneGeometry(.42, 1.5), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }), L.map(([x, z, r]) => [x, TALL - .015, z, Math.PI / 2, r ? Math.PI / 2 : 0]));
     inst(new THREE.PlaneGeometry(1.7, 3), mat(T.glow, { transparent: true, depthWrite: false }), L.map(([x, z, r]) => [x, .012, z, -Math.PI / 2, r ? Math.PI / 2 : 0]));
@@ -130,11 +137,11 @@ const Scene = (() => {
           }
         }
       }
-      if (n.qr) { const same = n.sign_heading === n.door_heading; const qr = onWall(new THREE.BoxGeometry(.62, .87, .03), mat(qrTex(n)), n, n.sign_heading, 1.42, .03, same ? -1.7 : 0); qr.userData.qr = true; G.add(qr); }
+      if (n.qr && parent === world) { const same = n.sign_heading === n.door_heading; const qr = onWall(new THREE.BoxGeometry(.62, .87, .03), mat(qrTex(n)), n, n.sign_heading, 1.42, .03, same ? -1.7 : 0); qr.userData.qr = true; G.add(qr); }
     }
     // ปลายทางเชื่อมที่ไปต่อเข้าอีกอาคาร: ถ้าอาคารนั้นไม่ได้แสดงอยู่ ให้เห็นเป็นประตูปิด ไม่เป็นช่องมืด
     G.userData.caps = []; for (const e of link ? map.edges : joins) { const p = g.nodes[e.from], o = g.nodes[e.to]; if (e.kind !== 'walk' || mine(p) === mine(o)) continue; const [w, d] = mine(p) ? [p, o] : [o, p], h = Math.round(Math.atan2(d.x - w.x, -(d.y - w.y)) / RAD), cap = new THREE.Group(); cap.add(...[-90, 90].map(k => onWall(new THREE.PlaneGeometry(3.1, TALL), mat(T.wall), d, h + k, TALL / 2, 0)), onWall(new THREE.PlaneGeometry(3, TALL), mat(T.wall), d, h, TALL / 2, .06), onWall(new THREE.PlaneGeometry(2.1, 2.15), mat(doorTex('entry')), d, h, 1.075, .1), onWall(new THREE.BoxGeometry(2.5, .4, .06), mat(signTex(map.buildings.find(x => x.id === d.building).short_th)), d, h, 2.46, .12)); cap.userData.z = d.building + ':' + d.floor; G.add(cap); G.userData.caps.push(cap); }
-    G.visible = false; world.add(G); return G;
+    G.visible = false; parent.add(G); return G;
   }
 
   function arrowShape(k = 0) {
@@ -217,34 +224,29 @@ const Scene = (() => {
 
   // โซนที่ต้องเห็น: จุดที่ยืน และทุกโซนที่ช่วงเดินนี้ผ่าน
   let spotZ = '', near = new Set(); const zk = n => n.building + ':' + n.floor, need = k => { floors[k] ||= buildFloor(...k.split(':').map((v, i) => i ? +v : v)); return k; };
-  // Borrow only the renderer and floor cache. Navigation keeps its own camera,
-  // path, markers, pose and in-flight tween. Never send tour data to onWay.
+  // A separate scene borrows the renderer, never the navigation camera or its
+  // floor cache. Geometry, signs and custom decor live only for this preview.
   let previewing = false;
   function preview() {
     if (previewing) throw Error('Preview already open');
     const canvas = ren.domElement, size = ren.getSize(new THREE.Vector2());
-    const original = new Map();
-    function visible(o, value) {
-      if (!original.has(o)) original.set(o, o.visible);
-      o.visible = value;
+    const stage = new THREE.Scene(), shared = new Set(Object.values(T));
+    stage.fog = scene.fog;
+    function dispose(group) {
+      stage.remove(group);
+      group.traverse(o => {
+        if (o.isInstancedMesh) o.dispose();
+        o.geometry?.dispose();
+        for (const m of [].concat(o.material || [])) {
+          if (m.map && !shared.has(m.map)) m.map.dispose();
+          m.dispose();
+        }
+      });
     }
     previewing = true;
-    for (const o of scene.children) if (o !== world && !o.isLight) visible(o, false);
     return {
-      canvas,
-      zones(nodes, openDoors) {
-        const keys = new Set(nodes.map(n => need(zk(n))));
-        for (const [k, group] of Object.entries(floors)) {
-          visible(group, keys.has(k));
-          if (!group.visible) continue;
-          for (const cap of group.userData.caps) visible(cap, !keys.has(cap.userData.z));
-          for (const o of group.children) {
-            if (o.userData.door) visible(o, !openDoors.has(o.userData.door));
-            if (o.userData.qr) visible(o, false); // The demo must not invite a real location scan.
-          }
-        }
-        return [...keys].map(k => floors[k]);
-      },
+      canvas, stage, dispose,
+      build(n) { return buildFloor(n.building,n.floor,stage); },
       render(lens) {
         const w = canvas.clientWidth, h = canvas.clientHeight;
         if (!w || !h) return;
@@ -252,10 +254,10 @@ const Scene = (() => {
         if (canvas.width !== Math.floor(w*pr) || canvas.height !== Math.floor(h*pr)) ren.setSize(w,h,false);
         lens.aspect = w/h;
         lens.updateProjectionMatrix();
-        ren.render(scene,lens);
+        ren.render(stage,lens);
       },
       release() {
-        for (const [o, was] of original) o.visible = was;
+        for (const group of [...stage.children]) dispose(group);
         ren.setSize(size.x,size.y,false);
         previewing = false;
       }

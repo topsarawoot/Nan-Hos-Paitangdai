@@ -81,6 +81,7 @@ async function check(p,i,lang) {
         (!rect('tWalk').height || rect('tWalk').bottom<=rect('tCard').top)};
   });
   assert.equal(info.id,pilot[i]);assert.ok(info.aligned);assert.deepEqual(info.small,[]);assert.ok(info.fits,JSON.stringify(info));
+  if (i===2) assert.equal(info.heading,0,'face the corridor at S1-XE, not the end wall');
   if (i===4) assert.match(info.text,lang==='th'?/ขึ้นลิฟต์ไปชั้น\s*5/:/lift up to Floor\s*5/);
   if (i===5) assert.equal(info.heading,180);
   if (i===6) assert.match(info.text,lang==='th'?/สิริ.*5.*รังสี.*4/s:/5.*4/s);
@@ -108,6 +109,13 @@ async function run(browser,w,h,lang,theme,reduced,extra) {
   for (let i=0;i<=8;i++) {
     await check(p,i,lang);
     if (i===8) break;
+    if (extra && i===1) {
+      assert.equal(await p.innerText('#tNext'),'เลี้ยวซ้าย');
+      const y=Math.floor(h*.4);
+      await p.mouse.move(w*.75,y);await p.mouse.down();await p.mouse.move(w*.25,y);await p.mouse.up();
+      await p.waitForFunction(()=>document.getElementById('tNext').innerText==='เดินต่อ');
+      assert.equal(await p.getAttribute('#tWalk','aria-label'),'เดินต่อ');
+    }
     if (extra && i===0) {
       await p.evaluate(()=>{for (let n=0;n<15;n++) document.getElementById('tWalk').click();});
     } else if (extra && i===2) {
@@ -174,7 +182,7 @@ async function modes(browser) {
   await p.evaluate(async()=>{
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) await new Promise(r=>navigator.serviceWorker.oncontrollerchange=r);
-    for (const url of ['js/tour.js','js/tour.css']) if (!await caches.match(url)) throw Error(url);
+    for (const url of ['js/tour.js','js/tour.css','looks.json']) if (!await caches.match(url)) throw Error(url);
   });
   await p.context().setOffline(true);
   await p.tap('#tourLab');await at(p,0);await tap(p,'tNext');await at(p,1);

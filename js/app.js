@@ -98,13 +98,15 @@ const recent = () => (store.get('recent') || []).map(x => x && { ...x, id: map.r
 function visit(id) { store.set('recent', [{ id, at: Date.now() }, ...recent().filter(x => x.id !== id)].slice(0, 5)); }
 
 // หน้าแรกคือแผนที่ (campus.js) ส่วนนี้เตรียมการ์ดเตือนที่ลอยเหนือช่องค้นหา  scanned = เพิ่งสแกนป้ายมา
-// Draft pilot only. The service worker caches the assets without executing them.
+// Resolve the selected route against the current moving schedule and accessibility settings.
 let tourLoad;
-function tourAvailable() {
-  return Scene.ok && map.draft && node('S1-ENTRY') && node('R4-LAB') && can('S1-ENTRY','R4-LAB');
+function tourAvailable(from='S1-ENTRY', dest='R4-LAB') {
+  return Scene.ok && map.draft && node(from) && node(dest) && pl(from)!==pl(dest) && can(from,dest);
 }
-async function tour() {
-  if (!tourAvailable()) return;
+async function tour(from='S1-ENTRY', dest='R4-LAB', way=0) {
+  if (!tourAvailable(from,dest)) return;
+  const choice=ways(from,dest)[way];
+  if (!choice?.st.length) return;
   try {
     await (tourLoad ||= Promise.all(['link','script'].map(tag => new Promise((resolve,reject) => {
       const el=document.createElement(tag);
@@ -114,10 +116,11 @@ async function tour() {
       el.onerror=()=>{ el.remove(); reject(Error(tag)); };
       document.head.append(el);
     }))));
-    if (!tourAvailable()) return;
+    await window.Tour.loadLooks();
+    if (!tourAvailable(from,dest) || ways(from,dest)[way]!==choice) return;
     const resume = S.auto && !S.real && S.view === 'nav';
     if (resume) clearTimeout(autoT);
-    window.Tour.open(() => {
+    window.Tour.open({from,dest,way}, () => {
       if (resume && S.auto && !S.real && S.view === 'nav') autoT=setTimeout(advance,1900);
     });
   } catch {
@@ -125,7 +128,14 @@ async function tour() {
     tip(L('เปิดทัวร์ไม่ได้ กรุณาลองอีกครั้ง','Could not open the tour. Please try again.'));
   }
 }
-$('tourLab').onclick=tour;
+$('tourLab').onclick=()=>tour();
+function tourLink(id) {
+  const dest=id ? map.resolve(id) : 'R4-LAB';
+  // Keep Back local to the preview, without reopening it on hashchange.
+  history.replaceState(null,'',location.pathname+location.search);
+  if (dest && tourAvailable('S1-ENTRY',dest)) return tour('S1-ENTRY',dest);
+  tip(L('ยังดูทัวร์เส้นทางนี้ไม่ได้','This tour is unavailable.'));
+}
 function home(scanned) {
   $('tourLab').hidden=!tourAvailable();
   const n = node(S.start); S.dest = null; S.steps = []; S.idx = 0;
@@ -847,8 +857,8 @@ async function boot() {
   S.start = node(id) ? id : map.default_start; S.known = !!node(id); $('homeTools').hidden = !map.demo; $('lab').hidden = !!window.claude;
   document.body.classList.toggle('realmap', !!map.draft); Moves.start(raw, () => { window.Tour?.close(); map = Moves.view(); g = Route.index(map); keep(); if (Scene.ok) Scene.swap(map, g); if (!node(S.start)) S.start = map.default_start; signs(); /^(desk|pass)$/.test(S.view) ? Desk.open() : home(); });
   signs(); if (tag === 'staff') return home(), Moves.open(); if (tag === 'desk' || !location.hash && !location.search && Desk.on) return home(), Desk.open(); // เครื่องที่เปิดโหมดเจ้าหน้าที่ค้างไว้ เปิดใหม่ก็ยังอยู่โหมดเดิม
-  if (tagWheel === 'w') S.wheel = true; home(true); const to = map.resolve(q.get('dest') || tagTo); if (back && node(back.start) && node(back.dest)) { S.start = back.start; S.known = true; S.wheel = back.wheel; S.off = new Set(back.off); unpack(back.way); plan(back.dest); begin(); startCam(true); } else if (node(to) && to !== (S.known && S.start)) go(to);
-  addEventListener('hashchange', () => { const [h, dst] = decodeURIComponent(location.hash.slice(1)).split('/'), to = map.resolve(dst); if (h === 'staff') return Moves.open(); if (h === 'desk') return Desk.open(); if (!h && node(to)) return go(to); if (node(h)) { S.start = h; S.known = true; S.manual = false; home(true); if (node(to) && to !== h) go(to); } });
+  if (tagWheel === 'w') S.wheel = true; home(true); const to = map.resolve(q.get('dest') || tagTo); if (tag === 'tour') tourLink(tagTo); else if (back && node(back.start) && node(back.dest)) { S.start = back.start; S.known = true; S.wheel = back.wheel; S.off = new Set(back.off); unpack(back.way); plan(back.dest); begin(); startCam(true); } else if (node(to) && to !== (S.known && S.start)) go(to);
+  addEventListener('hashchange', () => { const [h, dst] = decodeURIComponent(location.hash.slice(1)).split('/'), to = map.resolve(dst); if (h === 'tour') return tourLink(dst); if (h === 'staff') return Moves.open(); if (h === 'desk') return Desk.open(); if (!h && node(to)) return go(to); if (node(h)) { S.start = h; S.known = true; S.manual = false; home(true); if (node(to) && to !== h) go(to); } });
 }
 if (window.claude?.use) claude.use('permissions').then(async p => { perm = p; try { if (await p?.state?.('camera') === 'unavailable') noCam = true; } catch {} }).catch(() => {});
 window.app = { tour, recent, visit, reach(id) { S.dest = id; S.steps = []; S.known = true; arrive(); }, forget() { store.set('recent', null); }, launch, notes, tie, rough, climb, shutNow, speedOf, pl, floorsOf, mapSvg, maps, routeZones, S, node, go, ic, nm, sh, fl, full, bld, show, route, ways, can, keep, speed, tone, ftone, zoneName, tip, scanSign, found, get map() { return map; }, speak, plan, begin, advance, home, toggleClose, Scene, Route };

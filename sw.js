@@ -9,7 +9,11 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(VERSION); await c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))); // ข้ามแคชของเบราว์เซอร์ ไม่ให้ได้ไฟล์เก่าปน
  
   const map = await (await c.match('map.json')).json(); // เก็บรูปจุดสังเกตที่ระบุในแผนที่ด้วย
-  if (map.draft) await c.add(new Request('walk.geojson', { cache: 'reload' }));
+  if (map.draft) {
+    await c.add(new Request('walk.geojson', { cache: 'reload' }));
+    // Optional on older draft sites. Its absence must not block installation.
+    await c.add(new Request('looks.json', { cache: 'reload' })).catch(() => {});
+  }
   await Promise.allSettled(map.nodes.filter(n => n.checkpoint_img).map(n => c.add(n.checkpoint_img)));
   await self.skipWaiting();
 })()));
