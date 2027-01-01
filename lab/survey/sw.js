@@ -1,5 +1,5 @@
 // Only the public survey shell. Never cache imported or generated files.
-const key='nan-gps-survey-v1';
+const key='nan-gps-survey-v2';
 const url=file=>new URL(file,self.registration.scope).href;
 const assets=['index.html','plan.js','engine.js','survey.js'].map(url);
 self.addEventListener('install',e=>e.waitUntil((async()=>{

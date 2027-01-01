@@ -1,64 +1,20 @@
-// Exercise the standalone repository page with synthetic fixes and no live permission.
-const {chromium}=require('playwright'), assert=require('node:assert/strict');
-const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
-(async()=>{
-  const browser=await chromium.launch();
-  try{
-    for(const [width,colorScheme] of [[360,'light'],[430,'dark']]){
-      const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width,height:760},colorScheme});
-      page.setDefaultTimeout(4000);
-      const errors=[],network=[];
-      page.on('pageerror',e=>errors.push(e.message));
-      page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
-      page.on('dialog',d=>d.accept());
-      await page.addInitScript(()=>{
-        let time=100000;
-        Date.now=()=>time;
-        Object.defineProperty(navigator,'geolocation',{value:{
-          watchPosition(ok,err){window.sampleFix=(accuracy=5)=>ok({timestamp:time+=1000,coords:{longitude:0,latitude:0,accuracy}});window.failFix=err;return 2},
-          clearWatch(id){window.cleared=id}
-        }});
-      });
-      await page.goto(pathToFileURL(path.resolve(__dirname,'../../lab/survey/index.html')).href);
-      const click=id=>page.click('#'+id), text=id=>page.innerText('#'+id);
-      const layout=async()=>assert.ok(await page.evaluate(()=>innerWidth>=document.documentElement.scrollWidth &&
-        [...document.querySelectorAll('button,select')].every(el=>!el.offsetHeight||el.offsetHeight>=48)));
-      const get=async id=>{
-        const [download]=await Promise.all([page.waitForEvent('download'),click(id)]);
-        return JSON.parse(fs.readFileSync(await download.path(),'utf8'));
-      };
-      await layout();
-      await click('action');await page.evaluate(()=>failFix({code:1}));
-      assert.match(await text('message'),/สิทธิ์/);
-      await click('action');await page.evaluate(()=>sampleFix(27));
-      assert.match(await text('message'),/ไม่นิ่ง/);
-      await click('cancel');await page.evaluate(()=>sampleFix());assert.ok(!await page.isVisible('#values'));
-      await click('skip');await page.click('[data-reason="รอตรวจซ้ำ"]');
-      assert.match(await text('code'),/O-J/);
-      await page.fill('#search','R1-MAIN');
-      await page.click('[data-id="R1-MAIN"]');
-      await click('action');await page.evaluate(()=>{for(let i=0;i<7;i++)sampleFix()});
-      assert.equal(await page.evaluate(()=>window.cleared),2);
-      await layout();
-      assert.ok(await page.isDisabled('#action'));assert.match(await text('count'),/ 0 /);
-      await page.selectOption('#cover','roof');await page.check('#entrance');await click('action');
-      assert.match(await text('count'),/ 1 /);
-      await click('again');await page.evaluate(()=>sampleFix());await click('cancel');
-      await click('filesBtn');await layout();
-      const data=await get('download'), doors=await get('doors');
-      assert.equal(data.features.length,1);
-      assert.equal(data.features[0].properties.id,'R1-MAIN');
-      assert.equal(doors.nodes[0].id,'R1-MAIN');
-      await click('clear');assert.match(await text('count'),/ 0 /);
-      await click('filesBtn');
-      const upload=()=>page.setInputFiles('#import',{name:'nan-survey-1.geojson',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
-      await upload();await page.waitForFunction(()=>document.getElementById('notice').textContent.includes('เพิ่ม 1'));
-      await upload();await page.waitForFunction(()=>document.getElementById('notice').textContent.includes('ข้ามรหัสที่มีแล้ว 1'));
-      await click('close');assert.match(await text('count'),/ 1 /);
-      assert.ok(await page.evaluate(()=>!localStorage.length&&!sessionStorage.length));
-      assert.deepEqual(network,[]);assert.deepEqual(errors,[]);
-      console.log('ok survey UI',width,colorScheme,'permission, signal, cancel, skip, confirm, two downloads, import and deduplication');
-      await page.close();
-    }
-  }finally{await browser.close()}
-})().catch(e=>{console.error(e);process.exitCode=1});
+// ใช้หน้าสำรวจจริงกับค่า GPS จำลอง ไม่ขอสิทธิ์ตำแหน่งจริง
+const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), { pathToFileURL } = require('node:url');
+const geo = require('../geo.json'), R = geo.bearing * Math.PI / 180, ll = (x, y) => ({ longitude: geo.lon0 + (x * Math.cos(R) - y * Math.sin(R)) / geo.kx, latitude: geo.lat0 + (-x * Math.sin(R) - y * Math.cos(R)) / geo.ky });
+(async () => {
+  const browser = await chromium.launch();
+  try { for (const [width, height, colorScheme] of [[360, 640, 'light'], [393, 742, 'light'], [430, 860, 'dark']]) {
+    const page = await (await browser.newContext({ isMobile: true, hasTouch: true, viewport: { width, height }, colorScheme })).newPage(), errors = [], network = []; page.setDefaultTimeout(5000); page.on('pageerror', e => errors.push(e.message)); page.on('request', r => { if (/^https?:/.test(r.url())) network.push(r.url()); }); page.on('dialog', d => d.accept());
+    await page.addInitScript(() => { let t = 1e6; Date.now = () => t; Object.defineProperty(navigator, 'geolocation', { value: { watchPosition(ok, err) { window.ok = ok; window.fail = err; return 2; }, clearWatch() {} } }); window.fix = (c, n = 1, accuracy = 7) => { for (let i = 0; i < n; i++) ok({ timestamp: t += 1100, coords: { ...c, accuracy } }); }; });
+    await page.goto(pathToFileURL(path.resolve(__dirname, '../../lab/survey/index.html')).href); const text = id => page.innerText('#' + id), fix = (x, y, n, a) => page.evaluate(([c, n, a]) => fix(c, n, a), [ll(x, y), n, a]), P = Object.fromEntries((await page.evaluate(() => PLAN.points)).map(p => [p.id, p]));
+    const layout = async w => assert.ok(await page.evaluate(() => innerWidth >= document.documentElement.scrollWidth && [...document.querySelectorAll('button,a.up')].every(e => { const r = e.getBoundingClientRect(); return !r.height || r.height >= 48 && r.left >= 0 && r.right <= innerWidth; }) && [...document.querySelectorAll('#sheet :not(input),#top *')].every(e => !e.offsetHeight || parseFloat(getComputedStyle(e).fontSize) >= 16)), w);
+    await layout('แรกเปิด'); await page.click('#start'); await page.evaluate(() => fail({ code: 1 })); assert.match(await text('sheet'), /อนุญาต/); await page.click('#start'); await layout('รอตำแหน่ง');
+    const q = P['N-SH2']; await fix(q.x + 14, q.y + 20); assert.match(await text('sheet'), /ร้านค้าสวัสดิการ สาขา 2/); assert.match(await text('dist'), /2[0-9] ม\./); assert.equal(await page.evaluate(([x, y]) => Math.hypot(me.x - x, me.y - y) < .2, [q.x + 14, q.y + 20]), true, 'จุดสีน้ำเงินต้องตรงกับแผนที่');
+    await page.waitForTimeout(900); assert.ok(await page.evaluate(() => { const [a, b] = at(me), [c, d] = at(point), top = document.querySelector('#pick').getBoundingClientRect().bottom, low = document.querySelector('#sheet').getBoundingClientRect().top; return [b, d].every(v => v > top && v < low) && [a, c].every(v => v > 0 && v < innerWidth); }), 'เห็นทั้งตัวเราและจุดหมาย');
+    await page.click('#measure'); await fix(q.x + 2, q.y, 1, 27); assert.match(await text('say'), /กว้าง/); await page.click('#cancel'); await page.click('#measure'); await fix(111, -11, 7); assert.match(await text('sheet'), /ห่างเกินปกติ/); await layout('เตือนยืนผิดจุด'); await page.click('#again'); await fix(q.x + 4, q.y + 2, 7); assert.match(await text('sheet'), /ตรงกับแผนที่ดี/);
+    await page.click('[data-cover=roof]'); assert.match(await text('count'), /7 จุด/); assert.ok(await page.evaluate(() => /N-SH2/.test(localStorage.getItem('nan-survey-2')) && !/time/i.test(localStorage.getItem('nan-survey-2')))); await page.reload(); assert.match(await text('count'), /7 จุด/, 'เปิดใหม่แล้วจุดยังอยู่');
+    await page.click('#start'); await page.click('#skip'); await page.click('#pAll'); assert.ok(await page.evaluate(() => { const p = PLAN.points.find(p => p.id === 'G-Y'); Object.assign(view, { x: p.x, y: p.y, z: 4 }); goal = null; const [x, y] = at(p); tap(x + 8, y - 6); return point === p; })); assert.match(await text('sheet'), /วัดจุดเดียวแทน 4 จุด/); assert.match(await page.getAttribute('a.up', 'href'), /google\.com\/maps.*18\.79\d+%2C100\.7\d+/); await page.click('#turn'); await page.evaluate(() => { head = 120; draw(); }); await page.waitForTimeout(700); assert.ok(await page.evaluate(() => { const a = at({ x: 0, y: 0 }), r = PLAN.geo.bearing * Math.PI / 180, h = 120 * Math.PI / 180, e = Math.sin(h), n = Math.cos(h), b = at({ x: 50 * (e * Math.cos(r) - n * Math.sin(r)), y: 50 * (-e * Math.sin(r) - n * Math.cos(r)) }); return Math.abs(a[0] - b[0]) < 3 && b[1] < a[1]; }), 'หมุนแล้วทิศที่หันต้องอยู่บนจอ');
+    await page.click('#filesBtn'); await layout('ไฟล์'); const [d] = await Promise.all([page.waitForEvent('download'), page.click('#download')]); const data = JSON.parse(fs.readFileSync(await d.path(), 'utf8')); assert.equal(data.features.length, 1); assert.equal(data.features[0].properties.cover, 'roof'); await page.click('#clear'); assert.ok(await page.evaluate(() => !localStorage.length));
+    data.features.push({ ...data.features[0], properties: { ...data.features[0].properties, id: 'N-SJ2' } }); await page.setInputFiles('#import', { name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) }); await page.waitForFunction(() => /เพิ่ม 1 จุด ข้าม 1/.test(document.getElementById('notice').textContent)); assert.deepEqual(network, []); assert.deepEqual(errors, []); console.log('ok survey UI', width, height, colorScheme); await page.close();
+  } } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });

@@ -1,267 +1,104 @@
 'use strict';
-const $=id=>document.getElementById(id);
-const put=(id,text)=>$(id).textContent=text;
-const show=(id,on)=>$(id).hidden=!on;
-const on=(id,fn)=>$(id).onclick=fn;
-const fmt=m=>Number.isFinite(m)?m.toFixed(1)+' ม.':'—';
-const label=i=>String(i+1).padStart(2,'0');
-const points=PLAN.groups.flatMap((g,z)=>g.items.map((p,i)=>({...p,z,i})));
-const primaryCount=points.filter(p=>p.primary).length;
-const known=new Map(points.map(p=>[p.id,p]));
-const records=new Map(), held=new Map();
-let point=points[0], mode='idle', candidate=null, watch=null, epoch=0, timer, dirty=false;
-const active=()=>mode==='measuring'||mode==='review';
-const status=(text,style='')=>{put('message',text);$('message').className=style};
-const doors=()=>[...records].filter(([id,r])=>r.entrance&&!['S1-EXIT','C1-GATE','B1-DOOR'].includes(id)).sort(([a],[b])=>a.localeCompare(b));
-$('zone').add(new Option('ทุกโซน',''));
-PLAN.groups.forEach((g,z)=>$('zone').add(new Option(label(z)+' · '+g.name,z)));
-$('zone').value='0';
-$('total').max=points.length;
-function matches(){
-  const query=$('search').value.trim().toLowerCase(),filter=$('filter').value,zone=$('zone').value;
-  return points.filter(p=>(!zone||p.z===Number(zone))&&
-    (!query||(p.name+' '+p.id).replace(/\u2060/g,'').toLowerCase().includes(query))&&
-    ({all:true,primary:p.primary,check:!p.primary,todo:!records.has(p.id)&&!held.has(p.id),
-      ok:records.has(p.id),skip:held.has(p.id)})[filter]);
+// หน้าสำรวจ GPS: แผนที่เต็มจอ ตำแหน่งสด เลือกจุดใกล้ตัวให้เอง วัด แล้วเทียบกับแผนที่ทันที
+const $ = id => document.getElementById(id), G = PLAN.geo, RAD = Math.PI / 180, cb = Math.cos(G.bearing * RAD), sb = Math.sin(G.bearing * RAD), FAR = 25, TOP = 168, KEY = 'nan-survey-2';
+const points = PLAN.points, known = new Map(points.map(p => [p.id, p])), records = new Map(), held = new Set();
+const toMap = ([lon, lat]) => { const e = (lon - G.lon0) * G.kx, n = (lat - G.lat0) * G.ky; return { x: e * cb - n * sb, y: -e * sb - n * cb }; };
+const toGps = ({ x, y }) => [G.lon0 + (x * cb - y * sb) / G.kx, G.lat0 + (-x * sb - y * cb) / G.ky];
+const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), metre = d => d < 1000 ? `${Math.round(d)} ม.` : `${(d / 1000).toFixed(1)} กม.`;
+let point = null, pinned = false, mode = 'idle', found = null, me = null, acc = 0, head = null, watch = null, series = null, count = 0, quiet = 0, need = true, heard = false, wake = null, why = '';
+const open = p => !p.done && !records.has(p.id) && !held.has(p.id), shown = p => !need || p.need || p === point || records.has(p.id);
+
+/* ---------- เก็บในเครื่องนี้ ไม่มีเวลา ไม่มีเส้นทาง ---------- */
+const keep = () => { try { records.size ? localStorage.setItem(KEY, JSON.stringify(Survey.toFile(records, known))) : localStorage.removeItem(KEY); } catch {} };
+try { const s = localStorage.getItem(KEY); if (s) for (const [id, r] of Survey.readFile(JSON.parse(s), known)) records.set(id, r); } catch {}
+
+/* ---------- แผนที่ ---------- */
+const cv = $('map'), ctx = cv.getContext('2d'), view = { x: 25, y: -25, z: 2, a: 0 }; let W = 0, H = 0, goal = null, follow = false, turn = false, queued = false;
+const css = {}; const colours = () => { const s = getComputedStyle(document.documentElement); for (const k of ['land', 'lawn', 'road', 'edge', 'way', 'block', 'block2', 'line', 'name', 'card', 'ink', 'sub', 'brand', 'ok', 'warn', 'me']) css[k] = s.getPropertyValue('--' + k).trim(); };
+const mid = () => { const t = TOP, b = $('sheet').offsetHeight; return [W / 2, t + Math.max(60, H - t - b) / 2]; };
+const at = (p, v = view) => { const [cx, cy] = mid(), c = Math.cos(v.a), s = Math.sin(v.a), dx = (p.x - v.x) * v.z, dy = (p.y - v.y) * v.z; return [cx + dx * c - dy * s, cy + dx * s + dy * c]; };
+const un = (px, py) => { const [cx, cy] = mid(), c = Math.cos(view.a), s = Math.sin(view.a), dx = (px - cx) / view.z, dy = (py - cy) / view.z; return { x: view.x + dx * c + dy * s, y: view.y - dx * s + dy * c }; };
+const limit = z => Math.max(.9, Math.min(12, z)), fitted = list => { const c = Math.cos(view.a), s = Math.sin(view.a), P = list.map(p => [p.x * c - p.y * s, p.x * s + p.y * c]), X = P.map(p => p[0]), Y = P.map(p => p[1]), lo = [Math.min(...X), Math.min(...Y)], hi = [Math.max(...X), Math.max(...Y)], free = Math.max(120, H - TOP - $('sheet').offsetHeight), z = limit(Math.min((W - 90) / Math.max(hi[0] - lo[0], 24), (free - 96) / Math.max(hi[1] - lo[1], 24))), u = (lo[0] + hi[0]) / 2, v = (lo[1] + hi[1]) / 2; return { x: u * c + v * s, y: -u * s + v * c, z: Math.min(z, 7) }; };
+const go = g => { goal = g; draw(); };
+function draw() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
+function text(s, x, y, size, color, weight = 600, halo = css.card) { ctx.font = `${weight} ${size}px "IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = halo; ctx.strokeText(s, x, y); ctx.fillStyle = color; ctx.fillText(s, x, y); }
+function frame() {
+  queued = false; if (!W) return; let busy = false; const ease = (k, to) => { const d = to - view[k]; if (Math.abs(d) < .004 * (k === 'a' ? 1 : 4)) view[k] = to; else { view[k] += d * .22; busy = true; } };
+  const wantA = turn && head != null ? (G.bearing - head) * RAD : 0; { let d = (wantA - view.a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < .004) view.a = wantA; else { view.a += d * .2; busy = true; } } if (follow && me) { ease('x', me.x); ease('y', me.y); } else if (goal) { for (const k in goal) ease(k, goal[k]); if (!busy) goal = null; }
+  const r = devicePixelRatio || 1, [cx, cy] = mid(); ctx.setTransform(r, 0, 0, r, 0, 0); ctx.fillStyle = css.land; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.translate(cx, cy); ctx.rotate(view.a); ctx.scale(view.z, view.z); ctx.translate(-view.x, -view.y);
+  const px = 1 / view.z; ctx.fillStyle = css.lawn; for (const q of PLAN.lawns) ctx.fillRect(...q); ctx.fillStyle = css.road; ctx.strokeStyle = css.edge; ctx.lineWidth = 2 * px; for (const q of PLAN.roads) ctx.strokeRect(...q); for (const q of PLAN.roads) ctx.fillRect(...q);
+  ctx.strokeStyle = css.way; ctx.lineWidth = Math.max(2.2, 3 * px); ctx.lineCap = 'round'; ctx.beginPath(); for (const [a, b, c, d] of PLAN.ways) { ctx.moveTo(a, b); ctx.lineTo(c, d); } ctx.stroke();
+  for (const b of PLAN.buildings) { ctx.fillStyle = b.side ? css.block2 : css.block; ctx.strokeStyle = css.line; ctx.lineWidth = 1.6 * px; for (const q of b.p) ctx.strokeRect(...q); for (const q of b.p) ctx.fillRect(...q); }
+  ctx.globalAlpha = .55; ctx.strokeStyle = css.way; ctx.lineWidth = 1.5 * px; ctx.setLineDash([5 * px, 5 * px]); ctx.beginPath(); for (const [a, b, c, d] of PLAN.ways) { ctx.moveTo(a, b); ctx.lineTo(c, d); } ctx.stroke(); ctx.restore();
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  for (const b of PLAN.buildings) { const q = b.p[0], [x, y] = at({ x: q[0] + q[2] / 2, y: q[1] + q[3] / 2 }), size = Math.max(13, Math.min(19, 10 + view.z * 2)); ctx.font = `600 ${size}px system-ui`; if (b.side && view.z < 2.6 || ctx.measureText(b.name).width > Math.max(q[2], q[3]) * view.z * 1.5) continue; text(b.name, x, y, size, css.name, 600, b.side ? css.block2 : css.block); }
+  if (view.z > 2.1) for (const [t, x, y] of PLAN.marks) { const [u, v] = at({ x, y }); text(t, u, v - 21, 14, css.sub, 600, css.land); }
+  if (me && point && mode !== 'review' && open(point)) { const a = at(me), b = at(point); ctx.strokeStyle = css.me; ctx.lineWidth = 3; ctx.setLineDash([3, 8]); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); ctx.setLineDash([]); }
+  for (const p of points) if (shown(p) && p !== point) dot(p); if (point) dot(point);
+  if (me && mode !== 'review') { const [x, y] = at(me), q = Math.max(13, acc * view.z); ctx.globalAlpha = .16; ctx.fillStyle = css.me; ctx.beginPath(); ctx.arc(x, y, q, 0, 7); ctx.fill(); ctx.globalAlpha = 1; if (head != null) { const a = (head - G.bearing) * RAD + view.a; ctx.fillStyle = css.me; ctx.globalAlpha = .5; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, 34, a - Math.PI / 2 - .45, a - Math.PI / 2 + .45); ctx.fill(); ctx.globalAlpha = 1; } ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.fillStyle = css.me; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  if (mode === 'review' && found) { const a = at(point), b = at(toMap(found.coords)), c = found.off > FAR ? '#d23b2c' : css.ok; ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); ctx.beginPath(); ctx.arc(...b, 11, 0, 7); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); text('ที่ GPS วัดได้', b[0], b[1] + 25, 15, c, 700, css.card); }
+  $('needle').style.transform = `rotate(${view.a / RAD - G.bearing}deg)`; if (busy) draw();
 }
-function list(){
-  const rows=matches(),panel=$('list');
-  put('found',rows.length+' จุด');
-  panel.replaceChildren();
-  if(!rows.length){
-    const empty=document.createElement('button');empty.textContent='ไม่พบจุด · ดูทุกโซน';
-    empty.onclick=()=>{$('search').value=$('zone').value='';$('filter').value='all';list()};
-    panel.append(empty);
-  }
-  for(const p of rows){
-    const done=records.has(p.id);
-    const b=document.createElement('button'),num=document.createElement('span'),name=document.createElement('span'),meta=document.createElement('small');
-    b.className='item'+(done?' good':'');
-    b.setAttribute('aria-current',String(p===point));
-    b.dataset.id=p.id;
-    num.className='num';num.textContent=label(p.i);
-    name.textContent=p.name;
-    meta.textContent=($('zone').value===''?'โซน '+label(p.z)+' · ':'')+p.id+' · '+(done?'ยืนยันแล้ว':held.get(p.id)||(p.primary?'จุดหลัก':'ตรวจหน้างาน'));
-    name.append(meta);b.append(num,name);
-    b.onclick=()=>select(p);panel.append(b);
-  }
+function dot(p) {
+  const [x, y] = at(p), on = p === point, ok = p.done || records.has(p.id), R = on ? 15 : ok ? 7 : p.need ? 11 : 9; if (x < -40 || y < -40 || x > W + 40 || y > H + 40) return;
+  if (on) { ctx.beginPath(); ctx.arc(x, y, R + 7, 0, 7); ctx.fillStyle = css.brand; ctx.globalAlpha = .25; ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fillStyle = ok ? '#1f8f63' : held.has(p.id) ? '#8b8494' : p.need ? '#e8591c' : '#fff'; ctx.fill(); ctx.lineWidth = on ? 4 : 2.5; ctx.strokeStyle = ok || held.has(p.id) || p.need ? '#fff' : '#e8591c'; ctx.stroke();
+  if (ok) { ctx.strokeStyle = '#fff'; ctx.lineWidth = on ? 3 : 2; ctx.beginPath(); const k = R * .45; ctx.moveTo(x - k, y); ctx.lineTo(x - k * .2, y + k * .8); ctx.lineTo(x + k, y - k * .7); ctx.stroke(); } else if (p.need && !held.has(p.id)) { ctx.fillStyle = '#fff'; ctx.font = `800 ${on ? 20 : 15}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', x, y + 1); }
+  if (on) text(p.name.length > 26 ? p.name.slice(0, 25) + '…' : p.name, Math.max(90, Math.min(W - 90, x)), y - 32, 16, css.ink, 700); else if (view.z > 4.2) text(p.name.length > 20 ? p.name.slice(0, 19) + '…' : p.name, x, y + 20, 13, css.sub, 600, css.land);
 }
-function diagram(){
-  const area=$('diagram'),group=points.filter(p=>p.z===point.z);
-  area.replaceChildren();
-  function draw(tag,attrs,text){
-    const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
-    for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
-    if(text)el.textContent=text;
-    area.append(el);return el;
-  }
-  const xs=group.map(p=>p.x),ys=group.map(p=>p.y);
-  const lo=Math.min(...xs),top=Math.min(...ys),w=Math.max(...xs)-lo,h=Math.max(...ys)-top;
-  const scale=Math.min(372/Math.max(w,1),134/Math.max(h,1));
-  const pos=p=>[220+(p.x-lo-w/2)*scale,95+(p.y-top-h/2)*scale];
-  for(let i=0;i<440;i+=24)draw('path',{d:'M'+i+' 0v190 M0 '+i+'h440',stroke:'#513961','stroke-width':.75});
-  for(const [a,b] of PLAN.edges){
-    const n=known.get(a),m=known.get(b);
-    if(n.z!==point.z||m.z!==point.z)continue;
-    const [x1,y1]=pos(n),[x2,y2]=pos(m);
-    draw('line',{x1,y1,x2,y2,stroke:'#ac8fc9','stroke-width':3,'stroke-dasharray':'5 4'});
-  }
-  // Keep every label readable, preserving an anchor at its exact draft location.
-  const used=[];
-  for(const p of [point,...group.filter(p=>p!==point)]){
-    const [x,y]=pos(p);let cx=x,cy=y;
-    search:for(let r=0;r<410;r+=6)for(let a=0;a<6.28;a+=.32){
-      const u=x+r*Math.cos(a),v=y+r*Math.sin(a);
-      if(u>18&&u<422&&v>18&&v<172&&used.every(([a,b])=>Math.hypot(a-u,b-v)>36)){
-        cx=u;cy=v;break search;
-      }
-    }
-    used.push([cx,cy]);
-    if(cx!==x||cy!==y)draw('line',{x1:x,y1:y,x2:cx,y2:cy,stroke:'#cbbddb'});
-    if(p===point)draw('circle',{cx,cy,r:23,fill:'#ffe49c30',stroke:'#ffe49c'});
-    draw('circle',{cx,cy,r:16,fill:p===point?'#ffe49c':records.has(p.id)?'#9af0d5':'#f7efff'});
-    draw('text',{x:cx,y:cy+6,fill:'#352344','font-size':18,'font-weight':700,'text-anchor':'middle'},label(p.i));
-  }
+function resize() { W = innerWidth; H = innerHeight; const r = devicePixelRatio || 1; cv.width = W * r; cv.height = H * r; draw(); }
+
+/* ---------- นิ้ว ---------- */
+{ const T = new Map(); let moved = 0, pinch = 0; cv.onpointerdown = e => { cv.setPointerCapture?.(e.pointerId); T.set(e.pointerId, [e.clientX, e.clientY]); moved = pinch = 0; };
+  cv.onpointermove = e => { const p = T.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); T.set(e.pointerId, [e.clientX, e.clientY]); if (moved < 7) return; goal = null; if (T.size === 1) { if (follow) setFollow(false); const a = un(0, 0), b = un(dx, dy); view.x -= b.x - a.x; view.y -= b.y - a.y; } else { const [a, b] = [...T.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; } draw(); };
+  cv.onpointerup = cv.onpointercancel = e => { const was = T.delete(e.pointerId); pinch = 0; if (was && moved < 7 && e.type === 'pointerup' && mode === 'idle') tap(e.clientX, e.clientY); }; cv.onwheel = e => { e.preventDefault(); zoom(e.deltaY > 0 ? .88 : 1.14, e.clientX, e.clientY); draw(); }; }
+function zoom(k, x, y) { const a = un(x, y); view.z = limit(view.z * k); const b = un(x, y); if (!follow) { view.x += a.x - b.x; view.y += a.y - b.y; } }
+function tap(x, y) { let best = null, d = 30; for (const p of points) if (shown(p)) { const [u, v] = at(p), q = Math.hypot(u - x, v - y); if (q < d) { d = q; best = p; } } if (best) select(best, true); }
+function setFollow(on) { follow = on; $('follow').setAttribute('aria-pressed', on); draw(); }
+
+/* ---------- ตำแหน่งและทิศ ---------- */
+function locate() {
+  if (!isSecureContext || !navigator.geolocation) { why = 'เปิดหน้านี้ผ่านลิงก์ https ใน Chrome จึงจะใช้ตำแหน่งได้'; return render(); }
+  if (watch != null) return; why = ''; $('gps').textContent = 'กำลังหาตำแหน่ง'; try { watch = navigator.geolocation.watchPosition(read, lost, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }); } catch { lost({ code: 1 }); } compass(); awake(); render();
 }
-function update(){
-  const count=[...records.keys()].filter(id=>known.get(id).primary).length;
-  put('count','ยืนยันแล้ว '+records.size+' / '+points.length+' จุด');
-  put('scope','จุดหลัก '+count+' / '+primaryCount);
-  $('total').value=records.size;
-  show('saveNow',records.size>0&&!active());
-  put('saveNow','ดาวน์โหลด '+records.size+' จุดที่ยืนยันแล้ว');
-  put('kind',(point.primary?'จุดหลัก':'ตรวจหน้างาน')+' · โซน '+label(point.z));
-  put('code',label(point.i)+' / '+point.id);
-  put('pointName',point.name);
-  const saved=records.get(point.id);
-  show('map',!active()&&!saved);
-  show('values',active()||saved);
-  show('meta',mode==='review');
-  $('entrance').disabled=['S1-EXIT','C1-GATE','B1-DOOR'].includes(point.id);
-  show('hold',false);
-  show('jump',!active());
-  show('skip',!active()&&!saved);
-  show('cancel',active());
-  show('again',!active()&&saved);
-  $('filesBtn').disabled=active();
-  $('action').disabled=mode==='measuring'||(mode==='review'&&!$('cover').value);
-  $('queue').inert=active();
-  $('queue').hidden=active()&&matchMedia('(max-width:800px)').matches;
-  if(mode==='measuring'){
-    show('pair',false);put('samples','0 / 7');put('acc','—');put('action','กำลังวัด GPS');
-    status('ยืนนิ่งใต้ท้องฟ้าเปิด รอตำแหน่งจากมือถือ');
-    return;
-  }
-  const r=candidate||saved;
-  if(r){
-    show('pair',true);put('acc',fmt(r.accuracy));put('samples','7 / 7');
-    put('coords',r.coords[1].toFixed(6)+' / '+r.coords[0].toFixed(6));
-    put('spread','ห่างจากค่ากลางสูงสุด '+fmt(r.spread));
-  }
-  if(mode==='review'){
-    const nearby=[...records].filter(([id,q])=>id!==point.id&&Survey.meters(q.coords,r.coords)<=12);
-    const warning=nearby.length?' ใกล้ '+nearby.map(([id])=>id).join(', ')+' ภายใน 12 ม. โปรดตรวจป้ายอีกครั้ง':'';
-    status('ตรวจชื่อจุดก่อนยืนยัน ค่าแสดงความคลาดเคลื่อนสูงสุดที่เครื่องรายงาน'+warning,warning?'warn':'');
-    put('action',saved?'ยืนยันแทนพิกัดเดิม':'ยืนยันพิกัดจุดนี้');
-    return;
-  }
-  const reason=held.get(point.id);
-  if(saved)status('ยืนยันแล้ว · '+(saved.cover==='open'?'กลางแจ้ง':'มีหลังคา')+(saved.entrance?' · ประตูอาคาร':'')+' · ดาวน์โหลดไฟล์ก่อนปิดหน้า','ok');
-  else if(reason)status('พักไว้ · '+reason+' วัดใหม่ได้เมื่อตรวจแล้วว่าจุดนี้อยู่นอกอาคาร','warn');
-  else if(point.id==='K-EQ')status('ตำแหน่งศูนย์ยืมอุปกรณ์ยังไม่ยืนยัน โปรดตรวจป้ายจริง หากไม่พบให้พักไว้','warn');
-  else if(point.id==='B1-DOOR')status('ทางเข้าบุญยงค์บริรักษ์อยู่ที่ B1-S ใต้ซุ้มไม้ หากจุดนี้อยู่ด้านในให้พักไว้','warn');
-  else if(point.id==='C1-GATE')status('ทางเข้ารถ ห้ามยืนในช่องรถ หากไม่มีจุดปลอดภัยให้พักไว้','warn');
-  else if(['E1-ER','S1-ENTRY'].includes(point.id))status('ตรวจป้ายและการเปิดใช้ประตูก่อน วัดจากด้านนอกเมื่อปลอดภัย ห้ามกีดขวางทางเข้า','warn');
-  else status(point.primary?'ตรวจป้ายและยืนที่จุดปลอดภัยนอกอาคาร ห้ามยืนบนถนน':'ตรวจว่าอยู่นอกอาคารและเข้าถึงได้ก่อนวัด หากอยู่ในอาคารให้พักจุดนี้ไว้');
-  put('action',saved?'เลือกจุดถัดไป':'เริ่มวัด GPS');
-  diagram();list();
+function lost(e) { if (e.code === 1) { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; me = null; why = 'ยังไม่ได้อนุญาตตำแหน่ง กดรูปแม่กุญแจข้างที่อยู่เว็บ แล้วเปิดสิทธิ์ตำแหน่ง'; if (mode === 'measuring') mode = 'idle'; render(); } else $('gps').textContent = 'สัญญาณหาย รอสักครู่'; }
+function read(fix) {
+  const c = fix.coords; if (!Number.isFinite(c.latitude + c.longitude)) return; const first = !me; me = toMap([c.longitude, c.latitude]); acc = c.accuracy; const away = gap(me, { x: 25, y: -25 }) > 400; $('gps').textContent = away ? 'ตอนนี้อยู่นอก รพ.' : `GPS คลาดเคลื่อน ${Math.round(acc)} ม.${acc > 12 ? ' ยังกว้างไป' : ''}`; if (!heard && Number.isFinite(c.heading) && c.speed > .6) head = c.heading;
+  if (mode === 'measuring') { clearTimeout(quiet); quiet = setTimeout(() => { series = Survey.series(); count = 0; say('ยังไม่มีค่าใหม่จาก GPS ยืนรออีกนิด', 'warn'); }, 8000); const s = series.add(fix, Date.now()); count = s.count; if (s.result) return finish(s.result); say(acc > 12 ? `สัญญาณกว้าง ${Math.round(acc)} ม. ขยับไปที่โล่งอีกนิด` : 'ยืนนิ่งๆ ไว้นะ', acc > 12 ? 'warn' : ''); return; }
+  if (mode === 'idle' && !pinned) { const n = nearest(); if (n && n !== point && (!point || gap(me, n) < gap(me, point) - 6)) { point = n; render(); } } if (mode === 'idle') { const d = $('dist'); if (d && point) d.textContent = `ห่าง ${metre(gap(me, point))}`; } if (first) { render(); if (!away && point) go(fitted([me, point])); } draw();
 }
-function stop(){
-  epoch++;clearTimeout(timer);
-  if(watch!==null)navigator.geolocation.clearWatch(watch);
-  watch=null;candidate=null;mode='idle';
-  for(const id of ['acc','samples','coords','spread'])put(id,'');
-  $('cover').value='';$('entrance').checked=false;
+const nearest = () => { const L = points.filter(p => open(p) && (!need || p.need)); return L.sort((a, b) => me ? gap(me, a) - gap(me, b) : 0)[0] || null; };
+let listening = false; async function compass() { if (listening) return; listening = true; const D = window.DeviceOrientationEvent; if (!D) return; try { if (D.requestPermission && await D.requestPermission() !== 'granted') return; } catch { return; } const on = e => { const h = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha + (screen.orientation?.angle || 0) : null); if (h == null || !Number.isFinite(h)) return; heard = true; const d = head == null ? 0 : ((h - head + 540) % 360) - 180; head = head == null ? h : (head + d * .25 + 360) % 360; if (Math.abs(d) > .6) draw(); }; addEventListener('ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation', on); }
+async function awake() { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
+
+/* ---------- แผ่นล่าง ---------- */
+const say = (t, k = '') => { const e = $('say'); if (e) { e.textContent = t; e.className = 'msg ' + k; } const d = $('dots'); if (d) d.innerHTML = Array.from({ length: 7 }, (_, i) => `<i class="${i < count ? 'on' : ''}"></i>`).join(''); };
+function select(p, pin) { point = p; pinned = !!pin; render(); if (me && gap(me, p) < 400 && !follow) go(fitted([me, p])); else if (!follow) go({ x: p.x, y: p.y, z: Math.max(view.z, 3) }); }
+const google = p => { const [lon, lat] = toGps(p); return `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)}%2C${lon.toFixed(6)}`; };
+function render() {
+  const must = points.filter(p => p.need), left = must.filter(open).length; $('count').textContent = left ? `ควรวัดอีก ${left} จุด` : 'วัดจุดสำคัญครบแล้ว'; $('pNeed').textContent = `ควรวัด ${left}`; $('pAll').textContent = `ทุกจุด ${points.filter(open).length}`; $('pNeed').setAttribute('aria-pressed', need); $('pAll').setAttribute('aria-pressed', !need); $('filesBtn').disabled = mode === 'measuring';
+  const s = $('sheet'), p = point;
+  if (mode === 'measuring') s.innerHTML = `<p class="tag"><span>กำลังวัด ยืนตรงจุดนี้นิ่งๆ</span></p><h2>${esc(p.name)}</h2><div id="dots" role="img" aria-label="ความคืบหน้า"></div><p id="say" class="msg" role="status">รอค่าจาก GPS</p><button id="cancel">ยกเลิก</button>`;
+  else if (mode === 'review') { const bad = found.off > FAR, near = points.filter(q => q !== p && gap(q, toMap(found.coords)) < 12).sort((a, b) => gap(a, toMap(found.coords)) - gap(b, toMap(found.coords)))[0]; s.innerHTML = `<p class="tag"><span>วัดเสร็จแล้ว</span><b>ห่างจากแผนที่ ${metre(found.off)}</b></p><h2>${esc(p.name)}</h2><p class="msg ${bad ? 'warn' : 'ok'}">${bad ? `ห่างเกินปกติ${near ? ` ค่านี้ไปตรงกับ “${esc(near.name)}”` : ''} ยืนถูกจุดไหม ถ้าถูกแล้ว แปลว่าแผนที่เราวางผิด ยืนยันได้เลย` : 'ตรงกับแผนที่ดี'}</p><label class="chk"><input type="checkbox" id="entrance">ตรงนี้เป็นประตูเข้าตึก</label><p class="note">${bad ? 'ยืนยันว่ายืนถูกจุด' : 'ยืนยัน'} โดยเลือกว่าตรงนี้เป็นแบบไหน</p><div class="two"><button class="go" data-cover="open">กลางแจ้ง</button><button class="go" data-cover="roof">มีหลังคา</button></div><button id="again">วัดใหม่</button>`; }
+  else if (!p) s.innerHTML = `<h2>${points.some(open) ? 'เลือกจุดบนแผนที่' : 'วัดครบทุกจุดแล้ว'}</h2><p class="note">${need && points.some(open) ? 'จุดสำคัญครบแล้ว ถ้ามีเวลา กด “ทุกจุด” ด้านบนเพื่อวัดเพิ่ม' : 'ดาวน์โหลดไฟล์จากปุ่มมุมขวาบน แล้วส่งกลับมาได้เลย'}</p>${records.size ? '<button class="go" id="save">ดาวน์โหลดไฟล์</button>' : ''}`;
+  else { const r = records.get(p.id), ok = r || p.done, d = me && gap(me, p); s.innerHTML = `<p class="tag"><span>${ok ? 'วัดแล้ว' : held.has(p.id) ? 'ข้ามไว้' : !me ? 'จุดที่เลือก' : pinned ? 'จุดที่เลือก' : 'จุดใกล้คุณที่สุด'}</span><b id="dist">${me ? `ห่าง ${metre(d)}` : ''}</b></p><h2>${esc(p.name)}</h2>${p.with && !ok ? `<p class="note">วัดจุดเดียวแทน ${p.with.length + 1} จุดที่อยู่ติดกัน: ${esc(p.with.join(', '))}</p>` : ''}${why ? `<p class="msg warn" role="status">${why}</p>` : p.tip && !ok ? `<p class="msg warn">${esc(p.tip)}</p>` : ok ? `<p class="msg ok">${r ? `ยืนยันแล้ว ห่างจากแผนที่ ${metre(gap(toMap(r.coords), p))}` : 'วัดไว้รอบก่อนแล้ว ใช้ได้ ไม่ต้องวัดซ้ำ'}</p>` : ''}${watch == null ? '<button class="go" id="start">เปิดตำแหน่งของฉัน</button>' : ok ? '<button class="go" id="next">ไปจุดถัดไป</button>' : `<button class="go" id="measure"${me ? '' : ' disabled'}>${me ? 'ยืนอยู่ตรงนี้แล้ว เริ่มวัด' : 'กำลังหาตำแหน่งของคุณ'}</button>`}<div class="two"><a class="up" href="${google(p)}" target="_blank" rel="noopener noreferrer">ดูใน Google Maps</a>${ok ? '<button id="measure2">วัดใหม่</button>' : `<button id="skip">${held.has(p.id) ? 'เลิกข้าม' : 'ข้ามจุดนี้'}</button>`}</div>`; if (watch == null && ok) s.querySelector('#measure2').hidden = true; }
+  const on = (id, f) => { const e = s.querySelector('#' + id); if (e) e.onclick = f; }; on('start', locate); on('measure', measure); on('measure2', measure); on('again', measure); on('cancel', () => { clearTimeout(quiet); mode = 'idle'; render(); }); on('next', next); on('save', save); on('skip', () => { if (held.delete(p.id)) return render(); held.add(p.id); next(); }); for (const b of s.querySelectorAll('[data-cover]')) b.onclick = () => confirmPoint(b.dataset.cover);
+  $('fabs').style.bottom = s.offsetHeight + 14 + 'px'; draw();
 }
-function select(p){
-  if(active())return;
-  point=p;update();
-  if(matchMedia('(max-width:800px)').matches)$('point').scrollIntoView({block:'start'});
-  else $('list').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
-}
-function next(){
-  const todo=p=>!records.has(p.id)&&!held.has(p.id);
-  const rows=matches(),start=points.indexOf(point);
-  const ordered=points.slice(start+1).concat(points.slice(0,start));
-  let p=ordered.find(q=>rows.includes(q)&&todo(q));
-  if(!p){
-    p=ordered.find(todo);
-    if(p){$('zone').value=String(p.z);$('search').value='';$('filter').value='all'}
-  }
-  if(p)select(p);
-  else {update();status('ตรวจครบรายการแล้ว พักไว้ '+held.size+' จุด ตรวจรายการและดาวน์โหลดก่อนปิดหน้า','ok')}
-}
-function start(){
-  if(!isSecureContext||!navigator.geolocation)return status('เปิดหน้า HTTPS ในเบราว์เซอร์ที่รองรับ GPS','warn');
-  stop();mode='measuring';update();
-  const token=epoch;
-  let series=Survey.series();
-  function stale(){
-    if(token!==epoch)return;
-    series=Survey.series();put('acc','—');put('samples','0 / 7');
-    status('ไม่มีค่าตำแหน่งใหม่ รอสัญญาณหรือยกเลิกแล้วพักจุดนี้ไว้','warn');
-  }
-  function failed(e){
-    if(token!==epoch)return;
-    if(e.code===1){stop();update();status('ไม่ได้รับสิทธิ์ตำแหน่ง ตรวจสิทธิ์ของเว็บไซต์แล้วลองอีกครั้ง','warn')}
-    else stale();
-  }
-  function read(fix){
-    if(token!==epoch)return;
-    clearTimeout(timer);timer=setTimeout(stale,6000);
-    const sample=series.add(fix,Date.now());
-    put('acc',fmt(fix.coords.accuracy));put('samples',sample.count+' / 7');
-    if(!sample.result)return status(sample.reason,sample.count?'':'warn');
-    stop();candidate=sample.result;mode='review';update();
-  }
-  timer=setTimeout(stale,6000);
-  try{watch=navigator.geolocation.watchPosition(read,failed,{enableHighAccuracy:true,maximumAge:0,timeout:5000})}
-  catch{failed({code:1})}
-}
-on('action',()=>{
-  if(mode==='review'){
-    if(!candidate||!$('cover').value)return;
-    if(records.has(point.id)&&!confirm('ใช้พิกัดใหม่แทนค่าที่เคยยืนยันของ '+point.id+' หรือไม่'))return;
-    records.set(point.id,{...candidate,cover:$('cover').value,entrance:$('entrance').checked});
-    held.delete(point.id);dirty=true;stop();update();
-  }else if(!active()){
-    if(records.has(point.id))next();else start();
-  }
-});
-$('cover').onchange=()=>$('action').disabled=!$('cover').value;
-on('again',start);
-on('cancel',()=>{stop();update()});
-on('skip',()=>show('hold',$('hold').hidden));
-for(const b of document.querySelectorAll('[data-reason]'))b.onclick=()=>{held.set(point.id,b.dataset.reason);next()};
-on('jump',()=>$('queue').scrollIntoView({block:'start'}));
-$('zone').onchange=()=>{$('search').value='';$('filter').value='all';list();$('list').scrollTop=0};
-$('search').oninput=()=>{if($('search').value)$('zone').value='';list();$('list').scrollTop=0};
-$('filter').onchange=()=>{list();$('list').scrollTop=0};
-function stats(){
-  put('stats','ยืนยัน '+records.size+' จุด · ประตูอาคาร '+doors().length+' จุด · พักไว้ '+held.size+' จุด');
-  $('download').disabled=!records.size;$('doors').disabled=!doors().length;
-  $('clear').disabled=!records.size&&!held.size;
-}
-on('filesBtn',()=>{stats();put('notice','');$('files').showModal()});
-on('close',()=>$('files').close());
-function download(name,obj){
-  const link=document.createElement('a');
-  const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
-  link.href=url;link.download=name;document.body.append(link);link.click();link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
-}
-function save(){
-  if(!records.size||active())return;
-  download('nan-survey-'+records.size+'.geojson',Survey.toFile(records,known));
-  dirty=false;
-  const msg='ตรวจไฟล์ในรายการดาวน์โหลดของเครื่องก่อนปิดหน้า';
-  if($('files').open)put('notice',msg);else status(msg,'ok');
-}
-on('download',save);on('saveNow',save);
-on('doors',()=>{
-  const nodes=doors().map(([id,r])=>({id,label:known.get(id).name,coords:r.coords,type:'entrance',geofence_m:12}));
-  if(nodes.length)download('nodes.json',{nodes,edges:[]});
-  put('notice','ใช้ไฟล์ nodes.json ทดสอบประตูเท่านั้น หากต้องการทำต่อให้ดาวน์โหลดไฟล์สำรวจด้วย');
-});
-let generation=0;
-$('import').onchange=async e=>{
-  const file=e.target.files[0];e.target.value='';if(!file)return;
-  const token=++generation;
-  try{
-    if(file.size>500000)throw Error();
-    const rows=Survey.readFile(JSON.parse(await file.text()),known);
-    if(token!==generation||!$('files').open)return;
-    let n=0;
-    for(const [id,r] of rows)if(!records.has(id)){records.set(id,r);held.delete(id);n++}
-    if(n&&records.size>n)dirty=true;
-    stats();update();put('notice','เพิ่ม '+n+' จุด · ข้ามรหัสที่มีแล้ว '+(rows.size-n)+' จุด');
-  }catch{if(token===generation)put('notice','เปิดไม่ได้ กรุณาใช้ไฟล์ nan-survey ที่ดาวน์โหลดจากหน้านี้')}
-};
-$('files').onclose=()=>generation++;
-function clear(){
-  generation++;stop();records.clear();held.clear();dirty=false;
-  $('zone').value='0';$('filter').value='all';$('search').value='';point=points[0];
-  $('files').close();put('notice','');update();
-}
-on('clear',()=>{if(confirm('ล้างทุกจุดในหน้านี้หรือไม่ ไฟล์ที่ดาวน์โหลดแล้วจะยังอยู่'))clear()});
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
-window.addEventListener('pagehide',clear);
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&mode==='measuring'){stop();update();status('หยุดวัดเมื่อออกจากหน้า กดเริ่มวัดใหม่เมื่อพร้อม','warn')}
-});
-update();
-if(isSecureContext&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
-  navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>{
-    put('offline','เตรียมหน้าสำรวจสำหรับออฟไลน์แล้ว โปรดลองเปิดซ้ำก่อนเดิน');
-  }).catch(()=>put('offline','ยังไม่พร้อมออฟไลน์ เปิดหน้านี้ค้างไว้ขณะเดินสำรวจ'));
-}else put('offline','เปิดผ่าน HTTPS เพื่อใช้ GPS และเตรียมหน้าออฟไลน์');
+function measure() { if (!me) return locate(); if (gap(me, point) > 60 && !confirm(`ตอนนี้อยู่ห่างจากจุดนี้ ${metre(gap(me, point))} จะวัดเลยไหม`)) return; mode = 'measuring'; series = Survey.series(); count = 0; found = null; render(); say('รอค่าจาก GPS'); }
+function finish(r) { clearTimeout(quiet); found = { ...r, off: gap(toMap(r.coords), point) }; mode = 'review'; navigator.vibrate?.(120); setFollow(false); render(); go(fitted([point, toMap(r.coords)])); }
+function confirmPoint(cover) { records.set(point.id, { coords: found.coords, accuracy: found.accuracy, spread: found.spread, cover, entrance: $('entrance').checked }); held.delete(point.id); found = null; mode = 'idle'; keep(); next(); }
+function next() { const p = nearest(); pinned = false; point = p; render(); if (p) select(p); }
+
+/* ---------- ไฟล์ ---------- */
+function save() { if (!records.size) return; const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify(Survey.toFile(records, known), null, 2)], { type: 'application/json' })); a.href = u; a.download = `nan-survey-${records.size}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); tell('บันทึกลงเครื่องแล้ว ดูในโฟลเดอร์ดาวน์โหลด'); }
+const tell = t => { $('notice').hidden = !t; $('notice').textContent = t; }, stats = () => { $('stats').textContent = records.size ? `รอบนี้ ${records.size} จุด: ${[...records.keys()].map(id => known.get(id).name).join(', ')}` : 'รอบนี้ยังไม่มีจุดที่ยืนยัน'; $('download').disabled = $('clear').disabled = !records.size; };
+$('filesBtn').onclick = () => { stats(); tell(''); $('files').showModal(); }; $('close').onclick = () => $('files').close(); $('download').onclick = save; $('clear').onclick = () => { if (confirm('ลบจุดที่วัดรอบนี้ทั้งหมดไหม ไฟล์ที่ดาวน์โหลดไว้ยังอยู่')) { records.clear(); held.clear(); keep(); stats(); tell('ลบแล้ว'); point = nearest(); render(); } };
+$('import').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { if (f.size > 5e5) throw 0; const o = JSON.parse(await f.text()); let skipped = 0; if (Array.isArray(o.features)) { const n = o.features.length; o.features = o.features.filter(q => known.has(q?.properties?.id)); skipped = n - o.features.length; } const R = Survey.readFile(o, known); let n = 0; for (const [id, r] of R) if (!records.has(id)) { records.set(id, r); n++; } keep(); stats(); render(); tell(`เพิ่ม ${n} จุด${skipped ? ` ข้าม ${skipped} จุดที่รวมกับจุดอื่นแล้ว` : ''}`); } catch { tell('เปิดไม่ได้ ใช้ไฟล์ nan-survey ที่ดาวน์โหลดจากหน้านี้'); } };
+$('pNeed').onclick = () => { need = true; if (mode === 'idle' && !pinned) point = nearest(); render(); }; $('pAll').onclick = () => { need = false; if (mode === 'idle' && !pinned) point = nearest(); render(); };
+$('follow').onclick = () => { if (watch == null) return locate(); setFollow(!follow); if (follow && view.z < 3) view.z = 3.4; }; $('turn').onclick = async () => { await compass(); turn = !turn; $('turn').setAttribute('aria-pressed', turn); draw(); };
+addEventListener('resize', () => { resize(); render(); }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colours(); draw(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'measuring') { clearTimeout(quiet); mode = 'idle'; render(); } } else if (watch != null) awake(); });
+colours(); resize(); point = nearest(); render(); Object.assign(view, fitted(PLAN.points)); document.fonts?.ready.then(draw);
+navigator.permissions?.query({ name: 'geolocation' }).then(s => { if (s.state === 'granted') locate(); }).catch(() => {});
+if (isSecureContext && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
