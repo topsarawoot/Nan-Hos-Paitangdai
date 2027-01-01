@@ -168,7 +168,7 @@ window.Tour = (() => {
           `Take the ${lift?'lift':'stairs'} ${up?'up':'down'} to ${floor(l.b.floor)}`);
         label=L('ไป'+floor(l.b.floor),'Go to '+floor(l.b.floor));
       } else if (l.cross) {
-        title=L('เดินตรงไปตามทางเชื่อม','Cross the bridge straight ahead');
+        title=L('เดินตรงไปตามทางเชื่อม','Go straight across the bridge');
         sub=L(`จาก${zone(n)} ${floor(n.floor)} ไป${zone(l.b)} ${floor(l.b.floor)}`,
           `${zone(n)} ${floor(n.floor)} → ${zone(l.b)} ${floor(l.b.floor)}`);
         label=L('ข้ามทางเชื่อม','Cross bridge');

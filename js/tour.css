@@ -2,7 +2,8 @@
   position:absolute; inset:0; z-index:40; isolation:isolate; overflow:hidden;
   background:light-dark(#eee6f1,#23152d); color:var(--ink); font-size:17px;
   --card:light-dark(#fff,#2b1834); --outline:light-dark(#ddcce6,#795b88);
-  --bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  display:grid; grid-template-columns:minmax(0,1fr); align-content:end; gap:10px;
+  padding:0 var(--edge) calc(12px + env(safe-area-inset-bottom,0px));
 }
 #tour button { cursor:pointer; min-width:48px; min-height:48px; touch-action:manipulation }
 #tour button:focus-visible { outline:3px solid #f2cf1c; outline-offset:2px }
@@ -32,14 +33,14 @@
 #tMap .tr { stroke:light-dark(#73358e,#dbabff) }
 #tMap g path { fill:#bf134a; stroke:#fff; stroke-width:.55 }
 #tWalk {
-  position:absolute; left:50%; margin-left:-50px; bottom:calc(var(--bottom) + 199px);
+  position:relative; justify-self:center;
   width:100px; height:78px; display:grid; place-items:center; background:transparent;
 }
 #tWalk svg { width:88px; transform:perspective(220px) rotateX(40deg) rotate(var(--angle,0deg)); filter:drop-shadow(0 5px 2px #24083175) }
 #tWalk.vertical svg { transform:rotate(var(--angle,0deg)) }
 #tWalk path { fill:white; stroke:#672581; stroke-width:5; stroke-linejoin:round }
 #tCard {
-  position:absolute; bottom:var(--bottom); left:var(--edge); right:var(--edge); max-width:520px; margin:auto;
+  position:relative; width:100%; max-width:520px; justify-self:center;
   border-radius:26px; padding:13px; display:grid; gap:10px;
 }
 #tBar { height:6px; border-radius:6px; background:light-dark(#eee1f4,#53355f); overflow:hidden }
@@ -66,5 +67,5 @@
 @media(max-height:520px) {
   #tour .tTop { top:5px }
   #tCard { gap:4px; padding:7px }
-  #tWalk { bottom:145px }
+  #tour { gap:0 }
 }
