@@ -116,6 +116,7 @@ async function memory(p,ids) {
     for(let i=1;i<=last;i++){await tap(p,'tNext');await at(p,i);}
     await close(p);
     records.push(await p.evaluate(()=>app.Scene.memory));
+    console.log('released',id,records.at(-1));
   }
   console.log('ten destinations',ids,records);
   assert.equal(records.length,10);
@@ -125,7 +126,7 @@ async function memory(p,ids) {
   const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
   try {
     const p=await b.newPage({viewport:{width:360,height:640},isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'no-preference'});
-    p.on('pageerror',e=>errors.push(e.message));
+    p.on('pageerror',e=>errors.push(e.stack));
     await p.addInitScript(()=>{sessionStorage.setItem('splash',Date.now());localStorage.setItem('ui.lang','th');});
     await p.route('**/looks.json',r=>r.fulfill({status:404,body:''}));
     await p.goto(url+'#tour/R4-LAB');await at(p,0);
@@ -147,7 +148,7 @@ async function memory(p,ids) {
           if(d.stops.some(n=>n.x===x && n.y===z && n.floor===d.eye.floor)) return;
           observed.interior++;
           if(!d.legs.some(l=>l.kind==='walk' && l.points.slice(1).some((b,j)=>{
-            const a=l.points[j-1], dx=b.x-a.x,dy=b.y-a.y;
+            const a=l.points[j], dx=b.x-a.x,dy=b.y-a.y;
             const f=Math.min(1,Math.max(0,((x-a.x)*dx+(z-a.y)*dy)/(dx*dx+dy*dy)));
             return [a.floor,b.floor].includes(d.eye.floor) && Math.hypot(x-a.x-f*dx,z-a.y-f*dy)<1e-5;
           }))) observed.off++;
@@ -156,6 +157,17 @@ async function memory(p,ids) {
       };
     });
     await p.evaluate(()=>Campus.open({from:'S1-ENTRY',to:'R4-LAB'}));
+    await p.evaluate(()=>{
+      const original=app.ways;
+      try {
+        app.ways=()=>[];
+        Campus.open({from:'S1-ENTRY',to:'R4-LAB'});
+        if (!document.getElementById('cTour').hidden || Tour.plan().length) throw Error('no route');
+      } finally {
+        app.ways=original;
+        Campus.open({from:'S1-ENTRY',to:'R4-LAB'});
+      }
+    });
     await p.tap('#mWheel');
     await p.tap('#cTour'); await at(p,0);
     assert.ok(await p.evaluate(()=>app.S.wheel && Tour.debug.legs.every(l=>l.kind!=='stairs') &&
