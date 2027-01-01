@@ -16,7 +16,7 @@ function doPost(e) {
     if (old && old.hash !== hash) throw new Error('key'); // คนอื่นแก้คะแนนของเราไม่ได้
     if (!old && all.length >= MAX) throw new Error('full');
     if (all.some(function (r) { return r.id !== p.id && !r.hide && r.name.toLowerCase() === p.name.toLowerCase(); })) p.name = tail_(p.name, p.id);
-    if (old) for (var k in old.s) if (!p.s[k] || old.s[k][0] > p.s[k][0]) p.s[k] = old.s[k]; // เก็บคะแนนที่ดีกว่าเสมอ
+    if (old) for (var k in old.s) { var st = Math.max(old.s[k][1], p.s[k] ? p.s[k][1] : 0); if (!p.s[k] || old.s[k][0] > p.s[k][0]) p.s[k] = old.s[k]; p.s[k][1] = st; } // เก็บคะแนนและดาวที่ดีกว่าเสมอ
     var r = { id: p.id, hash: hash, hide: old ? old.hide : false, name: p.name, hero: p.hero, s: p.s, row: old ? old.row : all.length + 2 };
     // เครื่องหมาย ' ทำให้ชีตเก็บเป็นข้อความเสมอ ไม่กลายเป็นสูตร
     sheet_().getRange(r.row, 1, 1, HEAD.length).setValues([["'" + r.id, "'" + r.hash, r.hide, "'" + r.name, "'" + r.hero, sum_(r), new Date(), "'" + JSON.stringify(r.s)]]);
@@ -30,7 +30,7 @@ function check_(p) {
   var name = String(p.name || '').replace(/\s+/g, ' ').trim(), n = Array.from(name).length; if (n < 2 || n > 12 || /\d{6,}/.test(name)) throw new Error('name');
   var s = {}, now = Date.now() + 864e5; Object.keys(p.s || {}).forEach(function (k) {
     var a = p.s[k]; if (!/^([1-9]|[1-3]\d)$/.test(k) || !Array.isArray(a)) return; var v = a.slice(0, 5).map(Number);
-    if (v.length === 5 && v.every(isFinite) && v[0] > 0 && v[0] <= 1000 && v[1] >= 0 && v[1] <= 3 && v[2] > 0 && v[3] >= 0 && v[4] > 0 && v[4] < now) s[k] = v;
+    if (v.length === 5 && v.every(isFinite) && v[0] > 0 && v[0] <= 1000 && v[1] >= 0 && v[1] <= 5 && v[2] > 0 && v[3] >= 0 && v[4] > 0 && v[4] < now) s[k] = v;
   });
   if (!Object.keys(s).length) throw new Error('score');
   return { id: p.id, key: p.key, name: name, hero: String(p.hero || '').replace(/[^a-z]/g, '').slice(0, 20), s: s };

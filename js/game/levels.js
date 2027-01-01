@@ -33,11 +33,12 @@ const GameLevels = (() => {
       for (const b of ids) { const q = b.match(/^([A-Z])(\d)-(LIFT|LF|ST|IS|ES|BS|AS)$/); if (!q || q[1] !== k || q[3] !== t || q[2] === f) continue; const df = Math.abs(f - q[2]);
         const has = kind => G.adj[a]?.some(([v, e]) => v === b && e.kind === kind);
         if (lift) { if (has('lift')) adj[a].push({ to: b, kind: 'lift', t: 60 + 8 * (df - 1), m: 0, via: [a, b] });
-          const s = CORE[k] && `${k}${f}-${CORE[k]}`, s2 = CORE[k] && `${k}${q[2]}-${CORE[k]}`; if (s && G.nodes[s] && G.nodes[s2] && !key.has(s) && G.adj[s].some(([v, e]) => v === s2 && e.kind === 'stairs')) adj[a].push({ to: b, kind: 'stairs', t: 28 * df + (gap(G, a, s) + gap(G, b, s2)) / MPS, m: 0, via: [a, b] }); }
+          const c = L.core?.[k] || CORE[k], s = c && `${k}${f}-${c}`, s2 = c && `${k}${q[2]}-${c}`; if (s && G.nodes[s] && G.nodes[s2] && !key.has(s) && G.adj[s].some(([v, e]) => v === s2 && e.kind === 'stairs')) adj[a].push({ to: b, kind: 'stairs', t: 28 * df + (gap(G, a, s) + gap(G, b, s2)) / MPS, m: 0, via: [a, b] }); }
         else if (has('stairs')) adj[a].push({ to: b, kind: 'stairs', t: 28 * df, m: 0, via: [a, b] }); }
     }
     for (const id of ids) for (const e of adj[id]) e.from = id;
-    return { st, adj, ids, G };
+    const B = { st, adj, ids, G }; if (L.gift || L.free) { const road = new Set(G.raw.buildings.filter(b => b.hidden || b.walkway).map(b => b.id)); B.gifts = {}; for (const id of ids) if (!road.has(st[id].b)) (B.gifts[st[id].b + st[id].f] ||= []).push(id); B.room = id => road.has(st[id].b) ? null : st[id].b + st[id].f; }
+    return B;
   }
   const edge = (B, a, b, kind) => B.adj[a].find(e => e.to === b && (!kind || e.kind === kind));
 
@@ -60,14 +61,15 @@ const GameLevels = (() => {
 
   // เดินตามเส้นที่วางไว้ทีละช่วง hops = [{to, kind}] คืนเวลารวม เหตุการณ์ และข้อที่ผิด (ถ้ามี)
   function run(B, L, hops) {
-    let at = L.from, t = 0; const got = new Set(), log = [];
-    for (let i = 0; i < hops.length; i++) { if (hops[i].take != null) { const r = collect(L, at, got).find(q => q.i === hops[i].take); if (!r) return { bad: true, t, log }; got.add(r.i); t += wait(r); log.push({ i, rule: r.i, at, sec: wait(r) }); const lim = L.rules.findIndex(q => q.is === 'limit' && t > q.sec + .5); if (lim >= 0) return { t, log, got, fail: { i, rule: lim, late: true } }; continue; } const e = edge(B, at, hops[i].to, hops[i].kind); if (!e) return { bad: true, t, log }; const w = wrong(B, L, e, got); if (w >= 0) return { t, log, got, fail: { i, rule: w, e } }; t += e.t; at = e.to;
+    let at = L.from, t = 0; const got = new Set(), log = [], seen = B.gifts && new Set([B.room(at)].filter(Boolean));
+    for (let i = 0; i < hops.length; i++) { if (hops[i].take != null) { const r = collect(L, at, got).find(q => q.i === hops[i].take); if (!r) return { bad: true, t, log }; got.add(r.i); t += wait(r); log.push({ i, rule: r.i, at, sec: wait(r) }); const lim = L.rules.findIndex(q => q.is === 'limit' && t > q.sec + .5); if (lim >= 0) return { t, log, got, fail: { i, rule: lim, late: true } }; continue; } const e = edge(B, at, hops[i].to, hops[i].kind); if (!e) return { bad: true, t, log }; const w = wrong(B, L, e, got); if (w >= 0) return { t, log, got, fail: { i, rule: w, e } }; t += e.t; at = e.to; if (seen && B.room(at)) seen.add(B.room(at));
       const lim = L.rules.findIndex(r => r.is === 'limit' && t > r.sec + .5); if (lim >= 0) return { t, log, got, fail: { i, rule: lim, e, late: true } }; }
-    const miss = goods(L).find(r => !r.opt && !got.has(r.i)); if (at !== L.to) return { t, log, got, fail: { i: hops.length - 1, rule: -1, short: true } }; if (miss) return { t, log, got, fail: { i: hops.length - 1, rule: miss.i, miss: true } };
-    return { t, log, got, ok: true };
+    const miss = goods(L).find(r => !r.opt && !got.has(r.i)); if (at !== L.to) return { t, log, got, seen, fail: { i: hops.length - 1, rule: -1, short: true } }; if (L.gift && seen.size < Object.keys(B.gifts).length) return { t, log, got, seen, fail: { i: hops.length - 1, rule: 0, miss: true, left: Object.keys(B.gifts).filter(k => !seen.has(k)) } }; if (miss) return { t, log, got, fail: { i: hops.length - 1, rule: miss.i, miss: true } };
+    return { t, log, got, seen, ok: true };
   }
   // หาเวลาที่น้อยที่สุดที่ทำได้จริง เริ่มจากเส้นที่วางไว้แล้วก็ได้ (ใช้กับคำใบ้)
   function solve(B, L, hops = []) {
+    if (L.gift) return tour(B, L, hops);
     const G0 = goods(L), got = new Set(); let at = L.from, t0 = 0;
     for (const h of hops) { if (h.take != null) { const r = collect(L, at, got).find(q => q.i === h.take); if (!r) return null; got.add(r.i); t0 += wait(r); continue; } const e = edge(B, at, h.to, h.kind); if (!e || wrong(B, L, e, got) >= 0) return null; t0 += e.t; at = e.to; }
     const mask = s => G0.reduce((m, r, i) => m | (s.has(r.i) ? 1 << i : 0), 0), full = G0.reduce((m, r, i) => m | (r.opt ? 0 : 1 << i), 0), key = (id, m) => id + '|' + m, k0 = key(at, mask(got)), D = { [k0]: t0 }, prev = {}, Q = [[t0, at, mask(got)]], lim = L.rules.find(x => x.is === 'limit');
@@ -81,11 +83,31 @@ const GameLevels = (() => {
     return null;
   }
 
+  // แวะครบทุกชั้นแล้วกลับ: ใช้เส้นที่พิสูจน์แล้วว่าสั้นที่สุด (L.route จาก draft/tools/tour22.py) ถ้าเดินออกนอกเส้นหรือแผนที่เปลี่ยน ค่อยจัดลำดับใหม่ด้วยการแทรกแล้วสลับ
+  function tour(B, L, hops) {
+    const key = h => h.to + h.kind, plan = (L.route || []).map(([to, kind]) => ({ to, kind: { w: 'walk', l: 'lift', s: 'stairs' }[kind] })), cost = list => { let at = L.from, t = 0; for (const h of list) { const e = edge(B, at, h.to, h.kind); if (!e) return null; t += e.t; at = e.to; } return t; };
+    if (plan.length && hops.every((h, i) => plan[i] && key(plan[i]) === key(h)) && run(B, L, plan).ok) return { t: cost(plan), hops: plan.slice(hops.length) };
+    const far = B.far ||= Object.fromEntries(B.ids.map(a => { const D = { [a]: 0 }, prev = {}, Q = [a]; while (Q.length) { let j = 0; for (let i = 1; i < Q.length; i++) if (D[Q[i]] < D[Q[j]]) j = i; const u = Q.splice(j, 1)[0]; for (const e of B.adj[u]) { const d = D[u] + e.t; if (D[e.to] == null || d < D[e.to] - 1e-9) { if (!Q.includes(e.to)) Q.push(e.to); D[e.to] = d; prev[e.to] = [u, e]; } } } return [a, { D, prev }]; }));
+    const at = hops.at(-1)?.to || L.from, seen = run(B, L, hops).seen; if (!seen) return null; const left = Object.keys(B.gifts).filter(k => !seen.has(k)), d = (a, b) => far[a].D[b] ?? 1e9, list = [at, L.to];
+    for (const k of left.sort((a, b) => Math.max(...B.gifts[b].map(i => d(at, i))) - Math.max(...B.gifts[a].map(i => d(at, i))))) { let v = 1e9, p = 1, n = B.gifts[k][0]; for (const id of B.gifts[k]) for (let i = 1; i < list.length; i++) { const c = d(list[i - 1], id) + d(id, list[i]) - d(list[i - 1], list[i]); if (c < v) { v = c; p = i; n = id; } } list.splice(p, 0, n); }
+    for (let go = true, n = 0; go && n < 40; n++) { go = false;
+      for (let i = 1; i < list.length - 2; i++) for (let j = i + 1; j < list.length - 1; j++) if (d(list[i - 1], list[j]) + d(list[i], list[j + 1]) < d(list[i - 1], list[i]) + d(list[j], list[j + 1]) - .01) { list.splice(i, j - i + 1, ...list.slice(i, j + 1).reverse()); go = true; }
+      for (let len = 1; len < 4; len++) for (let i = 1; i + len < list.length; i++) { const part = list.slice(i, i + len), rest = [...list.slice(0, i), ...list.slice(i + len)], off = d(list[i - 1], part[0]) + d(part.at(-1), list[i + len]) - d(list[i - 1], list[i + len]); for (let j = 1; j < rest.length; j++) if (d(rest[j - 1], part[0]) + d(part.at(-1), rest[j]) - d(rest[j - 1], rest[j]) < off - .01) { list.splice(0, list.length, ...rest.slice(0, j), ...part, ...rest.slice(j)); go = true; break; } } }
+    const out = []; for (let i = 1; i < list.length; i++) { const way = []; for (let v = list[i]; v !== list[i - 1]; v = far[list[i - 1]].prev[v][0]) way.unshift(far[list[i - 1]].prev[v][1]); out.push(...way.map(e => ({ to: e.to, kind: e.kind }))); }
+    return { t: cost([...hops, ...out]), hops: out };
+  }
+
+  /* ---------- ดาว: หนึ่งดวงต่อหนึ่งเงื่อนไข ง่าย 3 ปานกลาง 4 ยาก 5 เก็บสะสมข้ามรอบได้ ---------- */
+  // [ป้ายสั้น, คำอธิบาย, เงื่อนไข] over = เวลาเดินเทียบกับเส้นที่เร็วที่สุด hints/fails นับเฉพาะรอบนี้ เวลาที่ต้องทำได้ปัดขึ้นเป็นวินาที ให้ตรงกับนาฬิกาบนจอ
+  const clock = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`, within = (best, k) => { const t = Math.round(best * k); return [`ใน ${clock(t)}`, `เวลาเดินไม่เกิน ${clock(t)}`, x => Math.round(x.t) <= t]; };
+  const quests = (L, best) => [['ผ่าน', 'ผ่านด่าน', () => true], ...(L.gift ? [1.3, 1.15, 1.07, 1.02] : [1.15, 1]).map(k => within(best, k)), ...(L.gift || L.level === 'easy' ? [] : [['ไม่ใบ้', 'ไม่ใช้คำใบ้ในรอบนี้', x => !x.hints]]), ...(L.gift || L.level !== 'hard' && L.level !== 'special' ? [] : [['ไม่พลาด', 'ไม่ผิดเงื่อนไขในรอบนี้', x => !x.fails]])], full = L => ({ easy: 3, normal: 4 })[L.level] || 5;
+  const earn = (L, t, best, hints = 0, fails = 0) => quests(L, best).reduce((m, [, , f], i) => m | (f({ t, hints, fails }) ? 1 << i : 0), 0), count = m => { let n = 0; for (; m; m >>= 1) n += m & 1; return n; };
+
   /* ---------- คะแนน เต็ม 1000 ---------- */
   const PAR = { easy: 30, normal: 60, hard: 100, special: 130 }, FIRST = [100, 60, 30];
   function score(L, t, best, tries, think, hints) {
-    const over = Math.max(0, t / best - 1), road = over < .004 ? 800 : Math.max(200, Math.round(800 * (1 - over * 1.6))), first = FIRST[tries - 1] || 0, par = PAR[L.level], quick = Math.round(100 * Math.max(0, Math.min(1, (3 * par - think) / (2 * par)))), cost = 50 * hints;
-    const sum = Math.max(100, road + first + quick - cost); return { road, first, quick, cost, sum, stars: sum >= 900 ? 3 : sum >= 650 ? 2 : 1 };
+    const over = Math.max(0, t / best - 1), road = over < .004 ? 800 : Math.max(200, Math.round(800 * (1 - over * 1.6))), first = FIRST[tries - 1] || 0, par = L.par || PAR[L.level], quick = Math.round(100 * Math.max(0, Math.min(1, (3 * par - think) / (2 * par)))), cost = 50 * hints;
+    const sum = Math.max(100, road + first + quick - cost); return { road, first, quick, cost, sum };
   }
 
   const NAMES = {
@@ -93,7 +115,7 @@ const GameLevels = (() => {
     'N-T': 'หัวบันได', 'N-V': 'ระเบียงสิริฯ', 'N-CAFE': 'กาแฟฮักน่าน', 'N-SHOP': 'ร้านสวัสดิการ', 'N-B': 'สามแยกกลาง', 'N-O': 'หน้าผ่าตัด', 'N-Y': 'แยกตึก 40 ปี', 'N-R': 'แยกประชารักษ์', 'N-RV': 'แยกวันน่าน', 'N-XJ': 'แยกหอพระ', 'N-SH1': 'ร้านหน้าวันน่าน', 'N-DJ': 'หน้าทันตกรรม', 'N-UR': 'ใต้โภชนาการ', 'N1-N': 'แยกนันทะ', 'N-R3': 'ประตู 3', 'N-R1': 'ประตูหลังสิริฯ', 'S1-RE': 'สุดระเบียงหลัง', 'S1-EF': 'ข้างตู้ ATM',
     'W-X': 'แยกจอดรถ', 'W-RD': 'หน้าบุญยงค์', 'W-C': 'แยกฉุกเฉิน', 'W-N': 'หน้าอายุรกรรม', 'E-NE': 'ถนนหลังฉุกเฉิน', 'E-CP': 'หน้าลานจอด', 'E-DROP': 'จุดส่งผู้ป่วย', 'E-BY': 'หน้าบ้านลุงหมอ', 'E1-ER': 'ห้องฉุกเฉิน', 'E1-PMC': 'คลินิก PMC', 'E1-HD': 'โถงฉุกเฉิน', 'C1-DOOR': 'อาคารจอดรถ', 'I1-ICU': 'ICU อายุรกรรม',
     'R1-DESK': 'โถงรังสี', 'R1-JC': 'กลางตึกรังสี', 'R1-XR': 'เอกซเรย์', 'R1-WC': 'ทางไปฉุกเฉิน', 'R4-LAB': 'ห้องเจาะเลือด', 'R4-DONOR': 'บริจาคเลือด', 'R4-MEET': 'ห้องประชุมรังสี', 'S5-MT5': 'ห้องประชุมใหญ่',
-    'G-R': 'หัวทางลาด', 'G-M': 'สวนกลาง', 'G-L': 'มุมสวน', 'G-W': 'ข้างวันน่าน', 'L-LC': 'ศูนย์การเรียนรู้', 'K-GATE': 'ประตู 4', 'K-J': 'ป้อมยาม', 'K-RD': 'ถนนหลังนันทะ', 'T1-J': 'โถงนันทะ', 'P1-J': 'โถงประชารักษ์', 'G-T': 'ทางลาดนันทะ',
+    'G-R': 'หัวทางลาด', 'G-M': 'สวนกลาง', 'G-L': 'มุมสวน', 'G-W': 'ข้างวันน่าน', 'L-LC': 'ศูนย์การเรียนรู้', 'K-GATE': 'ประตู 4', 'K-J': 'ป้อมยาม', 'K-RD': 'ถนนหลังนันทะ', 'T1-J': 'โถงนันทะ', 'P1-J': 'โถงประชารักษ์', 'G-T': 'ทางลาดนันทะ', 'S4-ADM': 'ห้องผู้บริหาร', 'D1-PT': 'กายภาพ', 'S1-GP': 'โรคทั่วไป', 'J1-REH': 'คลินิกฟื้นฟู', 'P1-DOOR': 'ประชารักษ์', 'Y1-DOOR': 'ตึก 40 ปี', 'S2-EYE': 'คลินิกตา', 'V1-DOOR': 'วันน่าน',
   };
   for (let f = 1; f < 8; f++) Object.assign(NAMES, { [`S${f}-LIFT`]: 'ลิฟต์สิริฯ', [`R${f}-LIFT`]: 'ลิฟต์รังสี', [`O${f}-LIFT`]: 'ลิฟต์ผ่าตัด', [`E${f}-LF`]: 'ลิฟต์ฉุกเฉิน', [`I${f}-LIFT`]: 'ลิฟต์อายุรกรรม', [`Y${f}-LIFT`]: 'ลิฟต์ 40 ปี', [`P${f}-LIFT`]: 'ลิฟต์ประชารักษ์', [`T${f}-LIFT`]: 'ลิฟต์นันทะ', [`V${f}-LIFT`]: 'ลิฟต์วันน่าน', [`O${f}-ST`]: 'บันไดผ่าตัด', [`P${f}-ES`]: 'บันไดประชารักษ์', [`Y${f}-ES`]: 'บันได 40 ปี', [`Y${f}-ST`]: 'บันได 40 ปี', [`P${f}-ST`]: 'บันไดประชารักษ์', [`V${f}-ST`]: 'บันไดวันน่าน', [`S${f}-ES`]: 'บันไดสิริฯ' });
 
@@ -118,6 +140,15 @@ const GameLevels = (() => {
     { id: 15, level: 'hard', from: 'T1-J', to: 'S5-MT5', at: ['T1-J', 'T[1234]-LIFT', 'T3-PRI', 'N3-W', 'N1-N', 'N1-W', 'N-DJ', 'G-T', 'G-L', 'G-M', 'G-R', 'P[1234]-LIFT', 'Y[1234]-LIFT', 'N3-Y', 'N2-Y', 'N-Y', 'N-SH1', 'N-XJ', 'N-O', 'N-CAFE', 'N-V', 'S[12345]-LIFT', 'S5-MT5', 'S1-RE', 'R[134]-LIFT', 'R4-MEET', 'R4-LAB', 'N3-SC', 'N2-SC'], rules: [{ is: 'pick', at: 'N-SH1' }, { is: 'pick', at: 'R4-MEET' }, { is: 'tell', at: 'Y3-LIFT' }, { is: 'nostairs' }, { is: 'shut', at: ['N3-SC'] }] },
     { id: 16, level: 'special', from: 'V3-URO', to: 'E2-NICU', max: 95, at: ['V3-URO', 'V[23]-LIFT', 'V[23]-ST', 'N[23]-C', 'N[23]-AS', 'N[23]-R', 'Y[23]-LIFT', 'Y[23]-ST', 'P[23]-LIFT', 'P[23]-ES', 'N[23]-Y', 'D2-DENT', 'O[123]-ST', 'O3-OR', 'N2-LB', 'N[23]-SC', 'S[1234]-LIFT', 'S3-SUR', 'S2-PED', 'R3-SCOPE', 'W[23]-C', 'W[23]-N', 'W2-X', 'W-X', 'W-N', 'N-CAFE', 'I[123]-LIFT', 'E[23]-LF', 'E2-NICU'], names: { 'V3-URO': 'หอทางเดินปัสสาวะ', 'E2-NICU': 'จุดลงเรือ', 'N2-C': 'ที่นั่งพัก', 'N3-C': 'ที่นั่งพัก', 'N2-LB': 'หัวทางเชื่อมยาว', 'W2-X': 'ท้ายทางเชื่อมยาว' },
       rules: [{ is: 'flood', all: true }, { is: 'nolift' }, { is: 'pick', at: 'P3-LIFT', gate: 'stairs', opt: true }, { is: 'pick', at: 'S3-SUR', gate: 'dark', dark: ['N2-LB', 'W2-X'], opt: true }, { is: 'pick', at: 'D2-DENT' }] },
+    // ด่านง่ายชุดใหม่ และด่าน Extra 2
+    { id: 17, level: 'easy', from: 'S1-DROP', to: 'S4-ADM', at: ['S1-DROP', 'S1-PE', 'S1-XA', 'S1-FW', 'S1-FX', 'S[12345]-LIFT', 'S[1234]-ES', 'S4-ADM', 'R1-EX'], rules: [{ is: 'nolift' }] },
+    { id: 18, level: 'easy', from: 'N-SHOP', to: 'D1-PT', at: ['N-SHOP', 'N-CAFE', 'N-B', 'N-O', 'N-Y', 'N-R', 'N-XJ', 'N-RV', 'N-DJ', 'N-SH1', 'Y1-DOOR', 'P1-J', 'G-R', 'G-M', 'D1-PT', 'N-V'], rules: [{ is: 'avoid', at: ['N-Y'] }] },
+    { id: 19, level: 'easy', from: 'S1-GP', to: 'E1-PMC', at: ['S1-GP', 'S1-XA', 'S1-JC', 'S1-LIFT', 'R1-EX', 'N-LN', 'N-R1', 'N-V', 'N-CAFE', 'N-B', 'W-X', 'W-RD', 'W-C', 'R1-JC', 'R1-WC', 'E1-PMC'], rules: [{ is: 'dry' }] },
+    { id: 20, level: 'easy', from: 'J1-REH', to: 'P1-DOOR', at: ['J1-REH', 'N-O', 'N-Y', 'N-R', 'N-XJ', 'N-SH1', 'N-DJ', 'G-R', 'G-M', 'G-L', 'P1-J', 'P1-DOOR', 'Y1-DOOR', 'N-RV', 'V1-DOOR'], rules: [{ is: 'tell', at: 'N-DJ' }, { is: 'avoid', at: ['N-R'] }] },
+    { id: 21, level: 'easy', from: 'N-CAFE', to: 'S2-EYE', at: ['N-CAFE', 'N-V', 'S1-FW', 'S1-PE', 'S1-XA', 'S1-JC', 'S1-PHARM', 'S[12]-LIFT', 'S2-EYE', 'N-LN', 'R1-EX', 'N-R1', 'O[12]-ST', 'N2-SC'], rules: [{ is: 'pick', at: 'S1-PHARM' }, { is: 'nostairs' }] },
+    { id: 22, level: 'special', gift: true, par: 900, max: 120, core: { Y: 'ES', P: 'ES', V: 'ST' }, from: 'S1-PE', to: 'S1-PE', at: ['S1-PE','S[12345]-LIFT','R[134]-LIFT','E[1234]-LF','C1-DOOR','B1-DOOR','I[1234567]-LIFT','O[124]-LIFT','O[1234]-ST','Y[12345]-LIFT','P[12345]-LIFT','T[1234]-LIFT','L-LC','V[12345]-LIFT','U[123]-ST','D[12]-ST','H2-DOOR','H1-DOOR','J1-DOOR','S1-FW','S1-XA','N-V','N-CAFE','N-B','W-X','W-RD','W-C','W-N','N-O','N-Y','N-R','N-XJ','N-HC','N-HJ','S1-RE','S1-EF','N-RV2','N-DJ','N-UR','N1-N','G-R','G-M','G-L','G-T','G-W','G-E','K-LC','K-RD','N2-SC','N2-Y','N2-R','N2-A','N2-C','N2-W','N2-N','N2-LB','W2-X','W2-N','W2-C','N3-SC','N3-Y','N3-R','N3-C','N3-W','N3-N','W3-C','W3-N','N4-Y','N4-R','N4-O','N4-C','N4-W','N4-N','W4-C','W4-N','U2-RT','E1-PMC','E1-J'], names: { 'S1-PE': 'หน้าตึกสิริเวช' }, rules: [{ is: 'gift' }],
+      // เส้นที่เร็วที่สุด พิสูจน์แล้วด้วย draft/tools/tour22.py (51:43 นาที) ใช้เทียบคะแนนและให้คำใบ้ ไม่แสดงให้ผู้เล่นเห็น
+      route: [['S1-XA','w'],['S1-RE','w'],['N-HC','w'],['H2-DOOR','w'],['N-HC','w'],['H1-DOOR','w'],['N-XJ','w'],['N-HJ','w'],['J1-DOOR','w'],['N-HJ','w'],['N-R','w'],['Y1-LIFT','w'],['N-R','w'],['P1-LIFT','w'],['N-DJ','w'],['D1-ST','w'],['D2-ST','s'],['D1-ST','s'],['N-DJ','w'],['N-UR','w'],['U1-ST','w'],['U2-ST','s'],['U3-ST','s'],['N3-N','w'],['T3-LIFT','w'],['T4-LIFT','s'],['T2-LIFT','l'],['T1-LIFT','s'],['G-T','w'],['K-RD','w'],['K-LC','w'],['L-LC','w'],['K-LC','w'],['G-E','w'],['G-W','w'],['V1-LIFT','w'],['V2-LIFT','l'],['V4-LIFT','l'],['V5-LIFT','l'],['V3-LIFT','l'],['N3-C','w'],['N3-R','w'],['P3-LIFT','w'],['N3-R','w'],['Y3-LIFT','w'],['Y5-LIFT','l'],['Y2-LIFT','l'],['N2-R','w'],['P2-LIFT','w'],['P5-LIFT','l'],['P4-LIFT','l'],['N4-R','w'],['Y4-LIFT','w'],['N4-Y','w'],['N4-O','w'],['O4-ST','w'],['O3-ST','s'],['O2-ST','s'],['O1-ST','s'],['N-B','w'],['N-CAFE','w'],['R1-LIFT','w'],['W-C','w'],['E1-J','w'],['W-C','w'],['W-RD','w'],['B1-DOOR','w'],['C1-DOOR','w'],['W-X','w'],['W-N','w'],['I1-LIFT','w'],['I2-LIFT','s'],['I3-LIFT','s'],['I7-LIFT','l'],['I6-LIFT','s'],['I5-LIFT','s'],['I4-LIFT','s'],['W4-N','w'],['W4-C','w'],['E4-LF','w'],['E2-LF','l'],['E3-LF','l'],['W3-C','w'],['R3-LIFT','w'],['R4-LIFT','s'],['S5-LIFT','w'],['S4-LIFT','s'],['S3-LIFT','s'],['S2-LIFT','s'],['S1-LIFT','s'],['S1-XA','w'],['S1-PE','w']] },
   ];
 
   // เนื้อเรื่อง: who = คนฝากงาน, say = บทเปิด, carry = ของติดตัวตั้งแต่เริ่ม, buddy = คนที่ไปด้วย, goal/win = คนรอปลายทาง
@@ -155,9 +186,31 @@ const GameLevels = (() => {
       rules: [{ text: 'รับดอกไม้ที่ร้านหน้าวันน่าน', get: 'ได้ช่อดอกชมพูภูคา สวยจนไม่อยากให้ใคร', item: 'flower', npc: 'auntie' }, { text: 'ยืมไมค์ที่ห้องประชุมรังสี ชั้น 4', get: 'ฮัลโหล เทสต์! เสียงดังไปถึงอาคารจอดรถ', item: 'mic', npc: 'farmer' }, { text: 'แวะชวนพี่เวรดึก ตึก 40 ปี ชั้น 3', get: 'พี่เวรดึกฝากนับถอยหลังเผื่อด้วยหนึ่งเสียง', npc: 'nurse', chat: ['ปีใหม่แล้วนะพี่!', 'อยู่เวรจ้า ฝากนับด้วย'] }, { text: 'แบกต้นคริสต์มาส ห้ามผ่านบันได', no: 'ตุ้บ! ลูกบอลสีทองกลิ้งลงบันไดไปเคานต์ดาวน์ก่อนแล้ว' }, { text: 'ทางเชื่อมชั้น 3 สิริฯ ไปผ่าตัด ปิดติดไฟ', no: 'แปล๊บ! ไฟกะพริบพันตัวเรา สวยกว่าต้นคริสต์มาสอีก', npc: 'farmer' }] },
     16: { title: 'น้ำท่วมใหญ่ รพ.น่าน', sky: 'storm', who: 'medic', name: 'พี่กู้ชีพ (เสียงจากวิทยุ)', say: ['คุณหมอ! น้ำท่วมชั้น 1 มิดแล้ว ไฟก็ดับทั้ง รพ. เหลือแต่วิทยุกับมาม่าสองซอง', 'ช่วยเข็นคุณตาจากวันน่านสันติสุข ชั้น 3 ไปลงเรือที่ตึกฉุกเฉิน ชั้น 2 ที!'], buddy: 'grandpa', coat: true, boat: [-9.5, 51], goal: ['medic', 'ทีมเรือกู้ภัย'], win: 'ลงเรือครบทุกคน! คุณตาขอพายเอง บอกว่าสมัยหนุ่มๆ เป็นแชมป์แข่งเรือเมืองน่าน',
       rules: [{ text: 'ชั้น 1 น้ำท่วมมิด ห้ามลงไป', no: 'บุ๋งๆๆ! ปลานิลว่ายสวนมา ยกครีบไหว้คุณหมอหนึ่งที' }, { text: 'ไฟดับ ลิฟต์หยุดทุกตัว', no: 'กดลิฟต์จนนิ้วล็อก ลิฟต์ก็ยังหลับสนิท ไฟดับอยู่นะคุณหมอ' }, { text: 'รถเข็นขึ้นลงบันไดต้องมีทีมเปล รออยู่ที่ประชารักษ์ ชั้น 3', no: 'รถเข็นมองบันได บันไดมองรถเข็น ยังไม่มีทีมเปล แล้วใครจะยก?', get: 'ทีมเปลมาแล้ว! กล้ามแน่นจนเสื้อขอลาพัก', crew: ['medic', 'medic'], npc: 'medic' }, { text: 'ทางเชื่อมยาวชั้น 2 มืดสนิท จะผ่านต้องมีไฟฉายจากศัลยกรรม สิริฯ ชั้น 3', no: 'มืดตึ๊ดตื๋อ! คุณหมอทักทายเสาไปสามต้น นึกว่าพี่เวร', get: 'ได้ไฟฉายแล้ว! สว่างจนเห็นลายมือหมอชัด แต่ก็ยังอ่านไม่ออก', item: 'torch', npc: 'nurse' }, { text: 'รับเสื้อชูชีพที่ทันตกรรม ชั้น 2 ก่อนลงเรือ', get: 'หมอฟันเป่าลมให้ครบทุกตัว แก้มยังป่องอยู่เลย', item: 'vest', npc: 'pharm' }] },
+    17: { title: 'อัลปากาสมัครงาน', sky: 'sun', who: 'alpaca', name: 'น้องอัลปากา', say: ['ได้ข่าวว่า รพ.น่าน รับพนักงานต้อนรับขนนุ่ม หนูมาสมัครค่ะ!', 'พาหนูไปห้องผู้บริหาร สิริฯ ชั้น 4 หน่อย หนูหวีขนมาสามชั่วโมงแล้ว'], buddy: 'alpaca', goal: ['nurse', 'กรรมการสัมภาษณ์'], win: 'รับเลย! ตำแหน่งหมอนข้างประจำ รพ.',
+      rules: [{ text: 'อัลปากาขนฟู เข้าลิฟต์ไม่ได้', no: 'ประตูลิฟต์ปิดไม่ลง ขนเต็มตู้ คนข้างในจามพร้อมกันเจ็ดคน' }] },
+    18: { title: 'ดอกไม้ของใครเอ่ย', sky: 'sun', who: 'dog', name: 'น้องหมาส่งดอกไม้', say: ['โฮ่ง! มีคนฝากช่อนี้ไปให้พี่กายภาพ แต่ไม่ยอมบอกชื่อ', 'ใบ้ให้นิดเดียว เขาปวดหลังแค่วันที่พี่คนนั้นเข้าเวร'], carry: 'flower', goal: ['rabbit', 'พี่กายภาพ'], win: 'พี่กายภาพยิ้มหวาน แล้วสั่งให้คนส่งทำท่าแพลงก์เพิ่มสามเซต',
+      rules: [{ text: 'ห้ามผ่านแยกตึก 40 ปี แฟนเก่านั่งอยู่', no: 'แฟนเก่าเงยหน้ามาพอดี "ให้เราเหรอ?" เงียบกันทั้งระเบียง', npc: 'auntie' }] },
+    19: { title: 'ไอติมละลายแล้ว', sky: 'sun', who: 'nurse', name: 'พี่พยาบาล', say: ['แดดน่านวันนี้ทอดไข่ได้ พี่ๆ คลินิก PMC ร้องหาไอติมกันแล้ว', 'รีบหน่อยนะ รสกะทิเริ่มทำหน้าเศร้าแล้ว'], carry: 'icecream', goal: ['penguin', 'พี่ PMC'], win: 'ยังเป็นก้อนอยู่! พี่ PMC กินหมดก่อนเราพูดคำว่า "ไอ"',
+      rules: [{ text: 'แดดจัด ห้ามเดินทางสีฟ้ากลางแจ้ง', no: 'แหมะ! ไอติมกลายเป็นน้ำกะทิ มดเดินมาต่อแถวรับบัตรคิว' }] },
+    20: { title: 'ผอ. แมวตรวจงาน', sky: 'sun', who: 'cat', name: 'ผอ. แมวส้ม', say: ['เมี้ยว วันนี้เราจะเดินตรวจตึก ถือแฟ้มตามมา', 'ตรวจเสร็จแล้วส่งเราที่ประชารักษ์ มีกล่องลังใหม่ ต้องรีบไปนั่งทดสอบ'], buddy: 'cat', goal: ['nurse', 'พี่ประชารักษ์'], win: 'ผ่านการตรวจ! ผอ. แมวให้คะแนนกล่องลังเต็มสิบ ส่วนเราได้แปด',
+      rules: [{ text: 'แวะให้หมอฟันดูเขี้ยว หน้าทันตกรรม', get: 'เขี้ยวสวยมาก แต่ไม่ยอมอ้าปากให้ดูรอบสอง', npc: 'pharm', act: 'ดูเขี้ยว', chat: ['อ้าปากหน่อยครับ ผอ.', 'เมี้ยว... (ไม่อ้า)'] }, { text: 'ห้ามผ่านแยกประชารักษ์ เจ้าด่างนอนอยู่', no: 'โฮ่ง! ผอ. แมวขึ้นไปนั่งบนหลังตู้ สั่งงานต่อจากตรงนั้น', npc: 'dog' }] },
+    21: { title: 'คุณยายหาแว่น', sky: 'sun', who: 'granny', name: 'คุณยาย', say: ['ยายมีนัดคลินิกตา แต่แว่นหายไปไหนไม่รู้', 'น่าจะลืมไว้ที่ห้องยา แวะดูให้ยายหน่อยนะหลาน'], buddy: 'granny', goal: ['doctor', 'หมอตา'], win: 'หมอตาถามว่า "แล้วอันที่อยู่บนหัวล่ะครับ?" ยายมีแว่นสามอันแล้ว',
+      rules: [{ text: 'แวะหยิบแว่นที่ห้องยา สิริฯ ชั้น 1', get: 'เจอแว่นแล้ว! ยายบอกว่ากรอบสวยกว่าของยายอีก', item: 'glasses', npc: 'pharm' }, { text: 'พารถเข็นไปด้วย ห้ามผ่านบันได', no: 'กึก กึก กึก! ยายมองไม่เห็นบันได แต่รู้สึกครบทุกขั้น' }] },
+    22: { title: 'ผู้ใหญ่ใจดี', sky: 'sun', who: 'elephant', name: 'ผู้ใหญ่ใจดี (ตัวใหญ่จริง)', say: ['สวัสดีปีใหม่! ผมเอาของมาแจกเจ้าหน้าที่ รพ.น่าน ทุกคน ทุกตึก ทุกชั้น', 'เริ่มที่หน้าตึกสิริเวช แจกครบแล้วกลับมาเจอกันที่เดิม เร็วแค่ไหนดี?'], carry: 'gift', buddy: 'elephant', goal: ['nurse', 'หน้าตึกสิริเวช'], win: 'แจกครบทุกชั้น! ยิ้มกันทั้ง รพ. ส่วนขาเราขอลาพักร้อน',
+      rules: [{ text: 'แจกให้ครบทุกตึก ทุกชั้น แล้วกลับมาที่เดิม แค่เดินผ่านก็แจกให้เอง', no: 'ยังแจกไม่ครบ', item: 'gift' }] },
   };
   for (const L of LEVELS) { const S = STORY[L.id], R = L.rules; Object.assign(L, S, { rules: R.map((r, i) => ({ ...r, ...S.rules[i] })) }); }
 
-  return { graph, board, run, solve, score, edge, goods, collect, wait, expand, NAMES, LEVELS, PAR, MPS };
+  // ลำดับที่เล่น: ง่ายไปยากในแต่ละระดับ (จำนวนช่วง + เงื่อนไขละ 3 + นาทีที่ใช้ draft/tests/game.js ตรวจให้) id เดิมไม่เปลี่ยน คะแนนเก่าจึงยังอยู่
+  const ORDER = [1, 2, 17, 3, 18, 19, 4, 20, 21, 5, 6, 8, 9, 10, 7, 11, 12, 14, 13, 15];
+  const PATH = ORDER.map(id => LEVELS.find(l => l.id === id)), EXTRA = LEVELS.filter(l => l.level === 'special'); PATH.forEach((l, i) => { l.no = i + 1; l.tag = `ด่าน ${i + 1}`; }); EXTRA.forEach((l, i) => { l.no = i + 1; l.tag = `Extra ${i + 1}`; }); LEVELS.sort((a, b) => (a.level === 'special') - (b.level === 'special') || a.no - b.no);
+
+  // โหมดเดินอิสระ: ทุกอาคารทุกชั้นที่มีทางเดิน จุดที่ชิดกันเกินไป (ไม่ถึง 6 เมตร) รวมเหลือจุดเดียว
+  function roam(G) {
+    const X = EXTRA.find(l => l.gift), ids = new Set(expand(X.at)); for (const n of G.raw.nodes) { if (!G.nodes[n.id] || !G.adj[n.id].length || ids.has(n.id) || !['poi', 'entry'].includes(n.type) || SKIP.includes(n.id)) continue; if (![...ids].some(i => { const m = G.nodes[i]; return m.floor === n.floor && Math.hypot(m.x - n.x, m.y - n.y) < 6; })) ids.add(n.id); }
+    return { id: 99, free: true, level: 'easy', tag: 'Free Style', title: 'เดินเล่นทั่ว รพ.', sky: 'sun', from: 'S1-PE', to: '', at: [...ids], max: X.max, core: X.core, names: X.names, rules: [] };
+  }
+
+  return { graph, board, roam, run, solve, tour, score, quests, full, earn, count, edge, goods, collect, wait, expand, NAMES, LEVELS, PATH, EXTRA, PAR, MPS };
 })();
 if (typeof module !== 'undefined') module.exports = GameLevels;

@@ -10,7 +10,7 @@ const GameCloud = (() => {
   // ข้อมูลจากเครื่องอื่นเชื่อไม่ได้ ตรวจทุกช่องก่อนใช้
   function tidy(r) {
     if (!r || typeof r.id !== 'string' || typeof r.name !== 'string') return null; const scores = {}, name = [...r.name.replace(/\s+/g, ' ').trim()].slice(0, 12).join(''); if (!name) return null;
-    for (const [k, a] of Object.entries(r.s || {})) if (/^\d{1,2}$/.test(k) && Array.isArray(a) && num(a[0], 0, 1000)) scores[k] = { score: Math.round(num(a[0], 0, 1000)), stars: Math.round(num(a[1], 0, 3)), t: num(a[2], 0, 1e5), think: num(a[3], 0, 1e6), at: num(a[4], 0, 1e14) };
+    for (const [k, a] of Object.entries(r.s || {})) if (/^\d{1,2}$/.test(k) && Array.isArray(a) && num(a[0], 0, 1000)) scores[k] = { score: Math.round(num(a[0], 0, 1000)), stars: Math.round(num(a[1], 0, 5)), t: num(a[2], 0, 1e5), think: num(a[3], 0, 1e6), at: num(a[4], 0, 1e14) };
     return Object.keys(scores).length ? { id: r.id.slice(0, 40), name, hero: String(r.hero || '').slice(0, 20), scores, s: r.s } : null;
   }
   const take = a => { rows = a.map(tidy).filter(Boolean); last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(rows.map(({ id, name, hero, s }) => ({ id, name, hero, s })))); } catch {} };
