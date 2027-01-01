@@ -478,6 +478,7 @@ const Campus = (() => {
   $('cPan').onclick = $('cTurn').onclick = e => { C.turn = e.currentTarget.id === 'cTurn'; controls(); A().tip(C.turn ? L('ลากเพื่อหมุนภาพ', 'Drag to turn the map') : L('ลากเพื่อเลื่อนภาพ', 'Drag to move the map'), 1800); };
   $('mWalk').onclick = () => { A().S.wheel = false; render(); }; $('mWheel').onclick = () => { A().S.wheel = true; render(); };
   $('cTour').onclick = () => A().tour(C.from, C.to, C.way);
+  $('flatLab').onclick = $('cFlat').onclick = () => { const s = C.from && C.to && !C.pick ? steps() : null; Map2D.open(s?.length ? { steps: s, at: C.from, dest: C.to } : { b: C.b || C.from && n(C.from).building || 'SIRI', f: C.f, choose }); };
   $('cGo').onclick = () => A().launch(C.from, C.to); $('cSteps').onclick = () => A().launch(C.from, C.to, true);
   return { open, home, back() { render(true); }, paint() { if (!$('campus').hidden && A()?.map) render(false, true); }, get idle() { return !$('campus').hidden && ui() === 'home' && !C.b; }, get debug() { return { wanted, first(x, y) { const r = $('c3').getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), cam); const h = ray.intersectObjects(root.children, false).find(h => h.object.visible && (h.object.userData.b || h.object.userData.cap)); return h && A().bld(h.object.userData.b || h.object.userData.cap); }, scene, cam, cuts, rooms, night, path, tags }; }, get state() { return { ...C, mode: mode(), ui: ui(), gl: !!ren, open: opened() }; } };
 })();

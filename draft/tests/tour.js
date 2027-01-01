@@ -100,7 +100,7 @@ async function run(browser,w,h,lang,theme,reduced,extra) {
     const y=Math.floor(h*.4);
     for (let j=0;j<4;j++) {
       await p.mouse.move(w*.75,y);await p.mouse.down();await p.mouse.move(w*.25,y,{steps:4});await p.mouse.up();
-      await p.waitForFunction(()=>document.querySelector('#tMap g').getAttribute('transform').includes('rotate('+Tour.debug.eye.h+')'));
+      await p.waitForFunction(()=>document.querySelector('#tMap svg>g').getAttribute('transform').includes('rotate('+-Tour.debug.eye.h+')'));
       assert.ok(Math.abs(await p.evaluate(k=>Route.diff(Tour.debug.eye.h,k),(j+1)*90))<1);
     }
     await p.mouse.move(w*.75,y);await p.mouse.down();await p.mouse.move(w*.25,y);await p.mouse.up();

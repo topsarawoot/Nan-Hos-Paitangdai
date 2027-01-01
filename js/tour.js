@@ -445,26 +445,22 @@ window.Tour = (() => {
       }
       if (!paused && (motion || auto)) schedule();
     }
+    // แผนที่ย่อแบบเกม: เกาะตัวเรา หันหน้าขึ้นเสมอ ช่วงเดินต่อกันบนระดับเดียวอยู่แผ่นเดียวกัน
+    const runs=[]; let map2=null, run=null, tagAt=0;
+    for (const l of legs) if (l.kind==='walk') { if (!runs.at(-1)?.open) runs.push({open:true,legs:[]}); runs.at(-1).legs.push(l); } else if (runs.length) runs.at(-1).open=false;
+    const here=()=>{ const near=[motion?.l,legs[i],legs[i-1]].filter(l=>l?.kind==='walk'), l=near.find(l=>l.points.some(n=>n.floor===eye.floor)) || near[0]; return runs.find(r=>r.legs.includes(l)) || run || runs[0]; };
     function mini() {
-      if (mapFloor!==eye.floor) {
-        mapFloor=eye.floor;
-        const nodes=legs.flatMap(l=>l.points).filter(n=>n.floor===mapFloor);
-        const xs=nodes.map(n=>n.x), ys=nodes.map(n=>n.y);
-        const size=Math.max(16,Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))+14;
-        const x=(Math.min(...xs)+Math.max(...xs)-size)/2, y=(Math.min(...ys)+Math.max(...ys)-size)/2;
-        const plates=A.map.buildings.flatMap(b=>b.walkway ? [] : b.plates?.[mapFloor] || b.plates?.['*'] || []);
-        const line=(a,b)=>`M${a.x} ${a.y}L${b.x} ${b.y}`;
-        const paths=A.map.edges.filter(e=>e.kind==='walk' && !e.closed && !e.staff && !e.leave)
-          .map(e=>[A.node(e.from),A.node(e.to)]).filter(([a,b])=>a.floor===mapFloor && b.floor===mapFloor);
-        const route=legs.filter(l=>l.kind==='walk' && (l.a.floor===mapFloor || l.b.floor===mapFloor));
-        $('tMap').innerHTML=`<svg viewBox="${x} ${y} ${size} ${size}" aria-hidden="true">
-          ${plates.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}
-          <path class="tw" stroke-width="${size*.064}" d="${paths.map(p=>line(...p)).join('')}"/>
-          <path class="tr" stroke-width="${size*.042}" d="${route.map(l=>'M'+l.points.map(n=>n.x+' '+n.y).join('L')).join('')}"/>
-          <g><path d="M0 -3.6L2.5 2.5 0 1.5 -2.5 2.5Z"/></g></svg><b>${floor(mapFloor)}</b>`;
-        $('tMap').dataset.scale=size/27;
+      const M=$('tMap'), big=M.classList.contains('big'), r=here();
+      if (!M.lastElementChild) { M.innerHTML='<div></div><b></b>'; map2=null; }
+      if (mapFloor!==eye.floor) { mapFloor=eye.floor; M.lastChild.textContent=floor(mapFloor); }
+      if (!map2 || r!==run) {
+        run=r; const zs=[], pts=r ? r.legs.flatMap(l=>l.points) : [A.node(legs[0].a.id)];
+        for (const n of pts) if (!zs.some(z=>z.b===n.building && z.f===n.floor)) zs.push({b:n.building,f:n.floor});
+        map2=Map2D.view(M.firstChild,{zs,line:r ? r.legs.map(l=>l.points) : null,dest:legs.at(-1).b?.id || legs.at(-1).points.at(-1).id,follow:true,mute:!big}); tagAt=0;
       }
-      $('tMap').querySelector('g').setAttribute('transform',`translate(${eye.x} ${eye.y}) rotate(${eye.h}) scale(${$('tMap').dataset.scale})`);
+      if (map2.o.mute===big) { map2.o.mute=!big; tagAt=0; }
+      map2.look(eye.x,eye.y,eye.h,big ? 8.5 : 4.4);
+      if (performance.now()-tagAt>(big ? 120 : 1e9)) { tagAt=performance.now(); map2.tags(); }
     }
   }
   return {open,plan,environment,loadLooks,close:()=>session?.close(),get debug(){return session?.debug;}};

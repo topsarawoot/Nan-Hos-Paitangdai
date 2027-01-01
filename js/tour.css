@@ -25,13 +25,8 @@
 #tName img { width:32px; height:32px }
 #tMap { margin-left:auto; flex:none; position:relative; width:100px; height:116px; padding:3px 3px 19px; border-radius:20px; overflow:hidden }
 #tMap.big { position:absolute; right:0; top:0; width:min(76vw,300px); height:min(78vw,318px); padding-bottom:25px }
-#tMap svg { width:100%; height:100%; border-radius:16px; display:block; background:light-dark(#f5eff8,#24132b) }
-#tMap b { position:absolute; bottom:2px; left:50%; transform:translateX(-50%); padding:2px 10px; background:#4a2852; color:#fff; font-size:16px; line-height:1.2; border-radius:10px }
-#tMap rect { fill:light-dark(#e5d7ed,#4b3158) }
-#tMap path { fill:none; stroke-linecap:round; stroke-linejoin:round }
-#tMap .tw { stroke:light-dark(#fff,#765882) }
-#tMap .tr { stroke:light-dark(#73358e,#dbabff) }
-#tMap g path { fill:#bf134a; stroke:#fff; stroke-width:.55 }
+#tMap .m2 { border-radius:16px }
+#tMap > b { position:absolute; bottom:2px; left:50%; transform:translateX(-50%); padding:2px 10px; background:#4a2852; color:#fff; font-size:16px; line-height:1.2; border-radius:10px }
 #tWalk {
   position:relative; justify-self:center;
   width:100px; height:78px; display:grid; place-items:center; background:transparent;

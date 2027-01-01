@@ -44,47 +44,9 @@ const FLOORS = ['#7d3fb0', '#0a7a48', '#c04a00', '#1463c4', '#c2187a', '#6f5d00'
 const tone = (s, f) => g.lines[s.line]?.color || ftone(f ?? node(s.from).floor);
 
 /* ---------- แผนที่ 2 มิติ ---------- */
-// z = โซน {b: อาคาร, f: ชั้น} ทางเชื่อม (W) วาดเป็นภาพรวมทุกอาคาร tap = แตะห้องบนแผนที่ได้
-function mapSvg(z, { steps = [], at = null, head = null, dest = null, same = false, pos = null, tap = false } = {}) {
-  dest = pl(dest); at = pl(at); const B = bld(z.b), out = !!B.walkway, mine = B.plates[z.f] || B.plates['*'], box = out ? map.buildings.flatMap(b => b.plates[1]) : same ? Object.values(B.plates).flat() : mine;
-  const x0 = Math.min(...box.map(p => p[0])) - 2, x1 = Math.max(...box.map(p => p[0] + p[2])) + (out ? 8 : 2), y0 = Math.min(...box.map(p => p[1])) - (out ? 9 : .6), y1 = Math.max(...box.map(p => p[1] + p[3])) + (out ? 9 : .4);
-  const shut = closed(), ns = map.nodes.filter(n => inZ(n, z) && !n.at && !n.gone), k = out ? 1.7 : 1, on1 = n => out ? n.floor === 1 : inZ(n, z);
-  const plate = (p, c) => `<rect x="${p[0]}" y="${p[1]}" width="${p[2]}" height="${p[3]}" rx="2.400" fill="${c}"/>`;
-  // เส้นหนึ่งช่วงในโซนนี้ ถ้าข้ามไปโซนอื่นให้โผล่ออกไปนิดเดียว
-  const seg = (a, b) => { if (on1(a) && on1(b)) return `M${a.x} ${a.y}L${b.x} ${b.y}`; const [p, q] = inZ(a, z) ? [a, b] : [b, a]; if (!inZ(p, z)) return ''; const d = Math.hypot(q.x - p.x, q.y - p.y), t = Math.min(1, 4.5 / d), e = [p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t]; return p === a ? `M${a.x} ${a.y}L${e[0]} ${e[1]}` : `M${e[0]} ${e[1]}L${b.x} ${b.y}`; };
-  let o = out ? map.buildings.filter(b => !b.walkway).map(b => { const p = b.plates['*'][0]; return b.plates[1].map(q => plate(q, 'light-dark(#e3d1ea,#b99bc6)')).join('') + `<text x="${p[0] + p[2] / 2}" y="${p[1] < 46 ? p[1] - 2.5 : p[1] + p[3] + 7}" text-anchor="middle" font-size="6.5" font-weight="700" fill="light-dark(#4a2852,#f3e6f8)">${esc(sh(b))}</text>`; }).join('') : '';
-  o += mine.map(p => plate(p, '#d3b7dc')).join('');
-  if (!out) for (const h of bld(z.b)?.halls?.[z.f] || []) o += `<rect x="${h[0]}" y="${h[1]}" width="${h[2]}" height="${h[3]}" fill="#fff"/>`;
-  if (!out) for (const w of bld(z.b)?.wells?.[z.f] || []) o += `<rect x="${w[0]}" y="${w[1]}" width="${w[2]}" height="${w[3]}" rx="1" fill="#efe6f2" stroke="#9a7aa8" stroke-width=".25" stroke-dasharray="1 .7"/><text x="${w[0] + w[2] / 2}" y="${w[1] + w[3] / 2 + .8}" text-anchor="middle" font-size="2.200" fill="#6b4a7c">${esc(L('ช่องเปิด', 'Atrium'))}</text>`;
-  o += `<path d="${map.edges.filter(e => e.kind === 'walk' && !e.leave && (inZ(node(e.from), z) || inZ(node(e.to), z))).map(e => seg(node(e.from), node(e.to))).join('')}" stroke="#fff" stroke-width="3" stroke-linecap="square" fill="none"/>`;
-  if (!out) for (const h of bld(z.b)?.halls?.[z.f] || []) if (h[4]) o += `<text x="${h[0] + h[2] / 2}" y="${h[6] ?? h[1] + h[3] / 2}" text-anchor="middle" font-size="2.600" font-weight="600" fill="#6b4a7c">${esc(L(h[4], h[5]))}</text>`;
-  const works = map.edges.filter(e => e.leave && inZ(node(e.from), z) && inZ(node(e.to), z)); // เขตปิดปรับปรุง: เส้นประจาง มีคำกำกับหนึ่งที่
-  if (works.length) { const xs = works.flatMap(e => [node(e.from), node(e.to)]), mid = k => (Math.min(...xs.map(n => n[k])) + Math.max(...xs.map(n => n[k]))) / 2; o += `<path d="${works.map(e => seg(node(e.from), node(e.to))).join('')}" stroke="#8d7399" stroke-width=".7" stroke-dasharray="1.400 1.400" fill="none"/><g data-works><rect x="${mid('x') - L(10, 13)}" y="${mid('y') - 6}" width="${L(20, 26)}" height="5" rx="2.500" fill="#2d1736"/><text x="${mid('x')}" y="${mid('y') - 2.6}" text-anchor="middle" font-size="2.600" font-weight="700" fill="#fff">${L('ปิดปรับปรุง', 'Closed for works')}</text></g>`; }
-  const walked = steps.filter(s => s.kind === 'walk').map(s => { const u = node(s.from), v = node(s.to); return { s, d: s.edges.map(e => { let a = node(e.from), b = node(e.to); if ((b.x - a.x) * (v.x - u.x) + (b.y - a.y) * (v.y - u.y) < 0) [a, b] = [b, a]; return seg(a, b); }).join('') }; }).filter(w => w.d);
-  if (walked.length) o += walked.map(w => `<path d="${w.d}" stroke="${tone(w.s, z.f)}" stroke-width="${1.7 * k}" stroke-linecap="round" fill="none"/>`).join('') + `<path class="flow" d="${walked.map(w => w.d).join('')}" stroke="#fff" stroke-width="${.6 * k}" stroke-linecap="round" stroke-dasharray=".01 2" fill="none"/>`;
-  for (const e of map.edges.filter(e => (e.closed && !e.leave || shut.has(e.id)))) {
-    const a = node(e.from), b = node(e.to); if (!inZ(a, z) && !inZ(b, z)) continue;
-    const p = e.kind === 'walk' ? [(a.x + b.x) / 2, (a.y + b.y) / 2] : inZ(a, z) ? [a.x, a.y] : [b.x, b.y];
-    o += `<g data-shut><circle cx="${p[0]}" cy="${p[1]}" r="2.300" fill="#2d1736"/><path d="M${p[0] - 1} ${p[1] - 1}l2 2m0-2l-2 2" stroke="#fff" stroke-width=".7" stroke-linecap="round"/></g>`;
-  }
-  let hits = '';
-  for (const n of ns) {
-    if (n.type === 'junction') { const s = n.mark && n.id !== at && steps.find(s => s.to === n.id); if (s) o += `<circle cx="${n.x}" cy="${n.y}" r="${1.9 * k}" fill="#fff" stroke="${tone(s, z.f)}" stroke-width=".7"/><text x="${n.x}" y="${n.y + .85 * k}" text-anchor="middle" font-size="${2.3 * k}" font-weight="700" fill="#2d1736">${n.mark}</text>`; continue; }
-    const d = n.door_heading, inn = n.type !== 'poi' || n.id === at, [ox, oy] = inn ? [0, 0] : [Math.sin(d * Math.PI / 180) * 3.7, -Math.cos(d * Math.PI / 180) * 3.7];
-    const cx = n.x + ox, cy = n.y + oy, isShut = o.includes(`cx="${n.x}" cy="${n.y}" r="2.300"`), on = n.id === dest, end = g.adj[n.id].length === 1;
-    let tx = cx, ty = cy + 5, an = 'middle';
-    if (d === 0) ty = cy - 2.6; if (n.type === 'stairs') { tx = cx + 2.700; ty = cy + .9; an = 'start'; } if (n.type === 'entry') { tx = cx + 3; ty = cy + .9; an = 'start'; } if (n.type === 'poi' && d === 90 && !end) { tx = n.x + 6.500; ty = cy + .9; an = 'start'; }
-    if (n.type === 'lift' && d === 270) ty = cy - 3.200; if (out) { tx = cx; ty = cy - 4.6; an = 'middle'; }
-    if (n.lab) { tx = cx + n.lab[0]; ty = cy + n.lab[1]; an = n.lab[2] || 'middle'; } // ย้ายป้ายชื่อเมื่อห้องอยู่ชิดกัน
-    if (!isShut && n.id !== at) o += `<circle cx="${cx}" cy="${cy}" r="${(on ? 2.7 : 2) * k}" fill="${on ? '#7d3f9f' : '#4a2852'}"/><svg x="${cx - 1.35 * k}" y="${cy - 1.35 * k}" width="${2.7 * k}" height="${2.7 * k}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${I[n.icon || n.type]}</svg>`;
-    o += `<text x="${tx}" y="${ty}" text-anchor="${an}" font-size="${out ? 5 : '2.600'}" font-weight="${on ? 700 : 600}" fill="#2d1736" stroke="#d3b7dc" stroke-width=".7" stroke-linejoin="round" paint-order="stroke">${esc(sh(n))}</text>`;
-    if (tap) hits += `<rect class="hit" data-room="${n.id}" x="${cx - 6}" y="${Math.min(cy, ty) - 5}" width="12" height="13" rx="3" fill="transparent"/>`;
-  }
-  if (at && on1(node(at))) { const n = pos || node(at); o += `<g transform="translate(${n.x} ${n.y}) scale(${k})">${head == null ? '' : `<path d="M0 0L-3.200-6A6.800 6.800 0 0 1 3.200-6Z" transform="rotate(${head})" fill="#4a2852" opacity=".3"/>`}<circle r="2.200" fill="#fff"/><circle r="1.500" fill="#1f7fd6"/></g>`; }
-  return `<svg viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${L('แผนที่', 'Map of')} ${esc(zoneName(z))}" style="font-family:'Plex Thai',sans-serif">${o}${hits}</svg>`;
-}
+// ตัววาดอยู่ใน map2d.js ใช้ร่วมกันทุกหน้า
 const zoneName = (z, short) => { const b = bld(z.b); return b.walkway ? sh(b) : short ? fl(z.f) : L(`${b.short_th} ชั้น ${z.f}`, `${b.short_en}, Floor ${z.f}`); };
-function maps(el, zones, opt) { const one = new Set(zones.map(z => z.b)).size < 2; el.innerHTML = `<div class="fl${zones.length > 2 ? ' many' : ''}" style="--n:${zones.length}">${zones.map(z => `<div><b style="background:${ftone(z.f)}">${esc(zoneName(z, one))}</b>${mapSvg(z, opt)}</div>`).join('')}</div>`; }
+const maps = (el, zones, opt) => Map2D.maps(el, zones, opt);
 // โซนที่เส้นทางเดินผ่าน เรียงตามลำดับ
 function routeZones(steps) { const out = []; for (const s of steps) if (s.kind === 'walk') { const u = node(s.from), way = s.edges.flatMap(e => [node(e.from), node(e.to)]).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y)); for (const n of way) if (!out.some(z => inZ(n, z))) out.push(zone(n)); } return out; }
 
@@ -176,7 +138,7 @@ function plan(id) {
     $('list').innerHTML = S.steps.map(s => `<li>${ic(s.turn)}<span>${esc(s.title)}</span></li>`).join('');
     const note = notes(S.start, id, S.steps); $('note').hidden = !note; $('note').textContent = note;
   } else { $('sum').innerHTML = `<b>${L('ยังไม่มีทางไป', 'No route right now')}</b>`; $('list').innerHTML = ''; $('note').hidden = false; $('note').textContent = L('ทางที่ใช้ได้ปิดอยู่ทั้งหมด กรุณาสอบถามเจ้าหน้าที่ใกล้ตัว', 'Every route is closed. Please ask the nearest staff member.'); }
-  maps($('planMap'), ok ? routeZones(S.steps) : [zone(node(S.start)), ...(inZ(d, zone(node(S.start))) ? [] : [zone(d)])], { steps: S.steps, at: S.start, dest: id }); show('plan');
+  maps($('planMap'), ok ? routeZones(S.steps) : [zone(node(S.start)), ...(inZ(d, zone(node(S.start))) ? [] : [zone(d)])], { steps: S.steps, at: S.start, dest: id, tap: i => Map2D.open({ steps: S.steps, at: S.start, dest: id, i }) }); show('plan');
 }
 
 /* ---------- เสียงพูดตามภาษาของหน้าจอ ---------- */
@@ -236,7 +198,7 @@ function arrive() {
   speak(rise ? `${$('doneTitle').textContent} ${$('doneSub').textContent}` : L(`ถึง${d.name_th}แล้ว`, `You have arrived at ${nm(d)}`)); show('done');
 }
 function navMap() {
-  const s = S.steps[S.idx], z = s.edges?.some(e => bld(node(e.from).building).walkway || bld(node(e.to).building).walkway) ? { b: map.buildings.find(b => b.walkway).id, f: 1 } : zone(node(s.from)); $('navMap').hidden = !S.showMap; $('shot').style.visibility = S.showMap ? 'hidden' : ''; if (S.showMap) maps($('navMap'), [z], { steps: S.steps.slice(S.idx), at: leg.low ? null : s.from, head: s.h, dest: S.dest, pos: S.real ? spotOf(s) : null });
+  const s = S.steps[S.idx], z = s.edges?.some(e => bld(node(e.from).building).walkway || bld(node(e.to).building).walkway) ? { b: map.buildings.find(b => b.walkway).id, f: 1 } : zone(node(s.from)); $('navMap').hidden = !S.showMap; $('shot').style.visibility = S.showMap ? 'hidden' : ''; if (S.showMap) maps($('navMap'), [z], { steps: S.steps.slice(S.idx), at: leg.low ? null : s.from, head: s.h, dest: S.dest, pos: S.real ? spotOf(s) : null, up: true, one: true });
   $('bMap').innerHTML = ic(S.showMap ? 'cube' : 'map') + (S.showMap ? L('ลูกศร', 'Arrow') : L('แผนที่', 'Map')); $('bVoice').innerHTML = ic(S.voice ? 'voice' : 'mute') + (S.voice ? L('เสียงเปิด', 'Sound on') : L('เสียงปิด', 'Sound off')); $('bCam').innerHTML = ic(S.real ? 'cube' : 'camera') + (S.real ? L('จำลอง', '3D') : L('กล้อง AR', 'Camera'));
   $('bCam').hidden = !map.demo && S.real; $('auto').textContent = S.photo ? L('ถ่ายรูปใหม่', 'New photo') : S.real ? L('ตั้งทิศใหม่', 'Re-align') : L('เดินอัตโนมัติ', 'Auto walk'); $('auto').setAttribute('aria-pressed', S.auto && !S.real);
 }
@@ -883,7 +845,7 @@ if (window.claude?.use) claude.use('permissions').then(async p => { perm = p; tr
   $('dKeys').onclick = e => { const b = e.target.closest('button'); if (b) put(b.dataset.k); }; $('dGo').onclick = dial;
   box.onkeydown = e => { if (/^\d$/.test(e.key)) put(e.key); else if (e.key === 'Backspace') put('del'); else if (e.key === 'Enter' && !e.target.closest('a,button')) { e.preventDefault(); dial(); } };
   $('call').addEventListener('click', e => { if (!map || !gameOk()) return; e.preventDefault(); num = ''; draw(); box.classList.remove('no'); box.showModal(); }); }
-window.app = { tour, recent, visit, reach(id) { S.dest = id; S.steps = []; S.known = true; arrive(); }, forget() { store.set('recent', null); }, launch, notes, tie, rough, climb, shutNow, speedOf, pl, floorsOf, mapSvg, maps, routeZones, S, node, go, ic, nm, sh, fl, full, bld, show, route, ways, can, keep, speed, tone, ftone, zoneName, tip, scanSign, found, get map() { return map; }, speak, plan, begin, advance, home, toggleClose, Scene, Route };
+window.app = { tour, recent, visit, reach(id) { S.dest = id; S.steps = []; S.known = true; arrive(); }, forget() { store.set('recent', null); }, launch, notes, tie, rough, climb, shutNow, speedOf, pl, floorsOf, maps, closed, routeZones, S, node, go, ic, nm, sh, fl, full, bld, show, route, ways, can, keep, speed, tone, ftone, zoneName, tip, scanSign, found, get map() { return map; }, speak, plan, begin, advance, home, toggleClose, Scene, Route };
 boot().catch(() => { document.body.dataset.ready = 1; $('xMsg').insertAdjacentHTML('afterbegin', `<p class="glass" id="bootErr">${L('โหลดแผนที่ไม่สำเร็จ กรุณาลองใหม่ หรือโทรสอบถาม 054-719000', 'The map did not load. Try again, or call 054-719000.')}</p>`); });
 if ('serviceWorker' in navigator && !window.claude) {
   const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}); // เช็กรุ่นใหม่ทุกครั้งที่เปิด ไม่รอเบราว์เซอร์
