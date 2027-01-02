@@ -26,10 +26,10 @@ const workerResult = await p.evaluate(async () => {
     const step=await send('step',{k:2,yaw:137});
     const fix=await send('fix',{x:62,y:-26,heading:0,spread:0});
     const floor=await send('setFloor',{x:36,y:62,heading:0,floor:1});
-    return [step.y < -22 && step.conf >= .55,fix.y,floor.edge];
+    return [step.y < -22 && step.conf >= .55,fix.y,floor.edge,step.action,fix.turns,floor.turns];
   } finally { worker.terminate(); }
 });
-assert.deepEqual(workerResult,[true,-26,'R1-OUT__R1-MAIN']);
+assert.deepEqual(workerResult,[true,-26,'R1-OUT__R1-MAIN','straight',0,0]);
 console.log('ok locate Worker init, step, fix, setFloor');
 async function open(a,d,choice=0,pf=0){await p.goto('http://localhost:8140/?pf='+pf+'&r='+Math.random(),{waitUntil:'load'});await p.waitForFunction(()=>window.app?.map);await p.waitForTimeout(1500);
  if (pf) await p.evaluate(()=>{
@@ -38,6 +38,12 @@ async function open(a,d,choice=0,pf=0){await p.goto('http://localhost:8140/?pf='
    window.Worker=class extends WorkerImpl {
      postMessage(m) {
        requests.push({type:m.type,id:m.id,edge:m.edge,route:m.route,yaw:m.yaw,k:m.k});
+       if (m.type==='step' && window.testAction) {
+         const action=window.testAction;
+         queueMicrotask(()=>this.onmessage({data:{id:m.id,edge:'N3-O__N3-Y',along:4,
+           conf:.4,reason:'along',off:0,action}}));
+         return;
+       }
        if (m.type==='step' && window.hang) {
          const handler=this.onmessage;
          window.late=()=>handler.call(this,{data:{id:m.id,conf:0,reason:'direction',edge:'N3-O__N3-Y',along:12,off:0}});
@@ -279,4 +285,15 @@ assert.ok((await guidance()).low);
 await p.evaluate(()=>document.getElementById('next').click());
 assert.ok((await st()).opts.includes('ใช้ทางใหม่'));
 console.log('ok T PF wrong fork requires route review');
+await tracked();
+await p.evaluate(()=>window.testAction='straight');
+await stride(3,0);
+assert.match((await guidance()).text,/ตรง/);
+assert.ok(!(await st()).dlg && !(await guidance()).detail);
+await p.evaluate(()=>window.testAction='conflict');
+await stride(2,0);
+await p.waitForFunction(()=>document.getElementById('dCal').open);
+assert.ok(!(await p.evaluate(()=>app.Scene.view.guiding)));
+assert.equal((await st()).idx,0);
+console.log('ok U shared straight cue, conflicting actions hide arrow and ask');
 assert.deepEqual(er, []); console.log('errors',er);await b.close()})().catch(e=>{console.error(e);process.exit(1)})

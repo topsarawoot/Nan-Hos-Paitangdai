@@ -180,7 +180,7 @@ const Walk = (() => {
       const conf=Math.min(near/n,quality,alongLimit);
       if (conf>=.55) return {conf,reason:null};
       if (near/n<.55 && divergent>=(n-near)/2) return {conf,reason:'split'};
-      return {conf,reason:near/n<.55 || alongLimit<.55 ? 'along' : 'weak'};
+      return {conf,margin:3+straight*.1,reason:near/n<.55 || alongLimit<.55 ? 'along' : 'weak'};
     };
   }
   return {index, match, anchor, mode, delta, project, explore, confidence};

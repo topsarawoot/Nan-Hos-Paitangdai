@@ -37,7 +37,7 @@ let kept = null, memo = {};
 const ways = (a, b, wheel = S.wheel) => { const off = closed(), k = [pl(a), pl(b), wheel, Lang.en, ...off].join(); if (memo.g !== g) memo = { g }; return memo[k] ||= Route.options(g, pl(a), pl(b), { wheel, closed: off }).map(path => ({ path, st: Route.steps(g, path) })); };
 const can = (a, b, wheel) => !!Route.find(g, pl(a), pl(b), { wheel, closed: closed() });
 const keep = path => { kept = path || null; }, pack = () => kept && [kept[0].from, ...kept.map(x => x.e.id)], unpack = l => { let at = l?.[0]; const p = []; for (const id of l?.slice(1) || []) { const x = g.adj[at]?.find(x => x.e.id === id); if (!x) return keep(); p.push({ from: at, to: x.to, e: x.e, h: x.h }); at = x.to; } keep(p.length && p); };
-function rest(a, b) { if (!kept || kept[kept.length - 1].to !== b) return null; const i = kept[0].from === a ? 0 : kept.findIndex(x => x.to === a) + 1 || -1, l = i < 0 ? [] : kept.slice(i), off = closed(); return l.length && !l.some(x => x.e.closed || x.e.staff || off.has(x.e.id) || S.wheel && !x.e.wheelchair_ok) ? l : null; }
+function rest(a, b) { if (!kept || kept[kept.length - 1].to !== b) return null; const i = kept[0].from === a ? 0 : kept.findIndex(x => x.to === a) + 1 || -1, l = i < 0 ? [] : kept.slice(i), off = closed(); return l.length && !l.some(x => x.e.closed || x.e.staff || off.has(x.e.id) || S.wheel && !Route.wheelchair(x.e)) ? l : null; }
 const route = (a, b) => { const p = rest(pl(a), pl(b)) || Route.find(g, pl(a), pl(b), { wheel: S.wheel, closed: closed() }); return p && Route.steps(g, p); };
 
 // สีประจำชั้น 1-7 ใช้เหมือนกันทั้งเส้นทาง ปุ่มเลือกชั้น และป้ายชั้น (มีเลขชั้นกำกับเสมอ ตัวหนังสือขาวอ่านได้ทุกสี) เส้นสีจริงบนพื้นมาก่อน
@@ -80,10 +80,11 @@ async function tour(from='S1-ENTRY', dest='R4-LAB', way=0) {
   const choice=ways(from,dest)[way];
   if (!choice?.st.length) return;
   try {
-    await (tourLoad ||= Promise.all(['link','script'].map(tag => new Promise((resolve,reject) => {
+    await (tourLoad ||= Promise.all(['tour.css','landmarks.js','tour.js'].map(file => new Promise((resolve,reject) => {
+      const tag=file.endsWith('.css') ? 'link' : 'script';
       const el=document.createElement(tag);
       if (tag==='link') { el.rel='stylesheet'; el.href='js/tour.css'; }
-      else el.src='js/tour.js';
+      else el.src='js/'+file;
       el.onload=resolve;
       el.onerror=()=>{ el.remove(); reject(Error(tag)); };
       document.head.append(el);
@@ -240,7 +241,7 @@ function createPosition(apply, fallback) {
         if (m.type === 'step' || m.type === 'flush') {
           const used = c.unapplied - c.pending - c.queue.reduce((n,r)=>n+(r.k||0),0);
           c.unapplied -= used;
-          if (used > 0) apply(c.leg,data,used);
+          if (used > 0 || c.pending) apply(c.leg,data,used);
         }
         pump(c);
       };
@@ -311,7 +312,7 @@ const pfEnabled = new URLSearchParams(location.search).get('pf') !== '0';
 const pf = createPosition(estimateStep, fallbackLeg);
 let calibrated = false, floorExit = false, failedLeg = null, passingTurn = false;
 const usePF = () => pfEnabled && map.draft && !S.wheel;
-const soft = reason => reason === 'along' || reason === 'weak';
+const soft = reason => reason === 'straight' || reason === 'along' || reason === 'weak';
 
 // Route.steps groups consecutive edges. along always starts at edge.from,
 // including when the instruction traverses the underlying edge in reverse.
@@ -342,10 +343,15 @@ function syncPF(action='fix') {
   const yaw=rawYaw(), data={yaw,heading:Route.mod(yaw+off),floor:a.floor,edge:part.e.id,
     x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
   const config=()=>{
-    const shut=closed();
+    const shut=closed(), directions={};
+    // Send only the current walking block. Never project a vote through a ride.
+    for (const w of S.steps.slice(S.idx)) {
+      if (w.kind!=='walk') break;
+      for (const p of spans(w)) directions[p.e.id]=!p.e.step && node(p.from).floor===node(p.to).floor ? p.from : null;
+    }
     return {edges:map.edges.filter(e=>e.kind==='walk' && !e.closed && !e.staff && !shut.has(e.id))
       .map(({id,kind,from,to})=>({id,kind,from,to})),
-      route:S.steps.slice(S.idx).flatMap(w=>w.kind==='walk' ? w.edges.map(e=>e.id) : []),
+      directions, route:Object.keys(directions),
       stride:pace(), n:500};
   };
   pf.start(s,S.steps,data,config,floorExit ? 'setFloor' : action);
@@ -382,6 +388,13 @@ function checkDeparture(s,q) {
 }
 function estimateStep(s,q,count) {
   if (onWalk()!==s || document.hidden || S.wheel || $('dCal').open || !raw) return;
+  // A held glance is not another step. Suppress the old arrow until
+  // the worker can distinguish a glance from a turn or reversal.
+  if (!count && q.pending) return confidence('weak');
+  if (q.opposed || (q.conf<.55 && soft(q.reason) && q.action==='conflict')) {
+    confidence('position');
+    return confirmPosition();
+  }
   if (q.conf<.55 && !soft(q.reason)) {
     pf.cancel();
     if (q.reason==='direction') { confidence('direction'); return askTilt(); }
@@ -405,7 +418,8 @@ function estimateStep(s,q,count) {
     leg.clean=false;
     moveTo(next);
   } else {
-    confidence(q.conf<.55 ? q.reason : '');
+    const straight=q.action==='straight' && !s.step && node(s.from).floor===node(s.to).floor && Math.abs(Route.diff(rawYaw()+off,s.h))<=25;
+    confidence(q.conf>=.55 ? '' : straight ? 'straight' : q.reason);
     moveTo(here);
   }
 }
@@ -419,6 +433,7 @@ function resetLeg(s, start = 0) {
   if (s?.kind === 'walk') leg.track = Sense.progress(s.dist, pace(), start);
   onStep = Sense.stepper(walked);
   $('uncertain').hidden = true;
+  $('turn').hidden=false;
   Scene.showDetail(true);
 }
 // รักษาคำเตือนเรื่องขั้นบันได ทางลาด และชั้น แต่ไม่อ้างระยะหรือเส้นที่ซ่อนอยู่
@@ -426,18 +441,21 @@ function confidence(reason) {
   const s = onWalk();
   if (!s || reason === leg.low) return;
   leg.low = reason; if (S.real && ['direction', 'position', 'reroute'].includes(reason)) tally(reason);
-  const message = soft(reason) ? L('ดูจุดสังเกตถัดไปตามลูกศร', 'Follow the arrow to the next landmark.') :
+  const message = reason==='straight' ? L('ระยะยังไม่แน่ชัด', 'Distance uncertain') :
+    soft(reason) ? L('ตรวจจุดสังเกตก่อนเดินต่อ', 'Check the landmark before continuing') :
     reason === 'overrun' ? L('อาจเลยจุดเลี้ยว กรุณาตรวจทาง', 'You may have missed a turn. Check your route.') :
     reason === 'reroute' ? L('อาจเดินผิดทาง คิดทางใหม่แล้ว', 'Possible wrong turn. Route updated.') :
     reason === 'direction' ? L('ทิศยังไม่แน่ชัด กรุณาตั้งทิศใหม่', 'Direction unclear. Please re-align.') :
     L('ตำแหน่งไม่แน่ชัด กรุณายืนยันจุด', 'Location unclear. Confirm your position.');
   const low = !!reason;
   if (low && !soft(reason)) pf.cancel();
-  Scene.showDetail(!low);
+  Scene.showDetail(!low, !low || reason==='straight');
+  $('turn').hidden=low && reason!=='straight';
+  $('turn').innerHTML=ic(reason==='straight' ? 'goUp' : s.turn);
   $('uncertain').hidden = !low;
   $('uncertain').textContent = low ? message : '';
   $('next').textContent = reason === 'reroute' ? L('ตรวจทางใหม่', 'Check new route') : low && !soft(reason) ? L('ยืนยันจุดที่อยู่', 'Confirm position') : L('ถึงจุดนี้แล้ว ไปต่อ', "I'm here, next");
-  $('say').textContent = low ? L('มองหา', 'Look for ') + sh(node(s.to)) : s.title;
+  $('say').textContent = reason==='straight' ? L('เดินตรงต่อไป','Continue straight') : low ? L('มองหา', 'Look for ') + sh(node(s.to)) : s.title;
   const warning = s.title.match(/ มีบันได.*| (?:ขึ้น|ลง)ทางลาด.*|, (?:[0-9]+ steps|up the ramp|down the ramp).*/);
   $('sub').textContent = low ? (s.custom || s.sub.replace(/ตามเส้น[^ ]*บนจอ |Follow the .*?line on screen */,'').trim()) + (warning?.[0] || '') : s.sub;
   if (low) {
@@ -634,7 +652,7 @@ function branchAt(s, distance, heading, endOnly = false) {
   if (Math.abs(Route.diff(x.h, heading)) > 15 || e.closed || blocked.has(e.id) ||
       e.staff || e.ramp || e.step || e.quiet || e.check || e.against || e.cost_m > e.distance_m ||
       node(x.to).gone || node(x.to).floor !== node(x.from).floor ||
-      S.wheel && !e.wheelchair_ok) return null;
+      S.wheel && !Route.wheelchair(e)) return null;
   return x;
 }
 function divert(s, distance, heading, walkedM) {
@@ -677,7 +695,7 @@ function reviewRoute(s, proposal) {
         confidence('direction'); return;
       }
       const blocked = closed();
-      if (proposal.path.some(p => p.e.closed || p.e.staff || blocked.has(p.e.id) || S.wheel && !p.e.wheelchair_ok)) {
+      if (proposal.path.some(p => p.e.closed || p.e.staff || blocked.has(p.e.id) || S.wheel && !Route.wheelchair(p.e))) {
         return Campus.open({ to: S.dest, ask: true });
       }
       keep(proposal.path);
@@ -849,7 +867,7 @@ if (window.claude?.use) claude.use('permissions').then(async p => { perm = p; tr
   $('dKeys').onclick = e => { const b = e.target.closest('button'); if (b) put(b.dataset.k); }; $('dGo').onclick = dial;
   box.onkeydown = e => { if (/^\d$/.test(e.key)) put(e.key); else if (e.key === 'Backspace') put('del'); else if (e.key === 'Enter' && !e.target.closest('a,button')) { e.preventDefault(); num === SOS ? $('dSos').click() : dial(); } };
   $('call').addEventListener('click', e => { if (!map || !gameOk()) return; e.preventDefault(); num = ''; draw(); box.classList.remove('no'); box.showModal(); }); }
-window.app = { tour, recent, visit, reach(id) { S.dest = id; S.steps = []; S.known = true; arrive(); }, forget() { store.set('recent', null); }, launch, notes, tie, rough, climb, shutNow, speedOf, pl, floorsOf, maps, closed, routeZones, S, node, go, ic, nm, sh, fl, full, bld, show, route, ways, can, keep, speed, tone, ftone, zoneName, tip, scanSign, found, get map() { return map; }, speak, plan, begin, advance, home, toggleClose, Scene, Route };
+window.app = { tour, get graph() { return g; }, recent, visit, reach(id) { S.dest = id; S.steps = []; S.known = true; arrive(); }, forget() { store.set('recent', null); }, launch, notes, tie, rough, climb, shutNow, speedOf, pl, floorsOf, maps, closed, routeZones, S, node, go, ic, nm, sh, fl, full, bld, show, route, ways, can, keep, speed, tone, ftone, zoneName, tip, scanSign, found, get map() { return map; }, speak, plan, begin, advance, home, toggleClose, Scene, Route };
 boot().catch(() => { document.body.dataset.ready = 1; $('xMsg').insertAdjacentHTML('afterbegin', `<p class="glass" id="bootErr">${L('โหลดแผนที่ไม่สำเร็จ กรุณาลองใหม่ หรือโทรสอบถาม 054-719000', 'The map did not load. Try again, or call 054-719000.')}</p>`); });
 if ('serviceWorker' in navigator && !window.claude) {
   const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}); // เช็กรุ่นใหม่ทุกครั้งที่เปิด ไม่รอเบราว์เซอร์

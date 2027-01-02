@@ -2,7 +2,7 @@
 const Scene = (() => {
   const RAD = Math.PI / 180, EYE = 1.55, HALF = 1.5, TALL = 2.8;
   const C = { deep: '#4a2852', mint: '#ead9ef', wall: '#faf7fb', red: '#7d3f9f', floor: '#e7e2ea' };
-  let ren, scene, cam, world, arrow, chev = [], pin, ring, map, g, floorNow = 1, real = false, detail = true;
+  let ren, scene, cam, world, arrow, chev = [], pin, ring, map, g, floorNow = 1, real = false, detail = true, guiding = true;
   let pose = { x: 0, z: 0, h: 0, p: 0 }, look = { h: 0, p: 0 }, target = null, legLeft = 99, tween = null, trail, legs = [], gem, disc, size = 1, quat = null, floors = {}, yaw = null;
   const Y = new THREE.Vector3(0, 1, 0), spin = new THREE.Quaternion();
   const dir = h => [Math.sin(h * RAD), -Math.cos(h * RAD)];
@@ -205,7 +205,7 @@ const Scene = (() => {
     else cam.rotation.set((pose.p + look.p) * RAD, -(pose.h + look.h) * RAD, 0);
     cam.updateMatrixWorld(); cam.getWorldDirection(fwd);
     const show = target != null, bob = still.matches ? 0 : Math.sin(t * 2.6) * .03;
-    arrow.visible = show; ring.visible = disc.visible = show && detail && !!pin.at; pin.visible = ring.visible && pin.goal; gem.visible = ring.visible && !pin.goal; trail.visible = show && detail;
+    arrow.visible = show && guiding; ring.visible = disc.visible = show && detail && !!pin.at; pin.visible = ring.visible && pin.goal; gem.visible = ring.visible && !pin.goal; trail.visible = show && detail;
     if (show) {
       const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion), facing = Math.abs(Route.diff(target, Math.atan2(fwd.x, -fwd.z) / RAD)) < 24;
       size += ((facing ? .62 : 1) - size) * Math.min(1, dt * 6); const small = (cam.aspect > 1 ? .7 : .5) * size; // หันถูกทางแล้วลูกศรเล็กลง เปิดทางให้เห็นหมุด
@@ -286,8 +286,8 @@ const Scene = (() => {
     },
     mark(n, color) { chev.forEach(c => c.material.color.set(color === '#e6c71e' ? '#4a2852' : '#f2cf1c')); disc.material.map?.dispose(); disc.material.map = markTex(n.mark || '', color); disc.material.needsUpdate = true; gem.material.color.set(color); gem.material.emissive.set(color); ring.material.color.set(color); },
     put(x, z, f) { pose.x = x; pose.z = z; floorNow = f; },
-    showDetail(on) { detail = on; },
-    get view() { return { detail, q: cam.quaternion, fov: cam.fov, aspect: cam.aspect, h: Math.atan2(fwd.x, -fwd.z) / RAD }; },
+    showDetail(on, guide=true) { detail = on; guiding=guide; },
+    get view() { return { detail, guiding, q: cam.quaternion, fov: cam.fov, aspect: cam.aspect, h: Math.atan2(fwd.x, -fwd.z) / RAD }; },
     look(dh, dp) { look.h += dh; look.p = Math.max(-35, Math.min(30, look.p + dp)); },
     get busy() { return !!tween; },
     walk(to, h, done, speed = 1) {
@@ -297,7 +297,7 @@ const Scene = (() => {
       else tween = { k: 0, d: (.25 + Math.abs(turn) / 200) / speed, f: k => { pose.h = a.h + turn * k; pose.p = a.p * (1 - k); }, done: go };
     },
     turn(h, done) { const a = pose.h + look.h, p = look.p, d = Route.diff(h, a); look = { h: 0, p: 0 }; tween = { k: 0, d: .2 + Math.abs(d) / 220, f: k => { pose.h = a + d * k; pose.p = p * (1 - k); }, done }; },
-    real(on) { real = on; detail = true; if (!on) quat = null; },
+    real(on) { real = on; detail = guiding = true; if (!on) quat = null; },
     orient(q, snap = false) {
       quat = q;
       // เมื่อผู้ใช้ยืนยันทิศ ไม่ต้องรอการกรองทิศหลายเฟรม

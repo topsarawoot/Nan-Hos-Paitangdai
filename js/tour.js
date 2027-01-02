@@ -168,6 +168,9 @@ window.Tour = (() => {
     if (session || !A.Scene.ok) return;
     const legs = plan({from,dest,way});
     if (!legs.length) return;
+    const path=A.ways(from,dest)[way].path;
+    const points=Landmarks.candidates(path,A.graph,A.S.wheel,A.closed());
+    const highlights=Landmarks.highlights(points,legs);
     const stops = [...legs.map(l => l.a), legs.at(-1).b];
     const last = legs.length, root = document.createElement('section');
     const $ = id => root.querySelector('#'+id), controls = new AbortController();
@@ -195,7 +198,7 @@ window.Tour = (() => {
       if (!back && history.state?.tourLab) history.back();
     };
     session = {close, get debug() {
-      return {i,last,from,dest,way,stops,legs,eye:{...eye},zones,auto,paused,busy:!!motion,frames:drawn};
+      return {i,last,from,dest,way,stops,legs,highlights:[...highlights],eye:{...eye},zones,auto,paused,busy:!!motion,frames:drawn};
     }};
     let drawn=0;
     try {
@@ -332,6 +335,14 @@ window.Tour = (() => {
         title=L('เดินไปทาง'+name,'Walk toward '+name);
         sub=(i ? zone(n) : A.nm(n))+' · '+floor(n.floor)+L(` · ${Math.round(l.metres)} ม.`,` · ${Math.round(l.metres)} m`);
       }
+      // Use the same names as the map. No unverified visual landmarks.
+      if (!reverse && l?.kind==='walk' && !l.outdoor && !l.cross && highlights.has(n.id))
+        sub=L('จุดสังเกต · ','Landmark · ')+A.sh(n)+' · '+floor(n.floor);
+      if (!reverse && !i && l?.kind==='walk' && !l.outdoor && !l.cross &&
+          highlights.has(l.b.id) && points.some(p=>p.id===l.b.id && p.early)) {
+        const d=Route.diff(legs[1].h,l.h);
+        if (Math.abs(d)<150) title+=(d>0 ? L(' แล้วเลี้ยวขวา',' then turn right') : L(' แล้วเลี้ยวซ้าย',' then turn left'));
+      }
       const moving=reverse ? legs[i-1] : l;
       if (reverse && moving.outdoor) sub=L('ช่วงนี้เดินนอกอาคาร','Walk outdoors here');
       if (moving?.steps) sub+=L(` · มีบันได ${moving.steps} ขั้น`,` · ${moving.steps} steps`);
@@ -456,7 +467,7 @@ window.Tour = (() => {
       if (!map2 || r!==run) {
         run=r; const zs=[], pts=r ? r.legs.flatMap(l=>l.points) : [A.node(legs[0].a.id)];
         for (const n of pts) if (!zs.some(z=>z.b===n.building && z.f===n.floor)) zs.push({b:n.building,f:n.floor});
-        map2=Map2D.view(M.firstChild,{zs,line:r ? r.legs.map(l=>l.points) : null,dest:legs.at(-1).b?.id || legs.at(-1).points.at(-1).id,follow:true,mute:!big}); tagAt=0;
+        map2=Map2D.view(M.firstChild,{zs,cues:pts.filter(n=>highlights.has(n.id)),line:r ? r.legs.map(l=>l.points) : null,dest:legs.at(-1).b?.id || legs.at(-1).points.at(-1).id,follow:true,mute:!big}); tagAt=0;
       }
       if (map2.o.mute===big) { map2.o.mute=!big; tagAt=0; }
       map2.look(eye.x,eye.y,eye.h,big ? 8.5 : 4.4);

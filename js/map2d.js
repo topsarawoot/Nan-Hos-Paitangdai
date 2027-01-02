@@ -71,7 +71,12 @@ const Map2D = (() => {
   const label = zs => { const k = zs.filter(z => !way(bld(z.b))), t = k.length ? k.map(z => A().zoneName(z)) : [...new Set(zs.map(z => A().sh(bld(z.b))))]; return t.length > 2 ? [t[0], t[t.length - 1]] : t; };
 
   /* ---------- มุมมองหนึ่งแผ่น ---------- */
-  const meter = document.createElement('canvas').getContext('2d'), wide = {}; const width = (t, big) => wide[t + big] ??= (meter.font = `${big ? 700 : 600} ${big ? 17 : 16}px "Plex Thai",sans-serif`, Math.ceil(meter.measureText(t).width) + 4);
+  const meter = document.createElement('canvas').getContext('2d'), wide = {};
+  // Match .m-tags b.big, b.bld and b.near.on when reserving label space.
+  function width(t, big = false, bold = false) {
+    const font = `${big || bold ? 700 : 600} ${big ? 17 : 16}px "Plex Thai",sans-serif`;
+    return wide[font + t] ??= (meter.font = font, Math.ceil(meter.measureText(t).width) + 4);
+  }
   document.fonts?.ready.then(() => { for (const k in wide) delete wide[k]; for (const v of live) v.tags(); });
   const KIND = { lift: 'lift', stairs: 'stairs', entry: 'entry' }, RANK = { lift: 80, entry: 62, wc: 66, stairs: 56, poi: 50 };
 
@@ -114,6 +119,8 @@ const Map2D = (() => {
       const d = pl(o.dest), dn = d && A_.node(d); if (dn && inAny(dn)) { const p = plan(dn.building, dn.floor), r = p?.rm?.[d]; if (r != null) s += `<path class="m-goal" d="${poly(p.g[r], 1)}"/>`; }
       const works = A_.map.edges.filter(e => e.leave && inAny(A_.node(e.from)) && inAny(A_.node(e.to))); if (works.length) s += P('m-works', works.map(e => { const a = pos(A_.node(e.from)), b = pos(A_.node(e.to)); return `M${a.x} ${a.y}L${b.x} ${b.y}`; }).join('')); v.works = works;
       const L = o.line || (o.steps || []).filter(s => s.kind === 'walk').map(chain); if (L.length) { let t = '', last; for (const l of L) for (const p of l) { if (!last) t += `M${p.x} ${p.y}`; else if (p.x !== last.x || p.y !== last.y) t += `L${p.x} ${p.y}`; last = p; } s += `<path class="m-glow" d="${t}"/><path class="m-case" d="${t}"/><path class="m-route" d="${t}"/><path class="m-flow" d="${t}"/>`; if (dn && inAny(dn) && !o.line) { const [x, y] = spot(dn); s += `<path class="m-last" d="M${last.x} ${last.y}L${x} ${y}"/>`; } }
+      for (const n of new Set(o.cues)) if (inAny(n))
+        s += `<circle class="tPoint" cx="${n.x}" cy="${n.y}" r="1.05" fill="#fff" stroke="#51205f" stroke-width=".48"/>`;
       G.innerHTML = s + '<g class="m-me"><path class="m-cone" d="M0 0L-26 -52A58 58 0 0 1 26 -52Z"/><circle r="11" class="m-ring"/><path class="m-arrow" d="M0 -8L6 7 0 3.6 -6 7Z"/><circle r="6" class="m-dot"/></g>'; el.setAttribute('aria-label', `${o.all ? L_('แผนที่ทั้งโรงพยาบาล', 'Map of the whole hospital') : `${L_('แผนที่', 'Map of')} ${label(o.zs).join(' → ')}`}`); me();
     }
     function me() { const o = v.o, n = o.pos || o.at && (o.all || v.o.zs.some(z => inZ(A().node(o.at), z))) && pos(A().node(o.at)), g = G.querySelector('.m-me'); if (!g) return; g.style.display = n ? '' : 'none'; if (!n) return; v.me = n; g.classList.toggle('aim', o.head != null); g.setAttribute('transform', `translate(${n.x} ${n.y}) rotate(${o.head ?? v.rot}) scale(${1 / v.s} ${1 / v.s / ky()})`); }
@@ -121,7 +128,7 @@ const Map2D = (() => {
     let order = null; // ลองหลายลำดับ ใช้ลำดับที่ได้ชื่อครบที่สุด แล้วคงไว้จนกว่าจะซูม
     function names() {
       const o = v.o, held = (o.keep?.(W, H) || []).slice(); if (v.me) { const [x, y] = v.px(v.me.x, v.me.y); held.push([x - 12, y - 12, x + 12, y + 12]); }
-      const B = v.near.filter(k => k.on || !/^[DW]\d/.test(k.b)).map(k => { const [x, y] = v.px(k.r[0] + k.r[2] / 2, k.r[1] + k.r[3] / 2), t = A().sh(bld(k.b)), two = halves(t), V = [[[t], width(t), 21]]; if (two) V[width(t) > k.r[2] * v.s ? 'unshift' : 'push']([two, Math.max(...two.map(s => width(s))), 38]); return { k, x, y, V, a: k.r[2] * k.r[3] }; }).filter(({ x, y }) => x > -20 && y > 0 && x < W + 20 && y < H);
+      const B = v.near.filter(k => k.on || !/^[DW]\d/.test(k.b)).map(k => { const [x, y] = v.px(k.r[0] + k.r[2] / 2, k.r[1] + k.r[3] / 2), t = A().sh(bld(k.b)), two = halves(t), w = width(t, false, k.on), V = [[[t], w, 21]]; if (two) V[w > k.r[2] * v.s ? 'unshift' : 'push']([two, Math.max(...two.map(s => width(s, false, k.on))), 38]); return { k, x, y, V, a: k.r[2] * k.r[3] }; }).filter(({ x, y }) => x > -20 && y > 0 && x < W + 20 && y < H);
       const mids = B.filter(({ k }) => k.on), over = (q, k) => mids.some(m => m.k !== k && q[0] < m.x + 20 && q[2] > m.x - 20 && q[1] < m.y + 9 && q[3] > m.y - 9), clash = (q, used) => used.some(u => q[0] < u[2] && q[2] > u[0] && q[1] < u[3] && q[3] > u[1]);
       const spotFor = ({ k, x, y, V }, used) => { for (const free of k.on ? [1, 0] : [1]) for (const d of k.on ? [0, 5, 10, 15, 21, 28] : [0, 8]) for (const [l, w, h] of V) for (const [dx, dy] of d ? [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]] : [[0, 0]]) { const a = Math.max(3, Math.min(W - w - 3, x - w / 2 + dx * d)), b = y - h / 2 + dy * d, q = [a, b, a + w, b + h]; if (!(free && over(q, k)) && !clash(q, used)) return { q, l }; } return null; };
       const run = f => { const used = held.slice(), R = []; for (const i of B.slice().sort((a, b) => b.k.on - a.k.on || f(a, b))) { const h = spotFor(i, used); if (h) { used.push([h.q[0] - 2, h.q[1], h.q[2] + 2, h.q[3]]); R.push({ ...i, ...h }); } } return R; };
@@ -152,7 +159,7 @@ const Map2D = (() => {
       const out = []; v.hits = [];
       for (const k of items.sort((a, b) => b.r - a.r)) {
         let [x, y] = v.px(k.x, k.y); if (x < -40 || y < -20 || x > W + 40 || y > H + 20) { if (k.roam) { const q = k.roam, c = []; for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++) { const p = v.px(q[0] + q[2] * i / 8, q[1] + q[3] * j / 8); if (p[0] > 50 && p[0] < W - 50 && p[1] > 20 && p[1] < H - 20) c.push(p); } if (!c.length) continue; [x, y] = c[c.length >> 1]; } else continue; }
-        const r = k.i ? k.big ? 17 : 13 : 0, w = width(k.t, k.big) + (k.big ? 16 : 0), h = k.big ? 28 : 21, disc = [x - r, y - r, x + r, y + r]; let hit = null;
+        const r = k.i ? k.big ? 17 : 13 : 0, w = width(k.t, k.big, k.c === 'bld' || k.c === 'near on') + (k.big ? 16 : 0), h = k.big ? 28 : 21, disc = [x - r, y - r, x + r, y + r]; let hit = null;
         if (r && (clash(disc) && k.r < 900 || !inside(disc) && k.r < 900)) continue;
         const show = !(k.quiet && !(o.free && v.s > 11)) && !(o.steps?.length && k.c === 'poi' && v.s < 5.5);
         if (show) { const g = 2, C = r ? [[x - w / 2, y + r + g], [x - w / 2, y - r - g - h], [x + r + g + 1, y - h / 2], [x - r - g - 1 - w, y - h / 2], [x - 10, y + r + g], [x - w + 10, y + r + g], [x - 10, y - r - g - h], [x - w + 10, y - r - g - h]] : [[x - w / 2, y - h / 2], [x - w / 2, y - h * 1.6], [x - w / 2, y + h * .6], [x - w / 2, y - h * 2.8], [x - w / 2, y + h * 1.8]];

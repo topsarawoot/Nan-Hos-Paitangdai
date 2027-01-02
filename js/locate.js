@@ -2,6 +2,7 @@
 // Heading is in map degrees. A confirmed fix resets the reference.
 const Locate = (() => {
   const W = typeof module === 'undefined' ? Walk : require('./walk.js');
+  const G = typeof module === 'undefined' ? Guidance : require('./guidance.js');
   // Hold at most two readings before moving any particles. The caller
   // schedules flush() after 1.5 s without another step; no wall clock in replays.
   function gate(consume, delta) {
@@ -31,7 +32,7 @@ const Locate = (() => {
     };
   }
   function create() {
-    let cfg, n, seed, cloud, next, anchor, floor, yaw, result, lost, assess;
+    let cfg, n, seed, cloud, next, anchor, floor, yaw, result, lost, assess, signature, vote, blocked;
     const survivors=[], xy=[0,0], turns=gate(h=>{ yaw=h; advance(); },W.delta);
     const rand = () => (seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
     const noise = () => rand()+rand()+rand()-1.5;
@@ -41,14 +42,17 @@ const Locate = (() => {
       else t=Math.min(s.length,Math.max(0,t));
       p.s=s; p.along=t; p.x=s.x+t*s.ux; p.y=s.y+t*s.uy; p.off=W.delta(a.off+noise()*12);
       p.stride=(cfg.stride ?? .63)*(1+noise()*.22); p.w=1/n;
-      p.dist=0; p.error=0; p.total=0;
+      p.tail=null; p.run=0; p.dist=0; p.error=0; p.total=0;
       return p;
     }
     function report(alive,quality,heading) {
       const {s,x,y,along,off,spread}=anchor;
       const state=heading===undefined ? {conf:lost ? 0 : quality,reason:lost ? 'lost' : quality<.55 ? 'direction' : null}
         : assess(anchor,cloud,n,heading,quality,lost);
-      result={x,y,off,edge:s.id,along,spread,alive,...state};
+      if (state.reason==='direction' || state.reason==='lost') blocked ||= state.reason;
+      if (blocked) { state.reason=blocked; state.conf=0; }
+      const action=heading===undefined ? 'unknown' : vote(cloud,yaw,state,quality,state.margin ?? 3,Math.max(1,Math.round(n*.95)));
+      result={x,y,off,edge:s.id,along,spread,alive,...state,action,turns:signature.size};
       return {...result,pending:turns.pending()};
     }
     function reset(o,f) {
@@ -56,6 +60,8 @@ const Locate = (() => {
       if (![x,y,heading,spread,ref].every(Number.isFinite) || spread<0) throw RangeError('fix');
       const segments=W.index(cfg.walk,cfg.edges,f), base=W.anchor(segments,x,y,heading,edge);
       assess=W.confidence(segments,cfg.route,base,cfg.stride ?? .63);
+      blocked=null; signature=G.sequence();
+      vote=G.instructions(segments,cfg.route,cfg.directions);
       turns.reset(ref); floor=f; yaw=ref; lost=base.ambiguous;
       anchor={...base, off:W.delta(heading-ref), spread};
       cloud=Array.from({length:n},()=>spawn({},anchor,spread));
@@ -72,13 +78,16 @@ const Locate = (() => {
     }
     function advance() {
       const heading=yaw+anchor.off;
+      signature.observe(yaw);
       let sum=0, alive=0;
       for (const p of cloud) {
         p.off=W.delta(p.off+noise()*.7);
         const h=yaw+p.off+noise()*5, r=h*Math.PI/180, d=p.stride*(1+noise()*.06);
         p.x+=d*Math.sin(r); p.y-=d*Math.cos(r);
+        const old=p.s;
         if (!W.match(p,h,xy)) continue;
         p.w=Math.exp(-p.dist*.28-.5*(p.error/28)**2);
+        if (old!==p.s) signature.cross(p,old);
         sum+=p.w; p.total=sum; survivors[alive++]=p;
       }
       if (alive<n*.1) {
@@ -86,6 +95,8 @@ const Locate = (() => {
         for (const p of cloud) spawn(p,anchor,1.5,true);
         return report(alive,0,heading);
       }
+      const evidence=sum;
+      if (!blocked && !lost) sum=signature.weigh(survivors,alive,sum);
       // Systematic resampling plus 5% local exploration. Reuse both buffers.
       const keep=Math.round(.95*n), start=rand();
       for (let i=0,j=0;i<keep;i++) {
@@ -93,13 +104,13 @@ const Locate = (() => {
         while (j<alive-1 && survivors[j].total<target) j++;
         const p=survivors[j], q=next[i];
         q.s=p.s; q.along=p.along; q.x=p.x; q.y=p.y;
-        q.off=p.off; q.stride=p.stride; q.w=1/n;
+        q.tail=p.tail; q.run=p.run; q.off=p.off; q.stride=p.stride; q.w=1/n;
       }
       anchor=W.mode(next,keep);
       for (let i=keep;i<n;i++) spawn(next[i],anchor,1.5,true);
       const old=cloud; cloud=next; next=old;
-      if (sum/n<.05) lost=true;
-      return report(alive,Math.min(1,sum/n*2.5),heading);
+      if (evidence/n<.05) lost=true;
+      return report(alive,Math.min(1,evidence/n*2.5),heading);
     }
     function step({k,yaw:raw}) {
       if (!result || ![1,2].includes(k) || !Number.isFinite(raw)) throw RangeError('step');
@@ -108,6 +119,8 @@ const Locate = (() => {
       if (k===2) turns.push(raw);
       const q={...result,pending:turns.pending()};
       if (first.conf<q.conf) { q.conf=first.conf; q.reason=first.reason; }
+      if (first.opposed && !blocked) q.opposed=true;
+      if (first.action!==q.action) q.action=[first.action,q.action].includes('conflict') ? 'conflict' : 'unknown';
       q.alive=Math.min(first.alive,q.alive);
       return q;
     }

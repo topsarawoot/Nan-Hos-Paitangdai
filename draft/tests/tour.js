@@ -182,9 +182,25 @@ async function modes(browser) {
   await p.evaluate(async()=>{
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) await new Promise(r=>navigator.serviceWorker.oncontrollerchange=r);
-    for (const url of ['js/tour.js','js/tour.css','looks.json']) if (!await caches.match(url)) throw Error(url);
+    for (const url of ['js/tour.js','js/tour.css','js/landmarks.js','js/guidance.js','js/locate.worker.js',
+      'js/gps.js','js/game/plaza.js','js/game/atlas.js','looks.json']) if (!await caches.match(url)) throw Error(url);
   });
   await p.context().setOffline(true);
+  await p.evaluate(async()=>{
+    const [map,walk]=await Promise.all(['map.json','walk.geojson'].map(url=>fetch(url).then(r=>r.json())));
+    const w=new Worker('js/locate.worker.js');
+    let timer;
+    try {
+      await new Promise((resolve,reject)=>{
+        timer=setTimeout(()=>reject(Error('offline worker timeout')),5000);
+        w.onerror=()=>reject(Error('offline worker import'));
+        w.onmessage=({data})=>data.id===1 && data.edge==='N3-O__N3-Y' && data.turns===0
+          ? resolve() : reject(Error(data.error || 'offline worker init'));
+        w.postMessage({type:'init',id:1,walk,edges:map.edges,x:62,y:-21.5,heading:0,
+          yaw:137,edge:'N3-O__N3-Y',floor:3,seed:7});
+      });
+    } finally { clearTimeout(timer); w.terminate(); }
+  });
   await p.tap('#tourLab');await at(p,0);await tap(p,'tNext');await at(p,1);
   await p.close();console.log('ok offline first open from cache');
 }
