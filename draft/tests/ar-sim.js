@@ -167,6 +167,9 @@ await tap('ยืนยันจุดที่อยู่'); await tap('เล
 assert.equal(await p.evaluate(()=>Campus.state.to),'V3-URO');
 assert.equal(await p.evaluate(()=>app.S.view),'campus');
 console.log('ok J mixed headings and choose another point');
+// J2 ตั้งทิศจากหน้า รพ.: ใช้ได้ทุกจุดเริ่ม ทั้งจุดที่มีประตูและทางแยก
+for (const [a,d] of [['O3-OR','V3-URO'],['O-GATE','S1-DROP'],['N-CAFE','S1-DROP']]) { await open(a,d); assert.ok((await st()).opts.includes('หันไปทางหน้า รพ.'),a); await tap('หันไปทางหน้า รพ.'); const c=(await st()).cam; assert.ok(Math.abs(c-180)<=3,`${a} กล้องควรหัน 180 ได้ ${c}`); }
+console.log('ok J2 hospital front as a heading choice');
 // K เดินมาถึงลานหน้า รพ. แล้วเลี้ยวผิดฝั่ง ห้ามย้ายเพราะหันเครื่องหรือแค่สองก้าว
 await open('O-GATE','S1-DROP');await tap('ข้างหน้า');
 await stride(13,0);await stride(2,270);

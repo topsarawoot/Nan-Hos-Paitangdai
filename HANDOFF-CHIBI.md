@@ -1,5 +1,7 @@
 # ส่งต่องานให้ Claude Code • ตัวละคร Chibi โรงพยาบาลน่าน
 
+> ไฟล์ต้นแบบ `assets/chibi/` อยู่ในกิ่ง [`chibi-assets`](https://github.com/topsarawoot/Nan-Hos-WhichWay/tree/chibi-assets) เท่านั้น ไม่อยู่ใน `main` ลิงก์ด้านล่างเปิดได้จากกิ่งนั้น ตัวที่เกมใช้อยู่ใน `assets/chibi-game/`
+
 เจ้าของโปรเจกต์ขอให้ส่งต่อชุดตัวละครทั้ง 18 ตัวสำหรับปั้น 3D งานรอบนี้จัดส่งไฟล์ต้นแบบแยกไว้ในกิ่ง `chibi-assets` ซึ่งแตกจาก `real-map` ที่ `f81c1da` เว็บที่ใช้งานจริงยังเหมือนเดิม
 
 [ภาพรวมโครง 3D](assets/chibi/Blockouts.png) · [รายชื่อตัวละคร](assets/chibi/README.md) · [คู่มือ Blender](assets/chibi/README_TH.txt) · [รายการไฟล์และสี](assets/chibi/manifest.json)

@@ -103,7 +103,7 @@ $('copy').onclick = async () => { try { await navigator.clipboard.writeText(S.te
 
 /* ---------- เริ่ม ---------- */
 (async () => {
-  map = await (await fetch('../map.json')).json(); g = Route.index(map); $('to').innerHTML = map.hot.map(id => `<option value="${id}">${g.nodes[id].name_th}</option>`).join(''); $('to').value = 'F1-PHARM';
+  map = await (await fetch('demo-map.json')).json(); g = Route.index(map); $('to').innerHTML = map.hot.map(id => `<option value="${id}">${g.nodes[id].name_th}</option>`).join(''); $('to').value = 'F1-PHARM';
   const xr = await navigator.xr?.isSessionSupported?.('immersive-ar').catch(() => false); const q = new URLSearchParams(location.search), want = q.get('engine') || (xr ? 'webxr' : 'slam'); document.querySelector(`input[name=e][value=${want === 'webxr' ? 'webxr' : 'slam'}]`).checked = true; if (!xr) document.querySelector('input[value=webxr]').disabled = true; ready();
   document.fonts?.load('700 40px "Plex Thai"', 'กA1').catch(() => {});
 })().catch(() => fail('โหลดแผนที่ไม่สำเร็จ ลองเปิดหน้าใหม่'));

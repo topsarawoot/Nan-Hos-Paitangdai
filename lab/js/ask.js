@@ -44,5 +44,5 @@ $('mic').onclick = () => { hush(); if (on) return on.stop(); val() === 'live' ? 
 $('f').onsubmit = e => { e.preventDefault(); hush(); $('q').blur(); answer($('q').value.trim()); };
 $('ans').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.id) room(b.dataset.id); else choose(map.hot.filter(id => id !== start), 'เลือกที่จะไป'); };
 document.querySelectorAll('input[name=e]').forEach(r => { r.onchange = () => { on?.stop(); priv(); }; }); addEventListener('pagehide', () => { on?.stop(); hush(); });
-(async () => { map = await (await fetch('../map.json')).json(); g = Route.index(map); const h = decodeURIComponent(location.hash.slice(1)).split('/')[0]; start = g.nodes[h] ? h : map.default_start; await check(); })().catch(() => { $('heard').textContent = 'โหลดแผนที่ไม่สำเร็จ ลองเปิดหน้าใหม่'; });
+(async () => { map = await (await fetch('demo-map.json')).json(); g = Route.index(map); const h = decodeURIComponent(location.hash.slice(1)).split('/')[0]; start = g.nodes[h] ? h : map.default_start; await check(); })().catch(() => { $('heard').textContent = 'โหลดแผนที่ไม่สำเร็จ ลองเปิดหน้าใหม่'; });
 window.lab = { answer, info };

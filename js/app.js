@@ -583,6 +583,7 @@ document.addEventListener('visibilitychange', () => {
 let sensorTimer;
 function stopCam() { pf.close(); failedLeg=null; calibrated=false; floorExit=false; clearInterval(sensorTimer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; watching++; if ($('dCal').open) $('dCal').close(); removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onMotion); gotTilt = false; raw = null; $('cam').hidden = $('photo').hidden = true; S.photo = false; if (S.real) { S.real = false; if (Scene.ok) { Scene.real(false); const s = S.steps[S.idx]; if (s?.kind === 'walk') Scene.stand(node(s.from), s.h); } } }
 // ถามทิศจากของที่เห็นตรงหน้า ไม่ถามว่า "หันไปทางที่จะเดิน" เพราะคนหลงทางตอบไม่ได้ และตอบผิดแล้วลูกศรผิดทั้งเส้นทาง
+const FRONT = 180; // ทิศที่หันเมื่อหันหน้าออกถนนหน้าโรงพยาบาล (0 = ด้านหลัง รพ.)
 function askTilt() {
   pf.cancel();
   const s = S.steps[S.idx], n = node(s.from), door = n.door_heading != null && leg.pg < 3, sign = n.qr && S.idx === 0; let list, cross = false;
@@ -591,10 +592,11 @@ function askTilt() {
     const near = {}; for (const { e, to, h } of g.adj[n.id]) if (e.kind === 'walk' && h != null && !(near[h]?.d <= e.distance_m)) near[h] = { h, d: e.distance_m, to: node(to) };
     list = Object.values(near).map(o => ({ h: o.h, n: sh(o.to), i: 'goUp', t: L(`หันไปทาง${sh(o.to)}`, `Facing ${sh(o.to)}`) })); if (list.length === 1) list.push({ h: Route.mod(list[0].h + 180), i: 'goDown', t: L(`หันหลังให้${list[0].n}`, `Back to ${list[0].n}`) });
   }
+  if (map.draft) list.push({ k: 'front', h: FRONT, i: 'city', t: L('หันไปทางหน้า รพ.', 'Facing the hospital front'), sub: L('ฝั่งถนนใหญ่', 'Main road side') }); // ไม่แน่ใจว่าห้องอยู่ทางไหน แต่รู้ว่าหน้า รพ. อยู่ทางไหน ก็ตั้งทิศได้
   pick(door ? L(`${sh(n)}อยู่ทางไหนของคุณ`, `Where is ${sh(n)}?`) : L('ตอนนี้หันหน้าไปทางไหน', 'Which way are you facing?'), L('ถือมือถือตั้งตรง หันตรงตามทางเดิน แล้วแตะ', 'Hold the phone upright, square to the corridor, then tap.') + (sign ? L(' หรือส่องป้าย QR ระบบตั้งให้เอง', ' Or point at the QR sign.') : ''), list, align, cross); $('dCal').classList.add('blind');
 }
 function pick(title, text, list, done, cross) {
-  $('dCal').classList.remove('blind'); $('dCalT').textContent = Route.tie(title); $('calText').textContent = text; const b = $('calPick'); b.className = cross ? 'cross' : ''; b.innerHTML = list.map((o, i) => `${cross && o.k === 'r' ? `<span class="me">${ic('me')}</span>` : ''}<button data-k="${o.k || ''}" data-i="${i}">${o.i ? ic(o.i) : ''}<span>${esc(o.t)}</span></button>`).join('');
+  $('dCal').classList.remove('blind'); $('dCalT').textContent = Route.tie(title); $('calText').textContent = text; const b = $('calPick'); b.className = cross ? 'cross' : ''; b.innerHTML = list.map((o, i) => `${cross && o.k === 'r' ? `<span class="me">${ic('me')}</span>` : ''}<button data-k="${o.k || ''}" data-i="${i}">${o.i ? ic(o.i) : ''}<span>${esc(o.t)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span></button>`).join('');
   b.onclick = e => { const o = list[e.target.closest('button')?.dataset.i]; if (o) { $('dCal').close(); done(o); } }; if (!$('dCal').open) $('dCal').showModal();
 }
 async function align({ h, side }) {

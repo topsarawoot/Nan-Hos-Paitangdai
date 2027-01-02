@@ -4,9 +4,9 @@
 
 เปิดใช้: https://topsarawoot.github.io/Nan-Hos-WhichWay/
 
-ผู้ใช้ไม่ต้อง Login และไม่ต้องโหลดแอป ไม่มีเซิร์ฟเวอร์ ไม่มีฐานข้อมูล ผังในชุดนี้เป็นผังสมมติ
+ผู้ใช้ไม่ต้อง Login และไม่ต้องโหลดแอป ไม่มีเซิร์ฟเวอร์ ไม่มีฐานข้อมูล แผนที่เป็นฉบับร่างจากแปลนจริง ยังไม่ได้วัดหน้างานครบ
 
-> สาขา `real-map`: แผนที่จริงฉบับร่างอยู่ใน `draft/` และเอกสารส่งต่องานอยู่ที่ [HANDOFF-NAVIGATION.md](HANDOFF-NAVIGATION.md)
+> ผู้พัฒนา: เริ่มที่ [HANDOFF.md](HANDOFF.md) แผนที่สร้างจากสคริปต์ใน `draft/tools/` อย่าแก้ `map.json` ด้วยมือ
 
 ## ขึ้นเว็บด้วย GitHub Pages (ลิงก์ถาวร)
 
@@ -25,7 +25,7 @@
 
 เปิด `ลิงก์ของคุณ/signs.html` จะได้ป้าย A5 ครบทุกจุด QR ชี้มาที่ลิงก์นั้นเอง พิมพ์หลังจากได้ลิงก์ถาวรแล้วเท่านั้น
 
-## ใส่ผังจริง: แก้ map.json
+## โครงข้อมูลใน map.json (แก้ผ่าน `draft/tools/` แล้วรัน `draft/release.sh`)
 
 - `nodes` จุด: `id`, `name_th`, `short_th`, `floor`, `building`, `type` (entry, poi, junction, lift, stairs), `x` `y` เป็นเมตร (x ไปทางขวา y ลงล่าง), `door_heading` องศาที่หันหน้าเข้าประตู, `qr` มีป้ายหรือไม่, `sign_heading` องศาที่หันหน้าเข้าหาป้าย, `checkpoint_img` เช่น `images/lab.webp`, `next` จุดบริการถัดไป
 - `edges` เส้นทาง: `from`, `to`, `distance_m`, `heading_deg` (0 = เหนือ นับตามเข็ม), `wheelchair_ok`, `closed`, `instruction_th` (เว้นได้)
