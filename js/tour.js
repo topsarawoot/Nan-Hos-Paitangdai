@@ -207,7 +207,7 @@ window.Tour = (() => {
         <div id="tView"></div>
         <button id="tWalk" aria-label="${L('เดินต่อ','Walk on')}"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M50 5L95 45 82 55 50 29 18 55 5 45Z"/></svg></button>
         <div class="tTop">
-          <button class="tc" id="tX" aria-label="${L('ปิดทัวร์','Close tour')}">${A.ic('close')}</button>
+          <button class="tc" id="tX" aria-label="${L('ปิดทางเดิน 3 มิติ','Close tour')}">${A.ic('close')}</button>
           <div class="tc" id="tName"><img src="icons/mark.png" alt=""><b></b></div>
           <button class="tc" id="tMap" aria-expanded="false" aria-label="${L('ขยายแผนที่','Enlarge map')}"></button>
         </div>

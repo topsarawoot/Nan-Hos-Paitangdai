@@ -97,7 +97,7 @@ async function tour(from='S1-ENTRY', dest='R4-LAB', way=0) {
     });
   } catch {
     tourLoad=null;
-    tip(L('เปิดทัวร์ไม่ได้ กรุณาลองอีกครั้ง','Could not open the tour. Please try again.'));
+    tip(L('เปิดทางเดิน 3 มิติไม่ได้ กรุณาลองอีกครั้ง','Could not open the tour. Please try again.'));
   }
 }
 $('tourLab').onclick=()=>tour();
@@ -106,7 +106,7 @@ function tourLink(id) {
   // Keep Back local to the preview, without reopening it on hashchange.
   history.replaceState(null,'',location.pathname+location.search);
   if (dest && tourAvailable('S1-ENTRY',dest)) return tour('S1-ENTRY',dest);
-  tip(L('ยังดูทัวร์เส้นทางนี้ไม่ได้','This tour is unavailable.'));
+  tip(L('ยังดูทางเดิน 3 มิติของเส้นทางนี้ไม่ได้','This tour is unavailable.'));
 }
 function home(scanned) {
   $('tourLab').hidden=!tourAvailable();

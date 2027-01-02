@@ -48,6 +48,15 @@ const Map2D = (() => {
     const dim = full ? '' : ' dim'; return { svg: P('m-road', road) + P('m-way' + dim, w) + P('m-wayin' + dim, w) + P('m-near', d) + inner, near };
   }
 
+  // ภาพรวมทั้งโรงพยาบาล: กล่องตึกกับชื่อ ไม่มีรายละเอียดข้างใน ตึกที่เปิดดูได้สว่างกว่า ตึกที่ยังไม่สร้างไม่แสดง
+  function campus() {
+    const on = new Set(builds().map(b => b.id)), near = []; let w = '', road = '', d = '', s = '';
+    for (const b of A().map.buildings) { if (b.future) continue; const q = plates(b, 1); if (!q.length) continue; const p = q.map(r => box(...r)).join(''); if (way(b)) { if (ROAD.test(b.id)) road += p; else w += p; continue; } if (on.has(b.id)) s += p; else d += p; near.push({ b: b.id, f: 1, r: q.slice().sort((a, b) => b[2] * b[3] - a[2] * a[3])[0], q, on: on.has(b.id) }); }
+    return { svg: P('m-road', road) + P('m-link', w) + P('m-far', d) + P('m-bl', s) + P('m-blin', s), near };
+  }
+  const BREAK = { 'ศูนย์การเรียนรู้': 'ศูนย์|การเรียนรู้', 'วันน่านสันติสุข': 'วันน่าน|สันติสุข', 'ราษฎร์อนุรักษ์': 'ราษฎร์|อนุรักษ์', 'บุญยงค์บริรักษ์': 'บุญยงค์|บริรักษ์', 'อาคารจอดรถ': 'อาคาร|จอดรถ', 'อาคารรังสี': 'อาคาร|รังสี', 'นันทรัตนาคาร': 'นันท|รัตนาคาร' }; // ชื่อยาวแบ่งสองบรรทัดตรงรอยต่อคำ
+  const halves = t => { const k = BREAK[t]; if (k) return k.split('|'); const w = t.split(' '); return w.length > 1 && /^[\x20-\x7e]+$/.test(t) ? [w.slice(0, w.length >> 1).join(' '), w.slice(w.length >> 1).join(' ')] : null; };
+
   /* ---------- เส้นทาง ---------- */
   const chain = s => { const u = A().node(s.from), L = s.edges.slice().sort((p, q) => mid(p, u) - mid(q, u)); let at = s.from; const out = [pos(u)]; for (const e of L) { at = e.from === at ? e.to : e.from; out.push(pos(A().node(at))); } return out; };
   const mid = (e, u) => { const a = A().node(e.from), b = A().node(e.to); return Math.hypot((a.x + b.x) / 2 - u.x, (a.y + b.y) / 2 - u.y); };
@@ -71,34 +80,58 @@ const Map2D = (() => {
     const hatch = `m2h${++serial}`; el.innerHTML = `<svg aria-hidden="true"><defs><pattern id="${hatch}" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.2" height="1.2" fill="#1d1327"/><rect width=".34" height="1.2" fill="#57466a"/></pattern></defs><g></g></svg><div class="m-tags"></div>`; el.classList.add('m2'); el.setAttribute('role', 'img');
     const svg = el.firstChild, G = svg.lastChild, T = el.lastChild, v = { el, o, s: 6, x: 0, y: 0, rot: 0, near: [] }; let W = 0, H = 0, drawn = '', queued = 0, auto = true;
     const turn = (x, y, r = -v.rot) => { const a = r * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; };
-    v.px = (x, y) => { const [a, b] = turn(x - v.x, y - v.y); return [W / 2 + a * v.s, H / 2 + b * v.s]; };
-    v.at = (px, py) => { const [a, b] = turn((px - W / 2) / v.s, (py - H / 2) / v.s, v.rot); return [v.x + a, v.y + b]; };
-    const place = () => { G.setAttribute('transform', `translate(${W / 2} ${H / 2}) scale(${v.s}) rotate(${-v.rot}) translate(${-v.x} ${-v.y})`); svg.style.setProperty('--w', `${Math.max(1.5, Math.min(5, v.s * .15)).toFixed(2)}px`); };
-    v.paint = () => { place(); if (!queued) queued = requestAnimationFrame(() => { queued = 0; v.tags(); }); };
+    // ภาพรวมยืดแนวตั้งเล็กน้อยให้ชื่อตึกไม่เบียดกันบนจอโทรศัพท์ ยิ่งซูมเข้ายิ่งคืนสัดส่วนจริง
+    let tall = 1, base = 1; const ky = () => !v.o.home || v.s >= 2.3 || base >= 2.2 ? 1 : 1 + (tall - 1) * Math.min(1, (2.3 - v.s) / (2.3 - base));
+    v.px = (x, y) => { const [a, b] = turn(x - v.x, y - v.y); return [W / 2 + a * v.s, H / 2 + b * v.s * ky()]; };
+    v.at = (px, py) => { const [a, b] = turn((px - W / 2) / v.s, (py - H / 2) / v.s / ky(), v.rot); return [v.x + a, v.y + b]; };
+    const place = () => { G.setAttribute('transform', `translate(${W / 2} ${H / 2}) scale(${v.s} ${v.s * ky()}) rotate(${-v.rot}) translate(${-v.x} ${-v.y})`); svg.style.setProperty('--w', `${Math.max(1.5, Math.min(5, v.s * .15)).toFixed(2)}px`); };
+    // กล้องบินนุ่ม ๆ จากมุมเดิมไปมุมใหม่ ภาพเดิมค่อย ๆ จางไปเป็นภาพใหม่
+    let trip = 0; const halt = () => { if (trip) { cancelAnimationFrame(trip); trip = 0; el.classList.remove('fly'); } }; v.flying = () => !!trip;
+    v.go = (o, how) => {
+      halt(); const c = [v.x, v.y, v.s], old = v.base, calm = still.matches; v.o = o; draw(); if (how === 'keep') { auto = false; v.paint(); } else v.fit(); if (calm || !W) return;
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'm-fade'); g.innerHTML = old; G.append(g); setTimeout(() => g.remove(), 520); if (how === 'keep') return;
+      const e = [v.x, v.y, v.s], t0 = performance.now(), ms = 720, flat = Math.abs(Math.log(e[2] / c[2])) < .05; el.classList.add('fly'); [v.x, v.y, v.s] = c; place();
+      const step = now => { const t = Math.min(1, Math.max(0, (now - t0) / ms)), k = t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2, s = c[2] * (e[2] / c[2]) ** k, q = flat ? k : (1 / s - 1 / c[2]) / (1 / e[2] - 1 / c[2]); v.s = s; v.x = c[0] + (e[0] - c[0]) * q; v.y = c[1] + (e[1] - c[1]) * q; place(); me(); if (t < 1) trip = requestAnimationFrame(step); else { trip = 0; v.tags(); el.classList.remove('fly'); } };
+      trip = requestAnimationFrame(step);
+    };
+    v.paint = () => { place(); if (!queued) queued = requestAnimationFrame(() => { queued = 0; if (!trip) v.tags(); }); };
     v.fit = () => {
       auto = true; if (!W) return; const o = v.o, raw = o.pad || [44, 26, 26, 26], pad = raw.map((k, i) => Math.min(k, (i % 2 ? W : H) * .3)); let q = [];
       for (const s of o.steps || []) if (s.kind === 'walk') for (const p of chain(s)) q.push([p.x, p.y]);
       for (const id of [o.dest, o.at]) { const n = id && A().node(id); if (n && v.o.zs.some(z => inZ(n, z))) q.push(spot(n), [pos(n).x, pos(n).y]); }
       for (const id of q.length ? [o.next?.from, o.prev?.to] : []) { const n = id && A().node(id); if (n) q.push(liftSpot(n, id === o.next?.from ? o.next : o.prev)); }
       if (!o.steps?.length || !q.length) q = v.o.zs.flatMap(z => plates(bld(z.b), z.f)).flatMap(r => [[r[0], r[1]], [r[0] + r[2], r[1] + r[3]], [r[0] + r[2], r[1]], [r[0], r[1] + r[3]]]).concat(v.o.zs.flatMap(z => way(bld(z.b)) ? [] : nodesOf(z).filter(n => n.type !== 'junction').flatMap(n => { const [x, y] = spot(n); return [[x - 1.5, y - 1.5], [x + 1.5, y + 1.5]]; })));
+      if (o.all) q = v.near.filter(k => k.on).flatMap(k => k.q).flatMap(r => [[r[0], r[1]], [r[0] + r[2], r[1] + r[3]]]);
       if (o.line) q = o.line.flat().map(p => [p.x, p.y]);
       v.rot = o.rot || 0; const r = q.map(([x, y]) => turn(x, y)), lo = i => Math.min(...r.map(k => k[i])), hi = i => Math.max(...r.map(k => k[i])), a = lo(0), b = hi(0), c = lo(1), d = hi(1), w = W - pad[1] - pad[3], h = H - pad[0] - pad[2];
-      v.s = Math.min(w / Math.max(4, b - a), h / Math.max(4, d - c), o.max || 13); const [X, Y] = turn((a + b) / 2 - (pad[3] - pad[1]) / 2 / v.s, (c + d) / 2 - (pad[0] - pad[2]) / 2 / v.s, v.rot); v.x = X; v.y = Y; v.paint();
+      v.s = Math.min(w / Math.max(4, b - a), h / Math.max(4, d - c), o.max || 13); if (o.all) { base = v.s; tall = Math.max(1, Math.min(1.5, h / (d - c) / v.s)); } const [X, Y] = turn((a + b) / 2 - (pad[3] - pad[1]) / 2 / v.s, (c + d) / 2 - (pad[0] - pad[2]) / 2 / v.s / ky(), v.rot); v.x = X; v.y = Y; v.paint();
     };
     v.repaint = () => { draw(); v.paint(); };
     v.redraw = () => { drawn = ''; draw(); v.fit(); };
     function draw() {
-      const o = v.o, k = [o.zs.map(z => z.b + z.f), !!o.bare, !!o.full].join(); if (k !== drawn) { drawn = k; const c = o.bare ? { svg: '', near: [] } : around(o.zs, o.full); v.near = c.near; v.base = (c.svg + o.zs.slice().sort((a, b) => way(bld(b.b)) - way(bld(a.b))).map(floor).join('')).replaceAll('#HATCH', `#${hatch}`); }
+      const o = v.o, k = [o.zs.map(z => z.b + z.f), !!o.bare, !!o.full, !!o.all].join(); if (k !== drawn) { drawn = k; const c = o.all ? campus() : o.bare ? { svg: '', near: [] } : around(o.zs, o.full); v.near = c.near; v.base = (c.svg + o.zs.slice().sort((a, b) => way(bld(b.b)) - way(bld(a.b))).map(floor).join('')).replaceAll('#HATCH', `#${hatch}`); }
       const A_ = A(), inAny = n => o.zs.some(z => inZ(n, z)); let s = v.base;
       const d = pl(o.dest), dn = d && A_.node(d); if (dn && inAny(dn)) { const p = plan(dn.building, dn.floor), r = p?.rm?.[d]; if (r != null) s += `<path class="m-goal" d="${poly(p.g[r], 1)}"/>`; }
       const works = A_.map.edges.filter(e => e.leave && inAny(A_.node(e.from)) && inAny(A_.node(e.to))); if (works.length) s += P('m-works', works.map(e => { const a = pos(A_.node(e.from)), b = pos(A_.node(e.to)); return `M${a.x} ${a.y}L${b.x} ${b.y}`; }).join('')); v.works = works;
       const L = o.line || (o.steps || []).filter(s => s.kind === 'walk').map(chain); if (L.length) { let t = '', last; for (const l of L) for (const p of l) { if (!last) t += `M${p.x} ${p.y}`; else if (p.x !== last.x || p.y !== last.y) t += `L${p.x} ${p.y}`; last = p; } s += `<path class="m-glow" d="${t}"/><path class="m-case" d="${t}"/><path class="m-route" d="${t}"/><path class="m-flow" d="${t}"/>`; if (dn && inAny(dn) && !o.line) { const [x, y] = spot(dn); s += `<path class="m-last" d="M${last.x} ${last.y}L${x} ${y}"/>`; } }
-      G.innerHTML = s + '<g class="m-me"><path class="m-cone" d="M0 0L-26 -52A58 58 0 0 1 26 -52Z"/><circle r="11" class="m-ring"/><path class="m-arrow" d="M0 -8L6 7 0 3.6 -6 7Z"/><circle r="6" class="m-dot"/></g>'; el.setAttribute('aria-label', `${L_('แผนที่', 'Map of')} ${label(o.zs).join(' → ')}`); me();
+      G.innerHTML = s + '<g class="m-me"><path class="m-cone" d="M0 0L-26 -52A58 58 0 0 1 26 -52Z"/><circle r="11" class="m-ring"/><path class="m-arrow" d="M0 -8L6 7 0 3.6 -6 7Z"/><circle r="6" class="m-dot"/></g>'; el.setAttribute('aria-label', `${o.all ? L_('แผนที่ทั้งโรงพยาบาล', 'Map of the whole hospital') : `${L_('แผนที่', 'Map of')} ${label(o.zs).join(' → ')}`}`); me();
     }
-    function me() { const o = v.o, n = o.pos || o.at && v.o.zs.some(z => inZ(A().node(o.at), z)) && pos(A().node(o.at)), g = G.querySelector('.m-me'); if (!g) return; g.style.display = n ? '' : 'none'; if (!n) return; v.me = n; g.classList.toggle('aim', o.head != null); g.setAttribute('transform', `translate(${n.x} ${n.y}) rotate(${o.head ?? v.rot}) scale(${1 / v.s})`); }
+    function me() { const o = v.o, n = o.pos || o.at && (o.all || v.o.zs.some(z => inZ(A().node(o.at), z))) && pos(A().node(o.at)), g = G.querySelector('.m-me'); if (!g) return; g.style.display = n ? '' : 'none'; if (!n) return; v.me = n; g.classList.toggle('aim', o.head != null); g.setAttribute('transform', `translate(${n.x} ${n.y}) rotate(${o.head ?? v.rot}) scale(${1 / v.s} ${1 / v.s / ky()})`); }
     // ป้ายชื่อขนาดคงที่ วางเฉพาะที่ไม่ทับกัน ยิ่งซูมเข้ายิ่งเห็นชื่อมากขึ้น
+    let order = null; // ลองหลายลำดับ ใช้ลำดับที่ได้ชื่อครบที่สุด แล้วคงไว้จนกว่าจะซูม
+    function names() {
+      const o = v.o, held = (o.keep?.(W, H) || []).slice(); if (v.me) { const [x, y] = v.px(v.me.x, v.me.y); held.push([x - 12, y - 12, x + 12, y + 12]); }
+      const B = v.near.filter(k => k.on || !/^[DW]\d/.test(k.b)).map(k => { const [x, y] = v.px(k.r[0] + k.r[2] / 2, k.r[1] + k.r[3] / 2), t = A().sh(bld(k.b)), two = halves(t), V = [[[t], width(t), 21]]; if (two) V[width(t) > k.r[2] * v.s ? 'unshift' : 'push']([two, Math.max(...two.map(s => width(s))), 38]); return { k, x, y, V, a: k.r[2] * k.r[3] }; }).filter(({ x, y }) => x > -20 && y > 0 && x < W + 20 && y < H);
+      const mids = B.filter(({ k }) => k.on), over = (q, k) => mids.some(m => m.k !== k && q[0] < m.x + 20 && q[2] > m.x - 20 && q[1] < m.y + 9 && q[3] > m.y - 9), clash = (q, used) => used.some(u => q[0] < u[2] && q[2] > u[0] && q[1] < u[3] && q[3] > u[1]);
+      const spotFor = ({ k, x, y, V }, used) => { for (const free of k.on ? [1, 0] : [1]) for (const d of k.on ? [0, 5, 10, 15, 21, 28] : [0, 8]) for (const [l, w, h] of V) for (const [dx, dy] of d ? [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]] : [[0, 0]]) { const a = Math.max(3, Math.min(W - w - 3, x - w / 2 + dx * d)), b = y - h / 2 + dy * d, q = [a, b, a + w, b + h]; if (!(free && over(q, k)) && !clash(q, used)) return { q, l }; } return null; };
+      const run = f => { const used = held.slice(), R = []; for (const i of B.slice().sort((a, b) => b.k.on - a.k.on || f(a, b))) { const h = spotFor(i, used); if (h) { used.push([h.q[0] - 2, h.q[1], h.q[2] + 2, h.q[3]]); R.push({ ...i, ...h }); } } return R; };
+      const ways = [(a, b) => b.a - a.a, (a, b) => a.a - b.a, (a, b) => a.y - b.y, (a, b) => b.y - a.y, (a, b) => b.x - a.x, (a, b) => a.x - b.x], count = R => R.filter(r => r.k.on).length; let best;
+      if (order?.s === v.s && order.w === W) best = run(ways[order.i]); else { let i = 0; best = run(ways[0]); for (let j = 1; j < ways.length && count(best) < mids.length; j++) { const R = run(ways[j]); if (count(R) > count(best)) { best = R; i = j; } } order = { s: v.s, w: W, i }; }
+      v.hits = best.map(({ k, x, y, q }) => ({ k: { go: k }, x, y, hit: q }));
+      T.innerHTML = best.map(({ k, q, l }) => `<b class="${k.on ? 'bld' : 'near'}${l.length > 1 ? ' two' : ''}" style="transform:translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px);width:${q[2] - q[0]}px">${l.map(esc).join('<br>')}</b>`).join('');
+    }
     v.tags = () => {
-      if (!W) return; me(); const o = v.o, used = (o.keep?.(W, H) || []).slice(), items = [], dest = pl(o.dest); if (o.mute) { T.replaceChildren(); return; }
+      if (!W) return; me(); if (v.o.all) return names(); const o = v.o, used = (o.keep?.(W, H) || []).slice(), items = [], dest = pl(o.dest); if (o.mute) { T.replaceChildren(); return; }
       const clash = b => used.some(u => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1]), inside = b => b[0] > 2 && b[1] > 2 && b[2] < W - 2 && b[3] < H - 2;
       const own = o.zs.length, Z = o.full ? [...o.zs, ...v.near.filter(k => k.rich)] : o.zs, wideOut = o.full && v.s < 7; // ซูมออก ชื่อตึกมาก่อน ซูมเข้า ชื่อห้องมาก่อน
       for (const [zi, z] of Z.entries()) for (const n of nodesOf(z)) {
@@ -131,10 +164,10 @@ const Map2D = (() => {
       }
       T.innerHTML = out.join('');
     };
-    v.set = n => { const a = v.o, same = JSON.stringify(a.zs) === JSON.stringify(n.zs) && a.dest === n.dest && a.at === n.at && (a.steps || []).length === (n.steps || []).length && a.line === n.line && a.steps?.[0]?.from === n.steps?.[0]?.from; v.o = n; if (!same) { draw(); v.fit(); } else if (a.rot !== n.rot) v.fit(); else v.paint(); };
+    v.set = n => { halt(); const a = v.o, same = !!a.all === !!n.all && JSON.stringify(a.zs) === JSON.stringify(n.zs) && a.dest === n.dest && a.at === n.at && (a.steps || []).length === (n.steps || []).length && a.line === n.line && a.steps?.[0]?.from === n.steps?.[0]?.from; v.o = n; if (!same) { draw(); v.fit(); } else if (a.rot !== n.rot) v.fit(); else v.paint(); };
     v.look = (x, y, h, s) => { v.o.pos = { x, y }; v.o.head = h; v.x = x; v.y = y; v.rot = h; if (s) v.s = s; place(); me(); }; // กล้องเกาะตัวผู้ใช้ หันหน้าขึ้นเสมอ
-    v.zoom = (k, px = W / 2, py = H / 2) => { const a = v.at(px, py); v.s = Math.max(1.6, Math.min(44, v.s * k)); const b = v.at(px, py); v.x += a[0] - b[0]; v.y += a[1] - b[1]; auto = false; v.paint(); };
-    v.move = (dx, dy) => { const [a, b] = turn(-dx / v.s, -dy / v.s, v.rot); v.x += a; v.y += b; auto = false; v.paint(); };
+    v.zoom = (k, px = W / 2, py = H / 2) => { halt(); const a = v.at(px, py); v.s = Math.max(v.o.home ? 1 : 1.6, Math.min(44, v.s * k)); const b = v.at(px, py); v.x += a[0] - b[0]; v.y += a[1] - b[1]; auto = false; v.paint(); v.o.zoomed?.(px, py); };
+    v.move = (dx, dy) => { halt(); const [a, b] = turn(-dx / v.s, -dy / v.s / ky(), v.rot); v.x += a; v.y += b; auto = false; v.paint(); };
     v.size = () => [W, H];
     new ResizeObserver(() => { const r = el.getBoundingClientRect(); if (!r.width || !r.height || Math.abs(r.width - W) < 1 && Math.abs(r.height - H) < 1) return; W = el.clientWidth; H = el.clientHeight; if (!v.o.follow && auto) v.fit(); else v.paint(); }).observe(el);
     for (const k of live) if (!k.el.isConnected) live.delete(k); live.add(v); draw(); W = el.clientWidth; H = el.clientHeight; v.fit(); if (still.matches) el.classList.add('still'); return v;
@@ -165,48 +198,57 @@ const Map2D = (() => {
     if ($('m2')) return; const s = document.createElement('section'); s.id = 'm2'; s.hidden = true; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.tabIndex = -1;
     s.innerHTML = `<div id="m2v"></div><div id="m2top"><button id="m2x">${svg('back')}</button><div><h2 id="m2t"></h2><p id="m2s"></p></div></div><div id="m2b" role="group"></div><div id="m2f" role="group"></div><div id="m2c"><button id="m2eye"></button><button id="m2fit">${svg('fit')}</button><button id="m2in">${svg('plus')}</button><button id="m2out">${svg('minus')}</button></div><div id="m2k"><span><i>${A().ic('lift')}</i><em></em></span><span><i class="s">${A().ic('stairs')}</i><em></em></span><span><i class="h"></i><em></em></span></div><div id="m2card" aria-live="polite" hidden></div>`;
     document.body.append(s); const box = $('m2v'), P = new Map(); let gap = 0, moved = 0, last = 0;
-    $('m2x').onclick = () => close(); addEventListener('popstate', () => close(true)); $('m2in').onclick = () => F.zoom(1.5); $('m2out').onclick = () => F.zoom(1 / 1.5); $('m2fit').onclick = () => F.fit(); $('m2eye').onclick = () => { full = !full; try { localStorage.setItem('m2.full', full ? '1' : '0'); } catch {} eye(); const o = { ...F.o, full }; F.o = o; F.repaint(); };
-    s.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); if (sel) pick(null); else close(); } const k = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (k && e.target === box) { e.preventDefault(); F.move(...k); } if (e.key === '+' || e.key === '=') F.zoom(1.3); if (e.key === '-') F.zoom(1 / 1.3); if (e.key === 'Tab') { const q = [...s.querySelectorAll('button')].filter(b => b.offsetParent), i = q.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === q.length - 1) { e.preventDefault(); q[e.shiftKey ? q.length - 1 : 0].focus(); } } });
+    $('m2x').onclick = () => mode.home && !mode.all ? whole() : close(); addEventListener('popstate', () => { if (!s.hidden && mode?.home && !mode.all) { try { history.pushState({ m2: 1 }, ''); } catch {} return whole(); } close(true); }); $('m2in').onclick = () => F.zoom(1.5); $('m2out').onclick = () => F.zoom(1 / 1.5); $('m2fit').onclick = () => F.fit(); $('m2eye').onclick = () => { full = !full; try { localStorage.setItem('m2.full', full ? '1' : '0'); } catch {} eye(); const o = { ...F.o, full }; F.o = o; F.repaint(); };
+    s.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); if (sel) pick(null); else $('m2x').click(); } const k = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (k && e.target === box) { e.preventDefault(); F.move(...k); } if (e.key === '+' || e.key === '=') F.zoom(1.3); if (e.key === '-') F.zoom(1 / 1.3); if (e.key === 'Tab') { const q = [...s.querySelectorAll('button')].filter(b => b.offsetParent), i = q.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === q.length - 1) { e.preventDefault(); q[e.shiftKey ? q.length - 1 : 0].focus(); } } });
     box.tabIndex = 0; const at = e => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     box.addEventListener('pointerdown', e => { box.setPointerCapture(e.pointerId); P.set(e.pointerId, at(e)); moved = P.size > 1 ? 99 : 0; gap = 0; });
     box.addEventListener('pointermove', e => { const a = P.get(e.pointerId); if (!a) return; const b = at(e), q = [...P.values()]; if (P.size === 1) { moved += Math.hypot(b[0] - a[0], b[1] - a[1]); if (moved > 7) F.move(b[0] - a[0], b[1] - a[1]); P.set(e.pointerId, moved > 7 ? b : a); } else { const o = q.find(k => k !== a), d = Math.hypot(b[0] - o[0], b[1] - o[1]), c = [(b[0] + o[0]) / 2, (b[1] + o[1]) / 2]; F.move((b[0] - a[0]) / 2, (b[1] - a[1]) / 2); if (gap) F.zoom(d / gap, ...c); gap = d; P.set(e.pointerId, b); } });
-    const up = e => { const a = P.get(e.pointerId); P.delete(e.pointerId); gap = 0; if (!a || e.type !== 'pointerup' || moved > 7) return; const now = performance.now(); if (now - last < 300) { last = 0; return F.zoom(1.8, ...a); } last = now; tapAt(...a); };
+    const up = e => { const a = P.get(e.pointerId); P.delete(e.pointerId); gap = 0; if (!a || e.type !== 'pointerup' || moved > 7 || F.flying()) return; const now = performance.now(); if (now - last < 300 && !mode.all) { last = 0; return F.zoom(1.8, ...a); } last = now; tapAt(...a); };
     box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
     box.addEventListener('wheel', e => { e.preventDefault(); F.zoom(Math.exp(-e.deltaY * .0016), ...at(e)); }, { passive: false });
-    $('m2b').onclick = e => { const b = e.target.closest('button'); if (b) { mode.i = +b.dataset.i; if (!mode.groups) mode.f = null; paint(true); } }; $('m2f').onclick = e => { const b = e.target.closest('button'); if (b) { mode.f = +b.dataset.f; paint(true); } };
+    $('m2b').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.all) return mode.all ? F.fit() : whole(); mode.i = +b.dataset.i; if (mode.groups) return paint(true); mode.f = null; if (mode.all) full = true; mode.all = false; paint(true, 'fly'); }; $('m2f').onclick = e => { const b = e.target.closest('button'); if (b) { mode.f = +b.dataset.f; paint(true); } };
     $('m2card').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'm2go') { const id = sel; close(); if (mode.choose) mode.choose(id); else A().go(id); } else pick(null); };
   }
   // ปุ่มตา: เปิด = เห็นห้องของทุกตึก ปิด = เห็นเฉพาะตึกที่เลือก ตึกอื่นเป็นโครง
   let full = true; try { full = localStorage.getItem('m2.full') !== '0'; } catch {}
   const eye = () => { const b = $('m2eye'); b.innerHTML = svg(full ? 'eye' : 'eyeoff'); b.setAttribute('aria-pressed', full); b.setAttribute('aria-label', full ? L('ซ่อนรายละเอียดตึกอื่น', 'Hide details of other buildings') : L('แสดงรายละเอียดทุกตึก', 'Show details of every building')); };
   const builds = () => A().map.buildings.filter(b => !way(b) && A().floorsOf(b).length && A().map.nodes.some(n => n.building === b.id && n.type === 'poi' && !n.gone));
-  function open(o) { // { b, f } = ดูตึก, { steps, at, dest, i } = ดูเส้นทาง
+  // ซูมเข้าจากภาพรวมจนใกล้พอ = เปิดรายละเอียดตึกที่อยู่ตรงนิ้ว ซูมออกจนไกล = กลับเป็นภาพรวม กล้องอยู่ที่เดิม
+  const NEAR = 3.3, FAR = 2.3;
+  function whole() { mode.all = true; paint(true, 'fly'); }
+  function enter(id, how) { const i = mode.B.findIndex(b => b.id === id); if (i < 0) return; mode.i = i; mode.f = null; mode.all = false; full = true; paint(true, how); }
+  function zoomed(px, py) {
+    if (mode.all && F.s > NEAR) { const [x, y] = F.at(px, py), far = k => Math.min(...k.q.map(r => Math.hypot(Math.max(r[0] - x, 0, x - r[0] - r[2]), Math.max(r[1] - y, 0, y - r[1] - r[3])))), k = F.near.filter(k => k.on).sort((a, b) => far(a) - far(b))[0]; if (k) enter(k.b, 'keep'); }
+    else if (!mode.all && F.s < FAR) { mode.all = true; paint(true, 'keep'); }
+  }
+  function open(o) { // { all } = ภาพรวมทั้ง รพ., { b, f } = ดูตึก, { steps, at, dest, i } = ดูเส้นทาง
     shell(); opener = document.activeElement; if (o.steps?.length) { const g = groups(o.steps), D = o.dest && A().node(pl(o.dest)); if (D && !g.some(k => k.zs.some(z => inZ(D, z)))) g.push({ zs: [{ b: D.building, f: D.floor }], steps: [], prev: g[g.length - 1]?.next || g.lead }); mode = { ...o, groups: g, i: o.i || 0 }; }
-    else { const B = builds(), i = Math.max(0, B.findIndex(b => b.id === o.b)); mode = { ...o, B, i, f: o.f || null }; }
+    else { const B = builds(), i = Math.max(0, B.findIndex(b => b.id === o.b)); mode = { ...o, B, i, f: o.f || null, home: true, all: !!o.all }; if (!o.all) mode.home = false; }
     sel = null; if ($('m2').hidden) { try { history.pushState({ m2: 1 }, ''); } catch {} } $('m2').hidden = false; document.body.classList.add('m2on'); paint(true); $('m2').focus({ preventScroll: true });
   }
-  function paint(scroll) {
-    const g = mode.groups?.[mode.i], b = g ? null : mode.B[mode.i], fs = b ? A().floorsOf(b).filter(f => nodesOf({ b: b.id, f }).length) : []; if (b && !fs.includes(mode.f)) mode.f = fs[0]; sel = null; card();
-    const zs = g ? g.zs : [{ b: b.id, f: mode.f }], names = label(zs); $('m2x').setAttribute('aria-label', L('ปิดแผนที่', 'Close the map'));
-    $('m2t').textContent = g ? L(`ไป${A().sh(A().node(mode.dest))}`, `To ${A().sh(A().node(mode.dest))}`) : A().sh(b); $('m2s').textContent = g ? names.join(' → ') : A().fl(mode.f) + (plan(b.id, mode.f) ? '' : L(' (ยังไม่มีแปลนห้อง)', ' (no room plan yet)'));
+  function paint(scroll, how) {
+    const g = mode.groups?.[mode.i], all = !g && mode.all, b = g || all ? null : mode.B[mode.i], fs = b ? A().floorsOf(b).filter(f => nodesOf({ b: b.id, f }).length) : []; if (b && !fs.includes(mode.f)) mode.f = fs[0]; sel = null; card();
+    const zs = g ? g.zs : all ? [] : [{ b: b.id, f: mode.f }], names = label(zs); $('m2x').setAttribute('aria-label', mode.home && !all ? L('กลับไปแผนที่ทั้ง รพ.', 'Back to the whole hospital') : L('ปิดแผนที่', 'Close the map')); $('m2').classList.toggle('all', !!all);
+    $('m2t').textContent = all ? L('แผนที่ทั้ง รพ.', 'Whole hospital') : g ? L(`ไป${A().sh(A().node(mode.dest))}`, `To ${A().sh(A().node(mode.dest))}`) : A().sh(b); $('m2s').textContent = all ? L('แตะตึก หรือซูมเข้า เพื่อดูข้างใน', 'Tap a building or zoom in') : g ? names.join(' → ') : A().fl(mode.f) + (plan(b.id, mode.f) ? '' : L(' (ยังไม่มีแปลนห้อง)', ' (no room plan yet)'));
     $('m2b').setAttribute('aria-label', g ? L('ช่วงของเส้นทาง', 'Parts of the route') : L('เลือกตึก', 'Choose a building')); $('m2f').setAttribute('aria-label', L('เลือกชั้น', 'Choose a floor'));
-    $('m2b').innerHTML = (mode.groups ? mode.groups.map((k, i) => [i, `<i>${i + 1}</i>${esc(label(k.zs).at(-1))}`]) : mode.B.map((k, i) => [i, esc(A().sh(k))])).map(([i, t]) => `<button data-i="${i}" aria-pressed="${i === mode.i}">${t}</button>`).join(''); $('m2b').hidden = (mode.groups || mode.B).length < 2;
-    $('m2f').innerHTML = fs.length > 1 ? fs.map(f => `<button data-f="${f}" aria-pressed="${f === mode.f}" aria-label="${A().fl(f)}" style="--f:${A().ftone(f)}">${f}</button>`).join('') : ''; $('m2f').hidden = fs.length < 2;
-    for (const [id, t] of [['m2in', L('ซูมเข้า', 'Zoom in')], ['m2out', L('ซูมออก', 'Zoom out')], ['m2fit', L('ดูทั้งชั้น', 'See the whole floor')]]) $(id).setAttribute('aria-label', t); [...$('m2k').querySelectorAll('em')].forEach((e, i) => e.textContent = [L('ลิฟต์', 'Lift'), L('บันได', 'Stairs'), L('เฉพาะเจ้าหน้าที่', 'Staff only')][i]);
-    if (scroll) $('m2b').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    $('m2b').innerHTML = (mode.groups ? '' : `<button data-all="1" aria-pressed="${!!all}">${L('ทั้ง รพ.', 'All')}</button>`) + (mode.groups ? mode.groups.map((k, i) => [i, `<i>${i + 1}</i>${esc(label(k.zs).at(-1))}`]) : mode.B.map((k, i) => [i, esc(A().sh(k))])).map(([i, t]) => `<button data-i="${i}" aria-pressed="${!all && i === mode.i}">${t}</button>`).join(''); $('m2b').hidden = (mode.groups || mode.B).length < 2;
+    $('m2f').classList.toggle('many', fs.length * 48 + 66 > innerWidth - 20); $('m2f').innerHTML = fs.length > 1 ? `<em>${L('ชั้น', 'Floor')}</em>` + fs.map(f => `<button data-f="${f}" aria-pressed="${f === mode.f}" aria-label="${A().fl(f)}" style="--f:${A().ftone(f)}">${f}</button>`).join('') : ''; $('m2f').hidden = fs.length < 2;
+    for (const [id, t] of [['m2in', L('ซูมเข้า', 'Zoom in')], ['m2out', L('ซูมออก', 'Zoom out')], ['m2fit', all ? L('ดูทั้ง รพ.', 'See the whole hospital') : L('ดูทั้งชั้น', 'See the whole floor')]]) $(id).setAttribute('aria-label', t); [...$('m2k').querySelectorAll('em')].forEach((e, i) => e.textContent = [L('ลิฟต์', 'Lift'), L('บันได', 'Stairs'), L('เฉพาะเจ้าหน้าที่', 'Staff only')][i]);
+    if (scroll) $('m2b').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: how && !still.matches ? 'smooth' : 'auto' });
     const known = A().S.known && A().S.start, rect = id => { const e = $(id); if (!e || e.hidden || !e.offsetWidth) return null; const a = e.getBoundingClientRect(), r = $('m2v').getBoundingClientRect(); return [a.left - r.left - 4, a.top - r.top - 4, a.right - r.left + 4, a.bottom - r.top + 4]; };
-    eye(); const o = { zs, free: true, full, steps: g?.steps, prev: g?.prev, next: g?.next, dest: g ? mode.dest : null, at: g ? mode.i ? null : mode.at : known || null, pad: [$('m2b').hidden ? 88 : 144, 20, fs.length > 1 ? 128 : 70, 20].map((v, i) => g ? [v + 22, 62, 90, 50][i] : v), max: 15, keep: () => ['m2top', 'm2b', 'm2f', 'm2c', 'm2k', 'm2card'].map(rect).filter(Boolean) };
-    if (F?.el.isConnected) { F.o = { ...o, zs: [] }; F.set(o); } else F = view($('m2v'), o);
+    eye(); const o = { all: !!all, home: !!mode.home, zoomed: mode.home ? zoomed : null, zs, free: true, full, steps: g?.steps, prev: g?.prev, next: g?.next, dest: g ? mode.dest : null, at: g ? mode.i ? null : mode.at : known || null, pad: [$('m2b').hidden ? 88 : 144, 20, fs.length > 1 ? 128 : 70, 20].map((v, i) => g ? [v + 22, 62, 90, 50][i] : all ? [140, 7, 80, 7][i] : v), max: 15, keep: () => ['m2top', 'm2b', 'm2f', 'm2c', 'm2k', 'm2card'].map(rect).filter(Boolean) };
+    if (how && F?.el.isConnected) F.go(o, how); else if (F?.el.isConnected) { F.o = { ...o, zs: [], all: !o.all }; F.set(o); } else F = view($('m2v'), o);
   }
   function tapAt(x, y) {
+    if (mode.all) { const [mx, my] = F.at(x, y), pad = 8 / F.s, k = F.near.find(k => k.on && k.q.some(r => mx > r[0] && mx < r[0] + r[2] && my > r[1] && my < r[1] + r[3])) || F.hits?.map(h => ({ ...h.k.go, h })).find(({ on, h: { hit: q } }) => on && x > q[0] - 4 && x < q[2] + 4 && y > q[1] - 6 && y < q[3] + 6) || F.near.find(k => k.on && k.q.some(r => mx > r[0] - pad && mx < r[0] + r[2] + pad && my > r[1] - pad && my < r[1] + r[3] + pad)); if (k) enter(k.b, 'fly'); return; }
     const h = F.hits?.filter(h => Math.hypot(h.x - x, h.y - y) < 26 || h.hit && x > h.hit[0] - 4 && x < h.hit[2] + 4 && y > h.hit[1] - 6 && y < h.hit[3] + 6).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0], [mx, my] = F.at(x, y);
     if (h?.k.n) return pick(h.k.n.id); let id = null;
     for (const z of F.o.full && F.s > 7 ? [...F.o.zs, ...F.near.filter(k => k.rich)] : F.o.zs) { const p = plan(z.b, z.f); for (const k in p?.rm || {}) { const r = p.g[p.rm[k]]; let on = false; for (let i = 1, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] / 10 > my !== r[j + 1] / 10 > my && mx < (r[j] - r[i]) / 10 * (my - r[i + 1] / 10) / ((r[j + 1] - r[i + 1]) / 10) + r[i] / 10) on = !on; if (on) id = k; } }
     if (id && A().node(id) && !A().node(id).gone) return pick(id);
-    const k = h?.k.go || F.near.find(n => n.q.some(r => mx > r[0] && mx < r[0] + r[2] && my > r[1] && my < r[1] + r[3])), i = k && mode.B ? mode.B.findIndex(b => b.id === k.b) : -1; if (i >= 0) { mode.i = i; mode.f = k.f; return paint(true); } pick(null);
+    const k = h?.k.go || F.near.find(n => n.q.some(r => mx > r[0] && mx < r[0] + r[2] && my > r[1] && my < r[1] + r[3])), i = k && mode.B ? mode.B.findIndex(b => b.id === k.b) : -1; if (i >= 0) { mode.i = i; mode.f = k.f; return paint(true, 'fly'); } pick(null);
   }
   function pick(id) { sel = id; F.o.sel = id; card(); F.tags(); if (!id) return; const n = A().node(id), [x, y] = F.px(...spot(n)), [W, H] = F.size(), lim = H - $('m2card').offsetHeight - 110; if (y > lim) F.move(0, lim - y); }
-  function card() { const c = $('m2card'), n = sel && A().node(sel); c.hidden = !n; $('m2k').hidden = !!n; if (!n) return; const pass = ['lift', 'stairs', 'entry'].includes(n.type); c.innerHTML = `<i>${A().ic(n.icon || n.type)}</i><div><b>${esc(A().nm(n))}</b><small>${esc(A().full(n))}</small></div><button id="m2no" aria-label="${L('ปิด', 'Close')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${mode.groups || pass ? '' : `<button id="m2go" class="go">${L('ไปที่นี่', 'Go here')}</button>`}`; }
+  function card() { const c = $('m2card'), n = sel && A().node(sel); c.hidden = !n; $('m2k').hidden = !!n || !!mode.all; $('m2eye').hidden = !!mode.all; if (!n) return; const pass = ['lift', 'stairs', 'entry'].includes(n.type); c.innerHTML = `<i>${A().ic(n.icon || n.type)}</i><div><b>${esc(A().nm(n))}</b><small>${esc(A().full(n))}</small></div><button id="m2no" aria-label="${L('ปิด', 'Close')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${mode.groups || pass ? '' : `<button id="m2go" class="go">${L('ไปที่นี่', 'Go here')}</button>`}`; }
   function close(back) { if (!$('m2') || $('m2').hidden) return; $('m2').hidden = true; if (back !== true && history.state?.m2) history.back(); document.body.classList.remove('m2on'); opener?.isConnected && opener.focus?.({ preventScroll: true }); }
   return { maps, view, open, close, groups, spot, pos, plan, label, ready, get debug() { return { F, mode, sel }; } };
 })();
