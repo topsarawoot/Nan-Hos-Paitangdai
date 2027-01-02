@@ -312,7 +312,7 @@ const Campus = (() => {
     if (o && mine.join() === names(o.path).join()) { const seen = new Set(o.path.flatMap(x => [x.from, x.to])), went = new Set([...seen].map(id => n(id).building)), sum = {}; for (const x of w.path) if (x.e.kind === 'walk' && !seen.has(x.to)) { const b = n(x.to).building; sum[b] = (sum[b] || 0) + x.e.distance_m; }
       const b = Object.keys(sum).filter(b => !went.has(b)).sort((a, c) => sum[c] - sum[a])[0], ks = w.path.map(x => n(x.to)).filter(k => !seen.has(k.id) && A().sh(k)), k = ks.find(k => k.type === 'poi') || ks[ks.length >> 1], d = Route.total(w.st) - Route.total(o.st);
       const nm = b ? Route.tower(A().sh(A().bld(b))) : k && bare(A().sh(k)); out.push(nm ? L(/^[ก-๙]/.test(nm) ? 'ผ่าน' : 'ผ่าน ', 'Past ') + nm : d < 0 ? L(`สั้นกว่า ${-d}\u00a0เมตร`, `${-d}\u00a0m shorter`) : L(`ไกลกว่า ${d}\u00a0เมตร`, `${d}\u00a0m longer`)); }
-    const up = w.st.reduce((s, x) => s + (x.step || 0), 0); if (up) out.push(L(`มีบันได\u00a0${up}\u00a0ขั้น`, `${up} steps`)); if (!mine.length && !o) out.push(up ? '' : L('ไม่ผ่านบันได', 'No stairs'));
+    const up = w.st.reduce((s, x) => s + (x.step || 0), 0); if (w.path.some(x => x.e.sun)) out.push(L('กลางแจ้ง แดดร้อน', 'Outdoors, no shade')); if (up) out.push(L(`มีบันได\u00a0${up}\u00a0ขั้น`, `${up} steps`)); if (!mine.length && !o) out.push(up ? '' : L('ไม่ผ่านบันได', 'No stairs'));
     const k = ride(w.path); return [k.some(x => x.e.kind === 'stairs') || up ? 'stairs' : k.length ? 'lift' : 'walk', out.filter(Boolean).join(' ')];
   }
   function wayList() { const l = ways(); $('cWays').hidden = !l.length; $('cWays').classList.toggle('one', l.length === 1);

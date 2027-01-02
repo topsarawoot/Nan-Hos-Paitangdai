@@ -98,7 +98,7 @@ def generate(src, widths):
         a, b = nodes.get(e['from']), nodes.get(e['to'])
         if not a or not b or a[1:3] == b[1:3]:
             raise ValueError(f'Invalid walk endpoints {key}')
-        half = widths.get(key, 3 if e.get('outdoor') else 1.5)
+        half = widths.get(key, e.get('wide') or (3 if e.get('outdoor') else 1.5))
         if type(half) not in (int, float) or not math.isfinite(half) or half <= 0:
             raise ValueError(f'Invalid half width {key}')
         r = half + .5

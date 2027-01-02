@@ -433,6 +433,12 @@ def shape(blds):
         rs=[rc(RECT[i])]+[rc(r) for r in EXTRA.get(i,[])]; b['plates']={'*':rs}
         fl=b['floors']; b['blocks']=[[*r,0,3 if i=='OR' and not k else fl] for k,r in enumerate(rs)]
         if i=='OR': b['blocks'].append([31.8,-55.1,24.7,37.5,3,4])
+def front_yard(N,E,w,n):   # ผู้ใช้ยืนยัน 2 ม.ค. 2570 15.15 น.: หน้า รพ. เดินทะลุได้ตลอดแนว รถเข็นผ่านได้ แต่ไม่แนะนำ เพราะไม่มีหลังคา แดดร้อน และลานหน้าห้องฉุกเฉินเป็นลานโล่ง เดินเข้าตึกฉุกเฉินได้เลย
+    next(e for e in E if e['id']=='E-B__O-RF').update(sun=True,extra=60)   # sun = กลางแจ้งยาว บอกผู้ใช้ในรายการทาง และให้ทางในร่มมาก่อน
+    w('E-B','E-DROP',outdoor=True); next(e for e in E if e['id']=='E-B__E-DROP')['wide']=6   # wide = ครึ่งความกว้างที่เดินได้ (ม.) ใช้ใน walk.py
+    # ทางลาดมีราวจับหน้าอาคารรังสี เริ่มที่มุมตึกฝั่งสิริเวชรักษ์ ขึ้นไปถึงประตูป้ายเลข 1 ใต้กันสาด (รูปหน้างาน 2 ม.ค. 2570 14.51 น.)
+    n('R1-RP','O',1,'junction',(59,64),'เชิงทางลาดหน้าอาคารรังสี','เชิงทางลาดหน้ารังสี','Foot of the Radiology ramp','Foot of the ramp'); next(q for q in N if q['id']=='R1-RP').update(x=59,y=64)
+    E[:]=[e for e in E if e['id']!='O-LN__N-LN']; w('O-LN','R1-RP','N-LN',outdoor=True); w('R1-RP','R1-OUT',outdoor=True); next(e for e in E if e['id']=='R1-RP__N-LN').update(wheelchair_ok=False,extra=25)   # ถนนช่วงหลังยังมีรถวิ่ง
 def strips(N,E,blds,ids,wd):   # พื้นทางเดินตามเส้นทางจริง
     Q={q['id']:q for q in N}; out={}
     for e in E:
