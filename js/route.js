@@ -34,7 +34,8 @@ const Route = (() => {
     const best = (close.length ? close.sort((p, q) => sum(p) - sum(q)) : pick.sort((p, q) => Math.abs(p.left - q.left) > 5 ? p.left - q.left : p.up - q.up))[0], walk = { ...opt, kinds: ['walk'] };
     return [...best.id === start ? [] : search(g, start, best.id, walk), { from: best.id, to: best.to, e: best.e, h: null }, ...best.to === dest ? [] : search(g, best.to, dest, walk)];
   }
-  const usable = (e, { wheel, closed }) => !e.closed && !e.staff && !closed?.has(e.id) && !(wheel && !e.wheelchair_ok);
+  const wheelchair = e => !!e.wheelchair_ok && e.kind!=='stairs' && !(e.step>0);
+  const usable = (e, { wheel, closed }) => !e.closed && !e.staff && !closed?.has(e.id) && !(wheel && !wheelchair(e));
   const walkCost = (e, wheel, to) => (e.cost_m > e.distance_m ? e.cost_m + 3 * RIDE : e.distance_m) + (e.step || 0) * STEP + (e.extra || 0) + (wheel ? e.wheel_extra || 0 : 0) + (to && e.against === to ? WRONG : 0); // against = เดินไปทางจุดนี้คือสวนป้ายทางเข้า/ทางออก, ตั้ง cost_m สูงไว้ = หน้าหอผู้ป่วยหรือทางเปลี่ยว ใช้เมื่อไม่มีทางอื่น
   function field(g, from, opt, back) { // ระยะเดินชั้นเดียวจากจุดหนึ่งไปทุกจุด
     const cost = { [from]: 0 }, open = new Set([from]), done = {};
@@ -58,7 +59,7 @@ const Route = (() => {
       }
       done.add(at);
       for (const { e, to, h } of g.adj[at]) {
-        if (done.has(to) || e.closed && !(inside && e.leave) || e.staff || kinds && !kinds.includes(e.kind) || only && g.nodes[to].building !== only || closed.has(e.id) || (wheel && !e.wheelchair_ok)) continue;
+        if (done.has(to) || e.closed && !(inside && e.leave) || e.staff || kinds && !kinds.includes(e.kind) || only && g.nodes[to].building !== only || closed.has(e.id) || (wheel && !wheelchair(e))) continue;
         const c = cost[at] + price(e, g.nodes[at], g.nodes[to]);
         if (cost[to] == null || c < cost[to]) {
           if (cost[to] == null) open.push(to); cost[to] = c; rank[to] = c + est(to); prev[to] = { from: at, to, e, h };
@@ -153,6 +154,6 @@ const Route = (() => {
 
   const total = st => Math.round(st.reduce((s, x) => s + x.dist, 0));
   const minutes = (st, mps) => Math.max(1, Math.ceil(st.reduce((s, x) => s + x.dist / mps + (x.sec || 0), 0) / 60));
-  return { tie, tower, index, find, options, steps, total, minutes, diff, mod };
+  return { wheelchair, tie, tower, index, find, options, steps, total, minutes, diff, mod };
 })();
 if (typeof module !== 'undefined') module.exports = Route;

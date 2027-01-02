@@ -131,6 +131,11 @@ async function memory(p,ids) {
     await p.route('**/looks.json',r=>r.fulfill({status:404,body:''}));
     await p.goto(url+'#tour/R4-LAB');await at(p,0);
     assert.equal(await p.evaluate(()=>Tour.debug.dest),'R4-LAB');
+    assert.ok(await p.evaluate(()=>Tour.debug.highlights.includes('S1-XA')));
+    assert.match(await p.innerText('#tSay'),/แล้วเลี้ยวซ้าย/);
+    assert.ok(await p.locator('#tMap .tPoint').count()>0);
+    await tap(p,'tNext');await at(p,1);
+    assert.match(await p.innerText('#tSay'),/จุดสังเกต/);
     await close(p);
     await p.evaluate(()=>location.hash='tour/unknown-destination');
     await p.waitForFunction(()=>!location.hash);

@@ -1,5 +1,5 @@
 'use strict';
-importScripts('../vendor/turf-boolean-point-in-polygon.js','walk.js','locate.js');
+importScripts('../vendor/turf-boolean-point-in-polygon.js','walk.js','guidance.js','locate.js');
 const tracker = Locate.create();
 self.onmessage = ({data}) => {
   const {type, id, ...args} = data;
