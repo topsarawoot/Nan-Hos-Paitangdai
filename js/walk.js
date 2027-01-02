@@ -3,6 +3,24 @@ const Walk = (() => {
   const inside = typeof module === 'undefined' ? booleanPointInPolygon :
     require('../vendor/turf-boolean-point-in-polygon.js');
   const delta = a => a >= -180 && a < 180 ? a : ((a % 360 + 540) % 360) - 180;
+  // A conservative inner band, in metres. If the segment starts inside and
+  // stays on the same side of every boundary line, its distance to any
+  // boundary is at least the smaller endpoint distance. Include hole rings.
+  // Outside this band (including all uncertain cases), use Turf as usual.
+  function clearance2(polygon,x,y,u,v,r) {
+    if (polygon.geometry.type!=='Polygon' || polygon.bbox || !inside([x,y],polygon)) return 0;
+    let limit=r;
+    for (const ring of polygon.geometry.coordinates) {
+      for (let i=0,j=ring.length-1;i<ring.length;j=i++) {
+        const a=ring[j][0], b=ring[j][1], dx=ring[i][0]-a, dy=ring[i][1]-b;
+        if (dx===0 && dy===0) continue;
+        const start=dx*(y-b)-dy*(x-a), end=dx*(v-b)-dy*(u-a);
+        if (!(start*end>0)) return 0;
+        limit=Math.min(limit,Math.min(Math.abs(start),Math.abs(end))/Math.hypot(dx,dy));
+      }
+    }
+    return Math.max(0,limit-1e-6)**2;
+  }
   function index(walk, edges, floor) {
     if (walk.units !== 'm' || !Number.isFinite(floor)) throw RangeError('floor or units');
     const live = new Map(edges.filter(e => e.kind === 'walk' && !e.closed && !e.staff).map(e => [e.id,e]));
@@ -15,7 +33,8 @@ const Walk = (() => {
         const [x,y,u,v,r] = walk.segments[id], length = Math.hypot(u-x,v-y);
         if (!(length > 0 && r > 0)) throw RangeError('invalid segment');
         const s = { id,x,y,r,length,ux:(u-x)/length,uy:(v-y)/length,polygon,
-          heading:Math.atan2(u-x,y-v)*180/Math.PI, edge };
+          heading:Math.atan2(u-x,y-v)*180/Math.PI, edge, group:null,
+          clear2:clearance2(polygon,x,y,u,v,r) };
         all.push(s);
         for (const node of [edge.from, edge.to]) {
           if (!ends.has(node)) ends.set(node, []);
@@ -38,13 +57,18 @@ const Walk = (() => {
   }
   // Only move via a common endpoint, even where buffers overlap. Check the
   // actual 2D candidate before projecting, so parallel paths cannot rescue it.
-  function match(p,h,xy) {
-    const old = p.s;
+  function match(p,heading,xy) {
+    // The filter already stored h on the particle. Standalone callers may
+    // still supply heading and their own scratch coordinates.
+    if (heading!==undefined) p.h=heading;
+    const old=p.s, h=p.h;
     let best = Infinity;
-    for (const s of old.near) {
+    const near=old.near, reach=old.r+1;
+    for (let i=0;i<near.length;i++) {
+      const s=near[i];
       if (s !== old) {
-        const start = old.edge.from === s.edge.from || old.edge.from === s.edge.to;
-        if ((start ? p.along : old.length-p.along) > old.r + 1) continue;
+        const start = old.start===s.start || old.start===s.end;
+        if ((start ? p.along : old.length-p.along) > reach) continue;
       }
       const t = project(s,p.x,p.y), d = distance2(s,p.x,p.y,t);
       if (d > s.r*s.r) continue;
@@ -53,9 +77,13 @@ const Walk = (() => {
       if (score >= best) continue;
       best = score;
       p.s = s; p.along = t; p.error = err; p.dist = d;
+      if (i===0 && t>reach && old.length-t>reach) break;
     }
+    if (best===Infinity) return false;
+    if (p.dist<p.s.clear2) return true;
+    xy ??= [0,0];
     xy[0]=p.x; xy[1]=p.y;
-    return best < Infinity && inside(xy, p.s.polygon);
+    return inside(xy, p.s.polygon);
   }
   function anchor(segments,x,y,h,id) {
     let best = Infinity, pick, ambiguous = false;
@@ -78,23 +106,23 @@ const Walk = (() => {
   // Select the largest posterior cluster before projecting, never a centroid
   // across corridors. Particles have equal weight after systematic resampling.
   function mode(cloud,count) {
-    const groups = [];
-    let top;
+    let groups=null, top;
     for (let i=0;i<count;i++) {
       const p=cloud[i];
-      let g = p.s.group;
-      if (!g) {
-        g = {s:p.s, count:0, t:0, square:0, offset:p.off, sum:0};
-        p.s.group=g; groups.push(g);
+      // Reuse a per-segment accumulator and link only this step's groups.
+      const g = p.s.group ??= {s:p.s, count:0, t:0, square:0, offset:0, sum:0, next:null};
+      if (!g.count) {
+        g.offset=p.off; g.t=g.square=g.sum=0;
+        g.next=groups; groups=g;
       }
       g.count++; g.t+=p.along; g.square+=p.along*p.along;
       g.sum+=delta(p.off-g.offset);
       if (!top || g.count>top.count) top=g;
     }
-    for (const g of groups) g.s.group=null;
-    const s=top.s, along=top.t/top.count;
-    return {s, along, x:s.x+along*s.ux, y:s.y+along*s.uy, off:delta(top.offset+top.sum/top.count),
-      spread:Math.sqrt(Math.max(0,top.square/top.count-along*along))};
+    const s=top.s, countTop=top.count, along=top.t/countTop;
+    for (let g=groups;g;g=g.next) g.count=0;
+    return {s, along, x:s.x+along*s.ux, y:s.y+along*s.uy, off:delta(top.offset+top.sum/countTop),
+      spread:Math.sqrt(Math.max(0,top.square/countTop-along*along))};
   }
   // Explore a neighbouring walk only when the new sample actually reaches
   // a graph endpoint. Never jump to a disconnected line in an overlapping band.

@@ -6,6 +6,7 @@ const Guidance = (() => {
     let reference, steps=0;
     const turns=[];
     let key=0, applied=0;
+    let previous, appended;
     function observe(yaw) {
       steps++;
       if (reference===undefined) reference=yaw;
@@ -30,7 +31,16 @@ const Guidance = (() => {
         p.tail=null;
         return;
       }
-      p.tail=[...(p.tail?.slice(-2) || []),{angle,distance,steps:last.steps,edge:s.id}];
+      // Neighbours from the same resampling pass often have identical
+      // histories. Share only exact, immutable transitions for this turn.
+      const head=appended?.at(-1);
+      if (p.tail!==previous || !head || head.steps!==last.steps || head.edge!==s.id ||
+          head.angle!==angle || head.distance!==distance) {
+        previous=p.tail;
+        appended=p.tail ? p.tail.slice(-2) : [];
+        appended.push({angle,distance,steps:last.steps,edge:s.id});
+      }
+      p.tail=appended;
     }
     // Wait two steps for late corner crossings. Only compare competing
     // connected paths, never penalise the sole exit for stride noise.
@@ -44,12 +54,13 @@ const Guidance = (() => {
         let group=groups.get(id);
         if (!group) groups.set(id,group={mass:0,fit:0,members:[]});
         group.mass+=p.w;
-        group.fit+=p.w*likelihood(turns,h,p.stride);
         group.members.push(p);
       }
       const options=[...groups.values()].filter(g=>g.mass>=sum*.02 && g.mass>0);
       if (options.length<2) return sum;
       applied=key;
+      for (const g of options) for (const p of g.members)
+        g.fit+=p.w*likelihood(turns,p.tail,p.stride);
       // Already weighted by per-step distance and heading. Apply at most a
       // 10% relative penalty, once per distinct observation, no confidence bonus.
       const best=Math.max(...options.map(g=>g.fit/g.mass));
@@ -94,24 +105,31 @@ const Guidance = (() => {
     return (points,yaw,state,quality,margin,count=points.length)=>{
       if (state.reason && !['weak','along'].includes(state.reason)) return 'unknown';
       let ahead=0, divergent=0, min=Infinity, max=-Infinity, reference, segment;
+      let last, forward, h, difference;
       // Exclude the freshly injected exploration samples until they take a step.
       for (let i=0;i<count;i++) {
         const p=points[i];
-        const forward=planned.get(p.s);
+        if (last!==p.s) {
+          last=p.s;
+          forward=planned.get(last);
+          if (forward!=null) {
+            h=last.heading+(forward ? 0 : 180);
+            reference ??= h;
+            difference=Math.abs(wrap(h-reference));
+          }
+        }
         if (forward==null) continue;
         // A different directed corridor can have the same relative bearing
         // when the two particle groups disagree by 180 degrees.
-        const h=p.s.heading+(forward ? 0 : 180);
         const d=wrap(h-yaw-p.off);
-        reference ??= h;
-        if (Math.abs(wrap(h-reference))>130 || Math.abs(d)>130) {
+        if (difference>130 || Math.abs(d)>130) {
           state.opposed=true;
           return 'conflict';
         }
         // Even two collinear groups may straddle a decision point. Do not
         // carry a shared instruction beyond the first edge endpoint.
         segment ??= p.s;
-        if (Math.abs(d)>30 || Math.abs(wrap(h-reference))>35) { divergent++; continue; }
+        if (Math.abs(d)>30 || difference>35) { divergent++; continue; }
         if (segment!==p.s) continue;
         min=Math.min(min,d); max=Math.max(max,d);
         if ((forward ? p.s.length-p.along : p.along)>margin) ahead++;

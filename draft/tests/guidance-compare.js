@@ -108,14 +108,16 @@ function* mapped() {
   }
 }
 const percentile=(v,p)=>v.sort((a,b)=>a-b)[Math.ceil(v.length*p)-1];
-function replay(engine,samples,stats,seed) {
+function replay(engine,samples,stats,seed,outputs) {
   const sim={ask:false,low:'',steps:samples.steps||steps,nodes:samples.nodes||synthetic}, show=engine.policy(sim), pf=engine.locate.create();
-  pf.init({...samples.options||start,seed});
+  const initial=pf.init({...samples.options||start,seed});
+  outputs?.push(initial);
   let heading=sim.steps[0].h, error, pending=0, wrong=false, large=false;
   for (const s of samples) {
     sim.yaw=s.yaw;
     const t=performance.now(), q=pf.step({k:1,yaw:s.yaw});
     stats.ms.push(performance.now()-t);
+    outputs?.push(q);
     error=Math.hypot(q.x-s.x,q.y-s.y);
     if (q.conf>=.55 && error>5) { stats.largeSteps++; large=true; }
     if (sim.ask) continue;
@@ -143,7 +145,11 @@ for (const name of (process.argv[3]==='map'?['map']:['normal','wrong','slow','lo
   const both=engines.map(()=>({ends:[],ms:[],asks:0,badRuns:0,badSteps:0,largeSteps:0,largeRuns:0,shared:0,badShared:0}));
   for(let seed=1;seed<=size;seed++){
     const samples=source?source.next().value:trace(name,seed);
-    for(const i of [seed%2,1-seed%2]) replay(engines[i],samples,both[i],seed);
+    // Compare all fields, including confidence and pending steps, only when
+    // the baseline exposes the same API. Keep comparisons outside step timing.
+    const outputs=process.argv.includes('--exact') ? [[],[]] : null;
+    for(const i of [seed%2,1-seed%2]) replay(engines[i],samples,both[i],seed,outputs?.[i]);
+    if (outputs) assert.deepEqual(outputs[1],outputs[0],name+' seed '+seed);
   }
   both.forEach(({ends,ms,...counts},i)=>{
     times[i].push(...ms);
